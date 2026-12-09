@@ -22,6 +22,7 @@ from pipeline.orchestrator import (
 )
 from part2.api.assessment_routes import assess_events
 from l3.models.schemas import FinalStatus
+from performance import TimingCollector
 
 logger = logging.getLogger(__name__)
 
@@ -29,29 +30,42 @@ logger = logging.getLogger(__name__)
 def run(
     normalized_events: list[dict[str, Any]],
     max_llm_alerts: int = DEFAULT_MAX_LLM_ALERTS,
+    timing: TimingCollector | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Run the complete production pipeline. Returns (results, errors)."""
+    """Run the complete production pipeline. Returns (results, errors).
+
+    ``timing`` (optional) receives the component and batch execution
+    times of this run — including the batched L3 analysis performed by
+    ``analyze_assessments``.
+    """
+    timing = timing or TimingCollector()
     errors: list[str] = []
     results: list[dict[str, Any]] = []
 
     # Step 1: L2 enrichment
     t0 = time.perf_counter()
-    try:
-        enriched = enrich_events(normalized_events)
-    except Exception as exc:
-        err = f"[full_framework] L2 enrichment failed: {exc}"
-        logger.exception(err)
-        errors.append(err)
-        return [], errors
+    from l2.enricher import consume_entity_timings, reset_entity_timings
+
+    reset_entity_timings()
+    with timing.measure("enrichment"):
+        try:
+            enriched = enrich_events(normalized_events)
+        except Exception as exc:
+            err = f"[full_framework] L2 enrichment failed: {exc}"
+            logger.exception(err)
+            errors.append(err)
+            return [], errors
+    timing.record("entity_extraction", consume_entity_timings(), "completed")
 
     # Step 2: Part 2 rules + risk scoring
-    try:
-        assessments = assess_events(enriched)
-    except Exception as exc:
-        err = f"[full_framework] Part2 assessment failed: {exc}"
-        logger.exception(err)
-        errors.append(err)
-        assessments = []
+    with timing.measure("part2_rules_and_risk"):
+        try:
+            assessments = assess_events(enriched)
+        except Exception as exc:
+            err = f"[full_framework] Part2 assessment failed: {exc}"
+            logger.exception(err)
+            errors.append(err)
+            assessments = []
 
     # Step 3: L3 (RAG + LLM + Judge + XAI) for triggered alerts
     enriched_index = index_by_event_id(enriched)
@@ -62,6 +76,7 @@ def run(
                 assessments,
                 enriched_index,
                 max_alerts=max_llm_alerts,
+                timing=timing,
             )
         except Exception as exc:
             err = f"[full_framework] L3 analysis failed: {exc}"
@@ -70,22 +85,23 @@ def run(
 
     total_elapsed_ms = (time.perf_counter() - t0) * 1000
 
-    # Build alert lookup (event_id -> FinalSecurityAssessment dict)
-    alert_map: dict[str, dict[str, Any]] = {}
-    for fa in final_assessments:
-        # event_ids are in the Part2 assessment inside security_assessment
-        sec = fa.get("security_assessment", {})
-        alert = sec.get("alert", {})
-        for eid in alert.get("event_ids", []):
-            alert_map[str(eid)] = fa
+    with timing.measure("result_assembly"):
+        # Build alert lookup (event_id -> FinalSecurityAssessment dict)
+        alert_map: dict[str, dict[str, Any]] = {}
+        for fa in final_assessments:
+            # event_ids are in the Part2 assessment inside security_assessment
+            sec = fa.get("security_assessment", {})
+            alert = sec.get("alert", {})
+            for eid in alert.get("event_ids", []):
+                alert_map[str(eid)] = fa
 
-    # Also map Part2 assessments that didn't reach L3 (batch limit)
-    part2_map: dict[str, Any] = {}
-    for assessment in assessments:
-        for eid in assessment.alert.event_ids:
-            part2_map[str(eid)] = assessment
+        # Also map Part2 assessments that didn't reach L3 (batch limit)
+        part2_map: dict[str, Any] = {}
+        for assessment in assessments:
+            for eid in assessment.alert.event_ids:
+                part2_map[str(eid)] = assessment
 
-    per_event_ms = total_elapsed_ms / max(len(normalized_events), 1)
+        per_event_ms = total_elapsed_ms / max(len(normalized_events), 1)
 
     for event in normalized_events:
         event_id = str(event.get("event_id", ""))

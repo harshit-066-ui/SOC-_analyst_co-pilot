@@ -111,6 +111,69 @@ class Part3Orchestrator:
         return result
 
     # ------------------------------------------------------------------
+    # Batch-flow entry point (deterministic grouping happened upstream)
+    # ------------------------------------------------------------------
+
+    def analyze_from_llm(
+        self,
+        assessment: SecurityAssessment,
+        llm_analysis,
+        llm_status: LLMStatus,
+        llm_error: str | None,
+        timing=None,
+    ) -> FinalSecurityAssessment:
+        """Assemble a FinalSecurityAssessment from a pre-computed LLM result.
+
+        Used by the batch-aware pipeline: the LLM analysis comes from the
+        batch engine (or its individual fallback), while XAI, Judge and
+        final-status derivation reuse the exact same code paths as
+        :meth:`analyze`.  The per-alert output contract is unchanged.
+
+        ``timing`` is an optional ``performance.TimingCollector``; XAI and
+        Judge execution times are accumulated on it when supplied.
+        """
+        import time as _time
+
+        # Step 1: XAI — always runs, fully deterministic
+        t0 = _time.perf_counter()
+        explanation = self._run_xai(assessment)
+        if timing is not None:
+            timing.accumulate("xai_generation", _time.perf_counter() - t0)
+
+        # Step 2: Validation — runs only if we have LLM output
+        if llm_analysis is not None:
+            t0 = _time.perf_counter()
+            validation = self._run_validation(llm_analysis, assessment)
+            if timing is not None:
+                timing.accumulate("judge_validation", _time.perf_counter() - t0)
+        else:
+            validation = build_skipped_validation()
+            if llm_error:
+                validation.issues.insert(0, llm_error)
+
+        # Step 3: Determine final_status
+        final_status = self._derive_final_status(llm_status, validation.status)
+
+        result = FinalSecurityAssessment(
+            security_assessment=assessment,
+            llm_analysis=llm_analysis,
+            llm_status=llm_status,
+            validation=validation,
+            explanation=explanation,
+            final_status=final_status,
+        )
+
+        logger.info(
+            "PART 3 (batch flow) analysis complete | alert_id=%s | llm=%s | "
+            "validation=%s | status=%s",
+            assessment.alert_id,
+            llm_status.value,
+            validation.status.value,
+            final_status.value,
+        )
+        return result
+
+    # ------------------------------------------------------------------
     # Step implementations with isolated error handling
     # ------------------------------------------------------------------
 

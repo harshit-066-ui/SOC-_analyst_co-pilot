@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 import uuid
 from datetime import datetime
 from typing import Any
@@ -133,8 +134,14 @@ def _make_case_result(
 def _run_single_config(
     config_id: ConfigurationID,
     normalized_events: list[dict[str, Any]],
+    timing=None,
 ) -> tuple[list[CaseConfigResult], list[str]]:
-    """Dispatch to the appropriate config runner module."""
+    """Dispatch to the appropriate config runner module.
+
+    ``timing`` is an optional ``performance.TimingCollector`` used by the
+    full-framework configuration (which runs the production batched
+    pipeline) to record component and batch execution times.
+    """
     case_results: list[CaseConfigResult] = []
     errors: list[str] = []
 
@@ -157,7 +164,9 @@ def _run_single_config(
 
         elif config_id == ConfigurationID.FULL_FRAMEWORK:
             from evaluation.configs.full_framework import run
-            raw_results, run_errors = run(normalized_events)
+            raw_results, run_errors = run(
+                normalized_events, timing=timing
+            )
 
         else:
             return [], [f"Unknown configuration: {config_id}"]
@@ -281,6 +290,8 @@ def run_experiment(
     all_errors: list[str] = []
     config_success: list[bool] = []
 
+    experiment_wall_start = time.perf_counter()
+
     for config_id in config.selected_configurations:
         logger.info(
             "Running configuration %s for experiment %s",
@@ -288,7 +299,94 @@ def run_experiment(
             experiment_id,
         )
 
-        case_results, run_errors = _run_single_config(config_id, normalized_events)
+        # Independent timing per evaluation run — never mixed across
+        # configurations or experiments.
+        from performance import TimingCollector
+
+        config_timing = TimingCollector()
+        config_wall_start = time.perf_counter()
+
+        case_results, run_errors = _run_single_config(
+            config_id, normalized_events, timing=config_timing
+        )
+
+        config_wall = time.perf_counter() - config_wall_start
+
+        # Accurate per-configuration component status.  The config runners
+        # are intentionally untouched, so components that run inside them
+        # are reported honestly as not_instrumented; components the
+        # configuration disables are not_executed.  Nothing is fabricated.
+        if config_id == ConfigurationID.FULL_FRAMEWORK:
+            config_timing.set_overall("llm_execution_mode", "batch_aware")
+            config_timing.mark_not_executed(
+                "ingestion", "parsing", "normalization", "deduplication"
+            )
+        else:
+            executed_not_instrumented: list[str] = [
+                "enrichment",
+                "entity_extraction",
+                "result_assembly",
+            ]
+            not_executed = [
+                "ingestion",
+                "parsing",
+                "normalization",
+                "deduplication",
+                "correlation",
+                "serialization",
+                "persistence",
+            ]
+            if config_id == ConfigurationID.RULE_BASED_ONLY:
+                config_timing.set_overall("llm_execution_mode", "not_applicable")
+                executed_not_instrumented.append("part2_rules_and_risk")
+                not_executed += [
+                    "rag_vector_retrieval",
+                    "llm_processing",
+                    "judge_validation",
+                    "xai_generation",
+                ]
+            elif config_id == ConfigurationID.LLM_ONLY:
+                config_timing.set_overall("llm_execution_mode", "individual_alert")
+                executed_not_instrumented.append("llm_processing")
+                not_executed += [
+                    "part2_rules_and_risk",
+                    "rag_vector_retrieval",
+                    "judge_validation",
+                    "xai_generation",
+                ]
+            elif config_id == ConfigurationID.LLM_RAG:
+                config_timing.set_overall("llm_execution_mode", "individual_alert")
+                executed_not_instrumented += [
+                    "rag_vector_retrieval",
+                    "llm_processing",
+                ]
+                not_executed += [
+                    "part2_rules_and_risk",
+                    "judge_validation",
+                    "xai_generation",
+                ]
+            elif config_id == ConfigurationID.LLM_RULE_BASED:
+                config_timing.set_overall("llm_execution_mode", "individual_alert")
+                executed_not_instrumented += [
+                    "part2_rules_and_risk",
+                    "llm_processing",
+                ]
+                not_executed += [
+                    "rag_vector_retrieval",
+                    "judge_validation",
+                    "xai_generation",
+                ]
+            config_timing.mark_not_instrumented(*executed_not_instrumented)
+            config_timing.mark_not_executed(*not_executed)
+
+        config_timing.set_overall(
+            "configuration_run_wall_clock_seconds", round(config_wall, 6)
+        )
+        config_timing.set_overall("configuration", config_id.value)
+        config_timing.set_overall("events_processed", len(normalized_events))
+        experiment.performance_reports[config_id.value] = (
+            config_timing.build_report()
+        )
         all_errors.extend(run_errors)
 
         # Apply ground truth labels and classify outcomes
@@ -324,6 +422,28 @@ def run_experiment(
         # Save incremental progress
         save_experiment(experiment)
 
+    # Experiment-level timing entry (independent of per-config reports).
+    from performance.timings import add_component_to_report
+
+    experiment_overall_timing = TimingCollector()
+    experiment_overall_timing.set_overall(
+        "experiment_wall_clock_seconds",
+        round(time.perf_counter() - experiment_wall_start, 6),
+    )
+    experiment_overall_timing.set_overall(
+        "configurations_run", len(config.selected_configurations)
+    )
+    experiment.performance_reports["experiment_overall"] = (
+        experiment_overall_timing.build_report(
+            extra_overall={
+                "note": (
+                    "Experiment-level wall clock; per-configuration reports are "
+                    "keyed by config_id in this same performance_reports block."
+                )
+            }
+        )
+    )
+
     # Final status
     experiment.errors = all_errors
     experiment.completed_at = datetime.utcnow().isoformat() + "Z"
@@ -336,6 +456,19 @@ def run_experiment(
         experiment.status = ExperimentStatus.FAILED
 
     save_experiment(experiment)
+
+    # Persistence timing (final experiment write) — measured on a real
+    # save, then patched into the experiment-level report.
+    t_final = time.perf_counter()
+    save_experiment(experiment)
+    add_component_to_report(
+        experiment.performance_reports["experiment_overall"],
+        "persistence",
+        time.perf_counter() - t_final,
+        "completed",
+    )
+    save_experiment(experiment)
+
     logger.info(
         "Experiment %s finished | status=%s | configs=%d",
         experiment_id,

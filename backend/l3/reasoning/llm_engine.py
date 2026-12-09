@@ -49,6 +49,11 @@ class LLMEngine:
         self._client = client or OpenRouterClient()
         self._prompt_builder = PromptBuilder()
 
+    @property
+    def client(self) -> OpenRouterClient:
+        """The underlying OpenRouter client (shared with batch engine)."""
+        return self._client
+
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -103,6 +108,20 @@ class LLMEngine:
             )
 
     # ------------------------------------------------------------------
+    # Public parsing helper (shared with the batch-aware engine)
+    # ------------------------------------------------------------------
+
+    def parse_analysis_dict(
+        self, data: dict[str, Any], assessment: SecurityAssessment
+    ) -> LLMAnalysis:
+        """Parse an already-extracted per-alert JSON dict into LLMAnalysis.
+
+        Shared by the single-alert path and the batch-aware engine so both
+        apply identical MITRE filtering and schema rules.
+        """
+        return self._build_analysis(data, assessment)
+
+    # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
 
@@ -111,6 +130,11 @@ class LLMEngine:
     ) -> LLMAnalysis:
         """Parse LLM JSON text into a validated LLMAnalysis model."""
         data = self._extract_json(raw_text)
+        return self._build_analysis(data, assessment)
+
+    def _build_analysis(
+        self, data: dict[str, Any], assessment: SecurityAssessment
+    ) -> LLMAnalysis:
 
         # Build uncertainty block
         uncertainty_data = data.get("uncertainty", {})

@@ -412,3 +412,8 @@ class Experiment(BaseModel):
     # Software / reproducibility metadata
     schema_version: str = "1.0"
     software_version: str = "1.0.0"
+
+    # Append-only performance reporting (PERFORMANCE AND EXECUTION TIME
+    # REPORT per configuration run).  Keyed by config_id; added at the END
+    # of the experiment record so existing fields keep their order.
+    performance_reports: dict[str, dict[str, Any]] = Field(default_factory=dict)

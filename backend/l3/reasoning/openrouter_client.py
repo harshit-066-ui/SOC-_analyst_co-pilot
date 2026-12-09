@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import json
 import logging
+import ssl
 from typing import Any, Callable
 
 import httpx
+import truststore
 
 from l3.config import (
     OPENROUTER_API_KEY,
@@ -35,8 +37,48 @@ class LLMUnavailableError(Exception):
     """Raised when the LLM is unreachable or returns an unusable response."""
 
 
+# ---------------------------------------------------------------------------
+# SSL / TLS certificate-verification failure detection
+# ---------------------------------------------------------------------------
+
+_SSL_FAILURE_MARKERS = (
+    "CERTIFICATE_VERIFY_FAILED",
+    "certificate verify failed",
+    "unable to get local issuer certificate",
+    "self signed certificate",
+    "self-signed certificate",
+    "ssl: certificate",
+)
+
+
+def _is_ssl_verification_failure(exc: BaseException | None) -> bool:
+    """True when the failure is a TLS certificate-verification problem.
+
+    These are client-environment/infrastructure failures: retrying the
+    request or switching models cannot fix them, and certificate
+    validation is NEVER bypassed (no verify=False, no insecure flags).
+    """
+    if exc is None:
+        return False
+    try:
+        import ssl as _ssl
+
+        if isinstance(exc, _ssl.SSLError):
+            return True
+        if isinstance(exc, _ssl.SSLCertVerificationError):
+            return True
+    except Exception:  # noqa: BLE001 — ssl module always present in CPython
+        pass
+    text = str(exc).lower()
+    return any(marker.lower() in text for marker in _SSL_FAILURE_MARKERS)
+
+
 def _is_recoverable_error(exc: Exception) -> bool:
     """Determine if an error on the primary model warrants trying fallback."""
+    # TLS certificate-verification failures are infrastructure failures —
+    # retrying or switching models cannot help.
+    if _is_ssl_verification_failure(exc):
+        return False
     if isinstance(exc, (httpx.TimeoutException, httpx.RequestError)):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
@@ -70,6 +112,8 @@ def _categorize_failure(exc: Exception | None) -> str:
     """Classify an exception into a failure category for logging and corrective prompting."""
     if exc is None:
         return "none"
+    if _is_ssl_verification_failure(exc):
+        return "ssl_certificate_verification_failure"
     if isinstance(exc, httpx.TimeoutException):
         return "timeout"
     if isinstance(exc, httpx.HTTPStatusError):
@@ -134,9 +178,28 @@ class OpenRouterClient:
         self.last_finish_reason: str | None = None
         self.last_usage: dict[str, Any] = {}
         self.default_max_tokens = OPENROUTER_MAX_TOKENS
+        # Execution-time measurement counters (used by the performance
+        # report; incremented in-place, never reset inside a run).
+        self.request_count: int = 0
+        self.retry_count: int = 0
+        self.fallback_count: int = 0
+        # Sticky connection-infrastructure failure (e.g. TLS certificate
+        # verification).  Once set, complete() fails fast WITHOUT issuing
+        # further network requests — retrying the same host cannot fix a
+        # client-side trust-store problem, and per-alert fallbacks must
+        # not multiply doomed requests.
+        self.connection_failure: str | None = None
         self._api_key = OPENROUTER_API_KEY
         self._base_url = OPENROUTER_BASE_URL.rstrip("/")
         self._timeout = OPENROUTER_TIMEOUT
+        # Dedicated TLS context backed by the WINDOWS NATIVE certificate
+        # store (via truststore).  Certificate verification stays fully
+        # ENABLED — this only changes WHERE trusted roots come from, fixing
+        # "unable to get local issuer certificate" when the certifi bundle
+        # lacks the required intermediate/CA (e.g. corporate proxy).
+        # Scoped to this client only: no global
+        # truststore.inject_into_ssl() monkey-patching.
+        self._ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         # Cache of models where providers rejected response_format: {"type": "json_object"}
         self._unsupported_response_format_models: set[str] = set()
 
@@ -202,6 +265,20 @@ class OpenRouterClient:
                 "Export the variable in your shell or .env file."
             )
 
+        # Fail fast when a connection-infrastructure failure (TLS/SSL
+        # certificate verification, network reachability) was already
+        # observed.  No request is attempted and no counters increment —
+        # the recorded request/retry counts therefore reflect ONLY real
+        # requests, which is exactly what the performance report needs.
+        if self.connection_failure is not None:
+            raise LLMUnavailableError(
+                "OpenRouter is unreachable due to a connection/infrastructure "
+                "failure; no further requests will be attempted in this "
+                f"process: {self.connection_failure}"
+            )
+
+        self.request_count += 1
+
         effective_max_tokens = (
             max_tokens if max_tokens is not None else self.default_max_tokens
         )
@@ -223,6 +300,7 @@ class OpenRouterClient:
         # primary_err is set and recoverable — try fallback
         # 2. Attempt Fallback Model (with corrective retries)
         if self.fallback_model and self.fallback_model != self.primary_model:
+            self.fallback_count += 1
             logger.warning(
                 "Primary model %s failed (%s); attempting fallback model %s",
                 self.primary_model,
@@ -290,6 +368,7 @@ class OpenRouterClient:
                 current_prompt = user_prompt
             else:
                 category = _categorize_failure(current_model_err)
+                self.retry_count += 1
                 current_prompt = (
                     f"{user_prompt}\n\n"
                     f"[CORRECTION REQUIRED]: Your previous response failed due to {category} "
@@ -341,9 +420,13 @@ class OpenRouterClient:
                 )
 
                 if not _is_recoverable_error(exc):
-                    # Unrecoverable error (e.g. auth error, invalid key) -> raise immediately
+                    # Unrecoverable error (auth, or connection infrastructure
+                    # such as TLS certificate verification) -> raise
+                    # immediately; no corrective retries, no model fallback.
+                    # Single authoritative log line for this failure mode.
                     logger.error(
-                        "Model %s encountered unrecoverable error (%s): %s",
+                        "Model %s encountered unrecoverable error "
+                        "(category=%s): %s",
                         model,
                         category,
                         exc,
@@ -388,6 +471,7 @@ class OpenRouterClient:
                 headers=headers,
                 json=payload,
                 timeout=self._timeout,
+                verify=self._ssl_context,
             )
             return self._extract_content(response, model=model)
         except httpx.HTTPStatusError as exc:
@@ -399,6 +483,7 @@ class OpenRouterClient:
                     model,
                 )
                 self._unsupported_response_format_models.add(model)
+                self.retry_count += 1
                 fallback_payload = self._build_payload(
                     model=model,
                     system_prompt=system_prompt,
@@ -413,6 +498,7 @@ class OpenRouterClient:
                         headers=headers,
                         json=fallback_payload,
                         timeout=self._timeout,
+                        verify=self._ssl_context,
                     )
                     return self._extract_content(retry_response, model=model)
                 except Exception as retry_exc:
@@ -423,6 +509,23 @@ class OpenRouterClient:
                 f"Request for model {model} timed out after {self._timeout}s: {exc}"
             ) from exc
         except httpx.RequestError as exc:
+            if _is_ssl_verification_failure(exc):
+                # TLS certificate-verification failure: infrastructure/
+                # environment issue.  Record it once, fail without any
+                # corrective retries or model fallback (a different model on
+                # the same host cannot fix a client trust-store problem),
+                # and NEVER weaken certificate validation.
+                self.connection_failure = (
+                    "TLS/SSL certificate verification failed while contacting "
+                    "OpenRouter — the local trust store (e.g. certifi / "
+                    "corporate proxy CA) could not validate the server "
+                    "certificate. This is a client-environment issue, not a "
+                    "model or prompt failure. Fix the Python certificate "
+                    "bundle or proxy CA configuration and restart."
+                )
+                raise LLMUnavailableError(
+                    f"{self.connection_failure} Underlying error: {exc}"
+                ) from exc
             raise LLMUnavailableError(
                 f"Network error contacting OpenRouter for model {model}: {exc}"
             ) from exc
