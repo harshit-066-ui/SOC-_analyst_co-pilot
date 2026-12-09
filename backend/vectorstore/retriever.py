@@ -18,6 +18,26 @@ from vectorstore.store import get_knowledge_store
 
 logger = logging.getLogger(__name__)
 
+# ---------------------------------------------------------------------------
+# Execution-time measurement (BGE-M3 embedding + Qdrant search latency).
+# Accumulated per retrieval call so the performance report can attribute
+# real RAG time to batches and to the pipeline component breakdown.
+# ---------------------------------------------------------------------------
+
+RAG_TIMINGS: list[float] = []
+
+
+def reset_rag_timings() -> None:
+    """Clear the accumulated RAG timings (start of a new measurement)."""
+    RAG_TIMINGS.clear()
+
+
+def consume_rag_timings() -> float:
+    """Return the sum of RAG timings since the last reset, then clear."""
+    total = sum(RAG_TIMINGS)
+    RAG_TIMINGS.clear()
+    return total
+
 
 def retrieve_for_text(
     text: str,
@@ -26,11 +46,16 @@ def retrieve_for_text(
 ) -> list[dict[str, Any]]:
     """Knowledge relevant to a free-form security query."""
 
+    import time as _time
+
+    _start = _time.perf_counter()
     try:
         return get_knowledge_store().search(text, top_k=top_k, filters=filters)
     except Exception as exc:
         logger.warning("Vector retrieval failed for text query: %s", exc)
         return []
+    finally:
+        RAG_TIMINGS.append(_time.perf_counter() - _start)
 
 
 def retrieve_for_alert(

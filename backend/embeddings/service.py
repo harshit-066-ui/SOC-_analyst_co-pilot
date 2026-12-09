@@ -12,8 +12,10 @@ The model is loaded lazily on first use and reused for every later call.
 from __future__ import annotations
 
 import logging
+import ssl
 import threading
 
+import truststore
 from sentence_transformers import SentenceTransformer
 
 from embeddings.config import (
@@ -25,6 +27,86 @@ from embeddings.config import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Hugging Face TLS configuration (Windows native certificate store)
+# ---------------------------------------------------------------------------
+# Root cause: huggingface_hub 2.x performs ALL Hub HTTP (model/module
+# downloads such as .../2_Normalize/config.json) through ONE shared
+# ``httpx2.Client`` built by a global factory
+# (``huggingface_hub.utils._http.default_client_factory``).  That client
+# uses the default Python trust source (certifi), whose bundle lacks the
+# CA needed on this machine -> "[SSL: CERTIFICATE_VERIFY_FAILED] unable
+# to get local issuer certificate".
+#
+# There is no per-request SSL hook in huggingface_hub; the SUPPORTED
+# integration point is ``huggingface_hub.set_client_factory`` /
+# ``set_async_client_factory``, which replace the global factory.  The
+# replacement factories below reproduce the default construction
+# (event hooks, follow_redirects, timeout) and add
+# ``verify=truststore.SSLContext(...)`` so every Hub request validates
+# the server certificate against the WINDOWS NATIVE trusted certificate
+# store — the store that Windows curl already validates huggingface.co
+# with.  Certificate verification remains fully ENABLED.
+#
+# This is a shared/global backend configuration because the Hub client is
+# process-global by design (one connection pool for all downloads); the
+# change is scoped to Hugging Face traffic only and applied once, at
+# import time of this module, BEFORE the first model download can start
+# (BGE-M3 loads lazily on first embed call).
+
+
+def _configure_hf_tls() -> None:
+    """Route Hugging Face Hub HTTPS through the Windows native cert store."""
+    try:
+        from huggingface_hub import (
+            set_async_client_factory,
+            set_client_factory,
+        )
+        from huggingface_hub.utils import _http as hf_http
+
+        ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+        def _truststore_client_factory():
+            # Mirrors hf_http.default_client_factory, + verify=context.
+            return hf_http.httpx2.Client(
+                event_hooks={"request": [hf_http.hf_request_event_hook]},
+                follow_redirects=True,
+                timeout=None,
+                verify=ssl_context,
+            )
+
+        def _truststore_async_client_factory():
+            # Mirrors hf_http.default_async_client_factory, + verify.
+            return hf_http.httpx2.AsyncClient(
+                event_hooks={
+                    "request": [hf_http.async_hf_request_event_hook],
+                    "response": [hf_http.async_hf_response_event_hook],
+                },
+                follow_redirects=True,
+                timeout=None,
+                verify=ssl_context,
+            )
+
+        set_client_factory(_truststore_client_factory)
+        set_async_client_factory(_truststore_async_client_factory)
+        logger.info(
+            "Hugging Face HTTP transport configured to validate TLS "
+            "against the Windows native certificate store (truststore); "
+            "certificate verification remains enabled."
+        )
+    except Exception as exc:  # noqa: BLE001
+        # Never block application startup: fall back to hub defaults
+        # (which may fail TLS on this machine) and surface the reason.
+        logger.warning(
+            "Could not configure truststore-backed TLS for Hugging Face "
+            "downloads (falling back to hub defaults): %s",
+            exc,
+        )
+
+
+_configure_hf_tls()
 
 
 class EmbeddingError(RuntimeError):
