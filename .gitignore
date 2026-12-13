@@ -113,3 +113,13 @@ desktop.ini
 *.db
 *.sqlite
 *.sqlite3
+
+
+# =========================================================
+# OLLAMA MODELFILES
+#
+# Local model configuration files — contain machine-specific
+# tuning (num_ctx, num_thread) and should not be committed.
+# =========================================================
+
+*.Modelfile

@@ -21,8 +21,8 @@ from evaluation.configs.common import (
 )
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
-from l3.config import OPENROUTER_MAX_TOKENS
-from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.config import AI_MAX_TOKENS
+from l3.reasoning.ai_client import LLMUnavailableError, AIClient
 
 logger = logging.getLogger(__name__)
 
@@ -31,32 +31,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _SYSTEM_PROMPT = """\
-You are a senior SOC analyst assistant reviewing a security event.
-Analyze the event using ONLY the context fields provided.
-You have NOT been given any deterministic rule-engine results or risk scores.
-Do NOT invent:
-  - threat actor names or CVE identifiers
-  - risk scores (any score you provide is an estimate and must be labelled as such)
-  - MITRE techniques not clearly evidenced by the data
-
-Provide a concise, evidence-grounded assessment. Keep summary and reasoning to 1-2 sentences each.
-Respond with ONLY a single valid JSON object adhering strictly to this schema:
-{
-  "classification": "<malicious|benign|uncertain>",
-  "confidence": "<low|medium|high>",
-  "summary": "<1-2 sentence concise overview>",
-  "reasoning": "<1-2 sentence concise reasoning from evidence>",
-  "estimated_severity": "<low|medium|high|critical>",
-  "estimated_risk_score": <0-100 integer, clearly an LLM estimate>,
-  "mitre_techniques": ["<technique if clearly evidenced, else empty list>"],
-  "recommendations": ["<action 1>", "..."],
-  "uncertainty_reasons": ["<reason>", "..."]
-}
-
-Strict Rules:
-- classification MUST be exactly one of: "malicious", "benign", or "uncertain".
-- estimated_risk_score is your estimate ONLY — it is NOT authoritative.
-- Return ONLY the raw JSON object. Do not wrap in markdown or include conversational text.
+You are a SOC analyst. Analyze the event using ONLY the context provided.
+Never invent IPs, CVEs, actors, or techniques not in the data.
+Reply with ONLY this JSON (no prose, no markdown, no extra keys):
+{"classification":"<malicious|benign|uncertain>","confidence":"<low|medium|high>","summary":"<1 sentence>","reasoning":"<2 sentences max>","estimated_severity":"<low|medium|high|critical>","estimated_risk_score":<0-100>,"mitre_techniques":["<if evidenced>"],"recommendations":["<action>"],"uncertainty_reasons":["<reason>"]}
+classification MUST be exactly malicious, benign, or uncertain.
 """
 
 
@@ -75,7 +54,7 @@ def _build_event_prompt(enriched: ContextEnrichedEvent) -> str:
     event_type = safe_str(event.get("event_type"), default="unknown")
     timestamp = safe_str(event.get("timestamp"), default="unknown")
     action = safe_str(event.get("action"), default="unknown")
-    message = safe_str(event.get("message"), default="not available", max_len=300)
+    message = safe_str(event.get("message"), default="not available", max_len=150)
 
     lines = [
         "=== [EVENT CONTEXT] ===",
@@ -120,14 +99,14 @@ def _build_event_prompt(enriched: ContextEnrichedEvent) -> str:
     if isinstance(ioc_matches, list) and ioc_matches:
         lines.append("")
         lines.append("=== [THREAT INDICATORS] ===")
-        for ioc in ioc_matches[:5]:
+        for ioc in ioc_matches[:2]:  # keep short
             lines.append(f"  IOC: {safe_str(ioc)}")
 
     techniques = getattr(mitre, "techniques", None)
     if isinstance(techniques, list) and techniques:
         lines.append("")
         lines.append("=== [L2 MITRE HINTS] ===")
-        for t in techniques[:3]:
+        for t in techniques[:2]:  # keep short
             lines.append(f"  {safe_str(t)}")
 
     lines.append("")
@@ -142,7 +121,7 @@ def _build_event_prompt(enriched: ContextEnrichedEvent) -> str:
 
 def run(
     normalized_events: list[dict[str, Any]],
-    llm_client: OpenRouterClient | None = None,
+    llm_client: AIClient | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Run LLM-Only configuration.
 
@@ -150,7 +129,7 @@ def run(
     """
     errors: list[str] = []
     results: list[dict[str, Any]] = []
-    client = llm_client or OpenRouterClient()
+    client = llm_client or AIClient()
 
     # Step 1: L2 enrichment
     try:
@@ -171,7 +150,7 @@ def run(
                 system_prompt=_SYSTEM_PROMPT,
                 user_prompt=prompt,
                 temperature=0.1,
-                max_tokens=OPENROUTER_MAX_TOKENS,
+                max_tokens=AI_MAX_TOKENS,
                 validator=validate_evaluation_response,
             )
             parsed = validate_evaluation_response(raw_text)

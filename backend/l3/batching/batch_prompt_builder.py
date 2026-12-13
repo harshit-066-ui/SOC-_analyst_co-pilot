@@ -23,58 +23,22 @@ from l3.batching.correlation import CorrelationResult
 from l3.models.schemas import SecurityAssessment
 from l3.reasoning.prompt_builder import PromptBuilder
 
+# Per-alert evidence and CTI limits inside a BATCH prompt are tighter than
+# the single-alert limits because the batch combines up to 3 alerts in one
+# request.  Keeping each alert's context compact prevents the input from
+# consuming the model's full context window before it can write any output.
+_BATCH_MAX_EVIDENCE_CHARS = 150   # vs 400 for single-alert
+_BATCH_MAX_CTI_SNIPPETS   = 2     # vs 5 for single-alert
+_BATCH_MAX_EVIDENCE_ITEMS = 3     # cap number of evidence items per alert
+
 BATCH_SYSTEM_PROMPT = """\
-You are a senior SOC analyst assistant.
-You will receive up to three RELATED security alerts that were grouped into one
-scenario by a deterministic correlation engine.  Your role is to reason about
-EACH alert separately using ONLY the evidence and context provided below.
+You are a SOC analyst. Analyse each alert using ONLY the evidence below.
+Never invent IPs, CVEs, actors, techniques, or risk scores not in the data.
+Keep all text fields to 1-2 sentences maximum.
 
-You must NOT invent or fabricate:
-  - IP reputation, geo-location, or ASN information
-  - Attack attribution or threat-actor names
-  - MITRE ATT&CK techniques not present in each alert's [MITRE MAPPING]
-  - CVE identifiers not present in [AVAILABLE EVIDENCE] or [RETRIEVED CTI]
-  - Severity ratings or risk scores different from those in [RISK FACTORS]
-  - Any claim that cannot be directly traced to the supplied data
-
-If evidence for a claim is absent, explicitly state "Evidence unavailable for
-this assessment." Do not speculate.
-
-You may use the shared scenario context to inform your reasoning about each
-alert, but every alert MUST receive its own independent assessment.
-
-You must respond with a single valid JSON object matching this exact schema:
-{
-  "alerts": {
-    "<alert_id>": {
-      "summary": "<one or two sentence overview of this alert>",
-      "reasoning": "<detailed step-by-step reasoning grounded in the evidence>",
-      "supporting_evidence": ["<evidence item 1>", "..."],
-      "mitre_interpretation": [
-        {
-          "technique_id": "<from this alert's supplied mapping>",
-          "technique_name": "<from this alert's supplied mapping>",
-          "relevance": "<how this technique relates to the event>",
-          "evidence_basis": "<which evidence fields support this>"
-        }
-      ],
-      "uncertainty": {
-        "level": "<low|medium|high>",
-        "reasons": ["<reason 1>", "..."]
-      },
-      "analyst_recommendation": ["<action 1>", "..."],
-      "possible_interpretations": ["<alternative interpretation 1>", "..."]
-    }
-  }
-}
-
-Rules:
-- The "alerts" object MUST contain EXACTLY one entry for EVERY alert_id
-  supplied, and no extra alert_ids.
-- uncertainty.level MUST be "high" when evidence is sparse or ambiguous.
-- analyst_recommendation must contain at least one actionable item.
-- Do not add any key outside the schema above.
-- Do not include a risk score in your response.
+Reply with ONLY this JSON (no prose, no markdown):
+{"alerts":{"<alert_id>":{"summary":"<1 sentence>","reasoning":"<2 sentences max, cite [E-N]>","supporting_evidence":["<verbatim value>"],"mitre_interpretation":[{"technique_id":"<from mapping only>","technique_name":"<from mapping only>","relevance":"<10 words>","evidence_basis":"<field name>"}],"uncertainty":{"level":"<low|medium|high>","reasons":["<10 words>"]},"analyst_recommendation":["<imperative sentence>"],"possible_interpretations":["<1 sentence>"]}}}
+One entry per alert_id. No risk score.
 """
 
 
@@ -151,20 +115,58 @@ class BatchPromptBuilder:
         return "\n".join(lines)
 
     def _section_alert(self, assessment: SecurityAssessment, index: int) -> str:
+        # Build all sections but override evidence and CTI with tighter
+        # batch limits so the combined 3-alert prompt stays compact.
         inner = [
-            self._single._section_event(assessment),          # noqa: SLF001
-            self._single._section_context(assessment),       # noqa: SLF001
-            self._single._section_mitre(assessment),         # noqa: SLF001
-            self._single._section_rule(assessment),           # noqa: SLF001
-            self._single._section_risk_factors(assessment),   # noqa: SLF001
-            self._single._section_cti(assessment),            # noqa: SLF001
-            self._single._section_evidence(assessment),       # noqa: SLF001
+            self._single._section_event(assessment),
+            self._single._section_context(assessment),
+            self._single._section_mitre(assessment),
+            self._single._section_rule(assessment),
+            self._single._section_risk_factors(assessment),
+            self._section_cti_compact(assessment),
+            self._section_evidence_compact(assessment),
         ]
         body = "\n\n".join(s for s in inner if s.strip())
         header = (
             f"########## [ALERT {index} | ID: {assessment.alert_id}] ##########"
         )
         return f"{header}\n{body}"
+
+    @staticmethod
+    def _section_cti_compact(a: SecurityAssessment) -> str:
+        """CTI section with batch-safe limits (fewer snippets, shorter text)."""
+        import json as _json
+        snippets = a.retrieved_cti[:_BATCH_MAX_CTI_SNIPPETS]
+        if not snippets:
+            return (
+                "=== [RETRIEVED CTI] ===\n"
+                "No threat intelligence retrieved. Do NOT invent CTI."
+            )
+        lines = ["=== [RETRIEVED CTI] ==="]
+        for idx, item in enumerate(snippets, 1):
+            text = _json.dumps(item, ensure_ascii=False)[:_BATCH_MAX_EVIDENCE_CHARS]
+            lines.append(f"[CTI-{idx}] {text}")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _section_evidence_compact(a: SecurityAssessment) -> str:
+        """Evidence section with batch-safe limits (fewer items, shorter text)."""
+        import json as _json
+        if not a.evidence:
+            return (
+                "=== [AVAILABLE EVIDENCE] ===\n"
+                "No structured evidence provided. Uncertainty MUST be 'high'."
+            )
+        lines = ["=== [AVAILABLE EVIDENCE] ==="]
+        for idx, item in enumerate(a.evidence[:_BATCH_MAX_EVIDENCE_ITEMS], 1):
+            if isinstance(item, dict):
+                text = _json.dumps(item, ensure_ascii=False)
+            else:
+                text = str(item)
+            if len(text) > _BATCH_MAX_EVIDENCE_CHARS:
+                text = text[:_BATCH_MAX_EVIDENCE_CHARS] + "…"
+            lines.append(f"[E-{idx}] {text}")
+        return "\n".join(lines)
 
     @staticmethod
     def _section_instructions(assessments: list[SecurityAssessment]) -> str:

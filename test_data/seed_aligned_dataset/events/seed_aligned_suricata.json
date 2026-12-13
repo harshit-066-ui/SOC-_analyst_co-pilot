@@ -1,0 +1,27 @@
+[
+  {
+    "timestamp": "2026-12-13T11:30:05Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.25",
+    "src_port": 52810,
+    "dest_ip": "185.20.10.1",
+    "dest_port": 443,
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2030000,
+      "rev": 1,
+      "signature": "ET MALWARE Known C2 Beacon Outbound to 185.20.10.1",
+      "category": "A Network Trojan was detected",
+      "severity": 1
+    },
+    "flow": {
+      "pkts_toserver": 12,
+      "pkts_toclient": 8,
+      "bytes_toserver": 1024,
+      "bytes_toclient": 2048
+    },
+    "app_proto": "tls"
+  }
+]

@@ -1,6 +1,6 @@
 """Tests for the three-alert batch-aware LLM engine (mocked client).
 
-No live OpenRouter requests are ever made — the client is a fake.
+No live AI provider requests are ever made — the client is a fake.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from tests.test_correlation import make_assessment
 
 
 class FakeClient:
-    """Minimal stand-in for OpenRouterClient with the new counters."""
+    """Minimal stand-in for AIClient with counters."""
 
     def __init__(self, responses: list[str], retries_per_call: int = 0):
         self.responses = list(responses)
@@ -27,6 +27,7 @@ class FakeClient:
         self.fallback_count = 0
         self.retries_per_call = retries_per_call
         self.default_max_tokens = 4096
+        self.connection_failure: str | None = None  # mirrors AIClient
 
     def complete(self, system_prompt, user_prompt, temperature=0.1,
                 max_tokens=None, validator=None, max_retries_per_model=1):

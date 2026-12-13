@@ -540,7 +540,7 @@ def _mock_llm_response(classification: str = "malicious") -> str:
 class TestLLMOnly:
     def test_llm_unavailable_produces_graceful_result(self, synthetic_events):
         from evaluation.configs.llm_only import run
-        from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+        from l3.reasoning.ai_client import LLMUnavailableError, AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.side_effect = LLMUnavailableError("No API key")
@@ -556,7 +556,7 @@ class TestLLMOnly:
 
     def test_llm_available_returns_llm_estimate_source(self, synthetic_events):
         from evaluation.configs.llm_only import run
-        from l3.reasoning.openrouter_client import OpenRouterClient
+        from l3.reasoning.ai_client import AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.return_value = _mock_llm_response("malicious")
@@ -572,7 +572,7 @@ class TestLLMOnly:
 
     def test_no_rule_ids_in_output(self, synthetic_events):
         from evaluation.configs.llm_only import run
-        from l3.reasoning.openrouter_client import OpenRouterClient
+        from l3.reasoning.ai_client import AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.return_value = _mock_llm_response("benign")
@@ -601,7 +601,7 @@ class TestLLMRAG:
 
     def test_rag_unavailable_falls_back_gracefully(self, synthetic_events):
         from evaluation.configs.llm_rag import run
-        from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+        from l3.reasoning.ai_client import LLMUnavailableError, AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.side_effect = LLMUnavailableError("No key")
@@ -618,7 +618,7 @@ class TestLLMRAG:
 
     def test_rag_hits_recorded(self, synthetic_events):
         from evaluation.configs.llm_rag import run
-        from l3.reasoning.openrouter_client import OpenRouterClient
+        from l3.reasoning.ai_client import AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.return_value = json.dumps({
@@ -642,7 +642,7 @@ class TestLLMRAG:
 
     def test_no_rule_ids(self, synthetic_events):
         from evaluation.configs.llm_rag import run
-        from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+        from l3.reasoning.ai_client import LLMUnavailableError, AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.side_effect = LLMUnavailableError("No key")
@@ -696,7 +696,7 @@ class TestLLMRuleBased:
 
     def test_rule_ids_present_when_alert_fires(self, synthetic_events):
         from evaluation.configs.llm_rule_based import run
-        from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+        from l3.reasoning.ai_client import LLMUnavailableError, AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.side_effect = LLMUnavailableError("No key")
@@ -712,7 +712,7 @@ class TestLLMRuleBased:
     def test_no_retrieved_evidence(self, synthetic_events):
         """RAG should not provide any retrieved evidence in this config."""
         from evaluation.configs.llm_rule_based import run
-        from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+        from l3.reasoning.ai_client import LLMUnavailableError, AIClient as OpenRouterClient
 
         mock_client = MagicMock(spec=OpenRouterClient)
         mock_client.complete.side_effect = LLMUnavailableError("No key")
@@ -1029,3 +1029,4 @@ class TestGroundTruthEdgeCases:
         fp1 = ds.compute_fingerprint([{"event_id": "a"}])
         fp2 = ds.compute_fingerprint([{"event_id": "b"}])
         assert fp1 != fp2
+

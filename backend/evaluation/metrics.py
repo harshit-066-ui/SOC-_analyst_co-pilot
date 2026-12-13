@@ -144,10 +144,11 @@ def compute_metrics(
 
     # Judge
     if judge_run_count > 0:
+        m.judge_ran_count = judge_run_count
         m.judge_passed_count = judge_passed
         m.judge_failed_count = judge_failed
         m.judge_review_count = judge_review
-        m.judge_pass_rate = judge_passed / judge_run_count
+        m.judge_pass_rate = round(judge_passed / judge_run_count, 4)
 
     # Latency
     if latencies:

@@ -30,10 +30,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from l3.batching.batch_prompt_builder import BATCH_SYSTEM_PROMPT, BatchPromptBuilder
-from l3.config import OPENROUTER_MAX_TOKENS
+from l3.config import AI_MAX_TOKENS
 from l3.models.schemas import LLMAnalysis, LLMStatus, SecurityAssessment
+from l3.reasoning.ai_client import AIClient, LLMUnavailableError
 from l3.reasoning.llm_engine import LLMEngine
-from l3.reasoning.openrouter_client import OpenRouterClient
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +70,8 @@ class BatchLLMResult:
 class BatchLLMEngine:
     """Batch-aware LLM analysis with per-alert identity preservation."""
 
-    def __init__(self, client: OpenRouterClient | None = None) -> None:
-        self._client = client or OpenRouterClient()
+    def __init__(self, client: AIClient | None = None) -> None:
+        self._client = client or AIClient()
         self._engine = LLMEngine(client=self._client)
         self._prompt_builder = BatchPromptBuilder()
 
@@ -108,7 +108,7 @@ class BatchLLMEngine:
         # ---- single batch request ---------------------------------------
         user_prompt = self._prompt_builder.build(ordered, batch, correlation)
         max_tokens = min(
-            OPENROUTER_MAX_TOKENS, _TOKENS_PER_ALERT * len(ordered) + _BATCH_TOKEN_FLOOR
+            AI_MAX_TOKENS, _TOKENS_PER_ALERT * len(ordered) + _BATCH_TOKEN_FLOOR
         )
         batch_analysis: dict[str, dict[str, Any]] | None = None
         batch_error: str | None = None
@@ -327,11 +327,52 @@ class BatchLLMEngine:
             if direct:
                 payload = direct
 
-        # Identity verification: unknown IDs are dropped, not guessed.
+        # Identity verification.
+        # The model sometimes returns IDs with minor formatting differences
+        # (extra spaces, different case, truncated suffix).  Build a
+        # canonical lookup: normalized_id -> original_id so we can recover
+        # near-matches rather than silently discarding them.
         known = {a.alert_id for a in assessments}
-        unknown = [aid for aid in payload if aid not in known]
-        if unknown:
-            logger.warning(
-                "Batch response contained unknown alert IDs (discarded): %s", unknown
+        # Canonical form: strip whitespace, uppercase
+        canonical = {aid.strip().upper(): aid for aid in known}
+
+        normalized_payload: dict[str, dict[str, Any]] = {}
+        unresolved: list[str] = []
+
+        for raw_aid, v in payload.items():
+            # Exact match first
+            if raw_aid in known:
+                normalized_payload[raw_aid] = v
+                continue
+            # Normalized match (case/whitespace)
+            norm = raw_aid.strip().upper()
+            if norm in canonical:
+                resolved = canonical[norm]
+                logger.debug(
+                    "Batch response ID '%s' normalized to known ID '%s'",
+                    raw_aid, resolved,
+                )
+                normalized_payload[resolved] = v
+                continue
+            # Prefix match — model may have truncated the ID
+            prefix_match = next(
+                (orig for orig in known if orig.upper().startswith(norm[:8]) or norm.startswith(orig.upper()[:8])),
+                None,
             )
-        return {aid: v for aid, v in payload.items() if aid in known}
+            if prefix_match:
+                logger.debug(
+                    "Batch response ID '%s' matched by prefix to known ID '%s'",
+                    raw_aid, prefix_match,
+                )
+                normalized_payload[prefix_match] = v
+                continue
+            unresolved.append(raw_aid)
+
+        if unresolved:
+            logger.warning(
+                "Batch response contained unresolvable alert IDs (discarded): %s "
+                "(known IDs: %s)",
+                unresolved,
+                sorted(known),
+            )
+        return normalized_payload

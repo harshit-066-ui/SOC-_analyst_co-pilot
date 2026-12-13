@@ -21,39 +21,17 @@ from evaluation.configs.common import (
 )
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
-from l3.config import OPENROUTER_MAX_TOKENS
-from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.config import AI_MAX_TOKENS
+from l3.reasoning.ai_client import LLMUnavailableError, AIClient
 
 logger = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = """\
-You are a senior SOC analyst assistant reviewing a security event.
-Analyze the event using the context and retrieved threat intelligence provided.
-You have NOT been given deterministic rule-engine results or risk scores.
-Do NOT invent:
-  - threat actor names or CVE identifiers not present in the retrieved CTI
-  - risk scores (any score is your estimate only and must be labelled as such)
-  - MITRE techniques not evidenced in the data or CTI
-
-Provide a concise, evidence-grounded assessment. Keep summary and reasoning to 1-2 sentences each.
-Respond with ONLY a single valid JSON object adhering strictly to this schema:
-{
-  "classification": "<malicious|benign|uncertain>",
-  "confidence": "<low|medium|high>",
-  "summary": "<1-2 sentence concise overview>",
-  "reasoning": "<1-2 sentence concise reasoning citing CTI items where relevant>",
-  "estimated_severity": "<low|medium|high|critical>",
-  "estimated_risk_score": <0-100 integer, clearly an LLM estimate>,
-  "mitre_techniques": ["<technique if evidenced>"],
-  "recommendations": ["<action 1>", "..."],
-  "uncertainty_reasons": ["<reason>"],
-  "cti_references_used": ["<title or ID of CTI items referenced>"]
-}
-
-Strict Rules:
-- classification MUST be exactly one of: "malicious", "benign", or "uncertain".
-- estimated_risk_score is your estimate ONLY — it is NOT authoritative.
-- Return ONLY the raw JSON object. Do not wrap in markdown or include conversational commentary.
+You are a SOC analyst. Analyze the event using ONLY the context and CTI provided.
+Never invent IPs, CVEs, actors, techniques not in the data.
+Reply with ONLY this JSON (no prose, no markdown):
+{"classification":"<malicious|benign|uncertain>","confidence":"<low|medium|high>","summary":"<1 sentence>","reasoning":"<2 sentences max>","estimated_severity":"<low|medium|high|critical>","estimated_risk_score":<0-100>,"mitre_techniques":["<if evidenced>"],"recommendations":["<action>"],"uncertainty_reasons":["<reason>"],"cti_references_used":["<title>"]}
+classification MUST be malicious, benign, or uncertain. estimated_risk_score is an estimate only.
 """
 
 
@@ -118,7 +96,7 @@ def _build_prompt(
     event_type = safe_str(event.get("event_type"), default="unknown")
     timestamp = safe_str(event.get("timestamp"), default="unknown")
     action = safe_str(event.get("action"), default="unknown")
-    message = safe_str(event.get("message"), default="not available", max_len=300)
+    message = safe_str(event.get("message"), default="not available", max_len=150)
 
     lines = [
         "=== [EVENT CONTEXT] ===",
@@ -144,18 +122,14 @@ def _build_prompt(
     ]
 
     if cti_hits:
-        lines += ["", "=== [RETRIEVED CTI] ==="]
+        lines += ["", "=== [CTI] ==="]
         for i, hit in enumerate(cti_hits, 1):
+            snippet = hit.get('snippet', '')[:120]  # keep short to save tokens
             lines.append(
-                f"[CTI-{i}] [{hit.get('title', 'unknown')}] "
-                f"(score={hit.get('score', 0):.3f}) {hit.get('snippet', '')}"
+                f"[CTI-{i}] {hit.get('title','?')} (score={hit.get('score',0):.2f}) {snippet}"
             )
     else:
-        lines += [
-            "",
-            "=== [RETRIEVED CTI] ===",
-            "No CTI was retrieved for this event.",
-        ]
+        lines += ["", "=== [CTI] ===", "No CTI retrieved."]
 
     lines += [
         "",
@@ -169,13 +143,13 @@ def _build_prompt(
 
 def run(
     normalized_events: list[dict[str, Any]],
-    llm_client: OpenRouterClient | None = None,
+    llm_client: AIClient | None = None,
     rag_top_k: int = 3,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Run LLM + RAG configuration. Returns (results, errors)."""
     errors: list[str] = []
     results: list[dict[str, Any]] = []
-    client = llm_client or OpenRouterClient()
+    client = llm_client or AIClient()
 
     # L2 enrichment
     try:
@@ -198,7 +172,7 @@ def run(
                 system_prompt=_SYSTEM_PROMPT,
                 user_prompt=prompt,
                 temperature=0.1,
-                max_tokens=OPENROUTER_MAX_TOKENS,
+                max_tokens=AI_MAX_TOKENS,
                 validator=validate_evaluation_response,
             )
             parsed = validate_evaluation_response(raw_text)

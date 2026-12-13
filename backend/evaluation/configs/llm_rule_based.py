@@ -21,7 +21,7 @@ from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
 from l3.models.schemas import SecurityAssessment as L3SecurityAssessment
 from l3.reasoning.llm_engine import LLMEngine
-from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.reasoning.ai_client import LLMUnavailableError, AIClient
 from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment as Part2Assessment
 
@@ -43,12 +43,12 @@ def _index_enriched(
 
 def run(
     normalized_events: list[dict[str, Any]],
-    llm_client: OpenRouterClient | None = None,
+    llm_client: AIClient | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Run LLM + Rule-Based configuration. Returns (results, errors)."""
     errors: list[str] = []
     results: list[dict[str, Any]] = []
-    client = llm_client or OpenRouterClient()
+    client = llm_client or AIClient()
     llm_engine = LLMEngine(client=client)
 
     # Step 1: L2 enrichment

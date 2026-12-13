@@ -32,9 +32,8 @@ from fastapi.responses import JSONResponse
 
 from integration.part2_to_l3 import to_l3_assessment
 from l3.config import (
-    OPENROUTER_FALLBACK_MODEL,
-    OPENROUTER_MODEL,
-    OPENROUTER_PRIMARY_MODEL,
+    AI_FALLBACK_MODEL,
+    AI_PRIMARY_MODEL,
     SCHEMA_VERSION,
 )
 from l3.models.schemas import (
@@ -212,20 +211,19 @@ async def analyze_batch(
 )
 async def health() -> JSONResponse:
     """Return health status and sanitised configuration."""
-    from l3.config import OPENROUTER_API_KEY, OPENROUTER_BASE_URL
+    from l3.config import AI_API_KEY, AI_BASE_URL
 
-    key_configured = bool(OPENROUTER_API_KEY)
+    key_configured = bool(AI_API_KEY)
     return JSONResponse(
         {
             "status": "ok",
             "module": "L3",
             "schema_version": SCHEMA_VERSION,
-            "openrouter": {
+            "ai_provider": {
                 "configured": key_configured,
-                "primary_model": OPENROUTER_PRIMARY_MODEL,
-                "fallback_model": OPENROUTER_FALLBACK_MODEL,
-                "model": OPENROUTER_MODEL,
-                "base_url": OPENROUTER_BASE_URL,
+                "primary_model": AI_PRIMARY_MODEL,
+                "fallback_model": AI_FALLBACK_MODEL,
+                "base_url": AI_BASE_URL,
                 # The key itself is NEVER returned
             },
         }

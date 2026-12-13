@@ -31,8 +31,8 @@ from l3.models.schemas import (
     SecurityAssessment,
     ValidationStatus,
 )
+from l3.reasoning.ai_client import AIClient
 from l3.reasoning.llm_engine import LLMEngine
-from l3.reasoning.openrouter_client import OpenRouterClient
 from l3.validation.judge import Judge, build_skipped_validation
 from l3.xai.explainer import Explainer
 
@@ -45,11 +45,11 @@ class Part3Orchestrator:
     Parameters
     ----------
     llm_client:
-        Optional custom OpenRouterClient.  Defaults to a fresh instance
+        Optional custom AIClient.  Defaults to a fresh instance
         configured via environment variables.
     """
 
-    def __init__(self, llm_client: OpenRouterClient | None = None) -> None:
+    def __init__(self, llm_client: AIClient | None = None) -> None:
         self._engine = LLMEngine(client=llm_client)
         self._judge = Judge()
         self._explainer = Explainer()

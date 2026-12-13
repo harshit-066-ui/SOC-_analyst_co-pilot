@@ -330,9 +330,12 @@ class ConfigMetrics(BaseModel):
     evidence_grounding_rate: float | None = None
 
     # Judge outcomes (only for configurations that run the Judge)
+    judge_ran_count: int | None = None
+    """Total cases where the Judge actually executed (passed + review + failed)."""
     judge_passed_count: int | None = None
     judge_failed_count: int | None = None
     judge_review_count: int | None = None
+    """Cases where the Judge ran and flagged soft issues (not outright failed)."""
     judge_pass_rate: float | None = None
 
     # Availability note

@@ -69,10 +69,10 @@ def _ruleset_fingerprint() -> str:
 def _get_l3_config() -> tuple[str, str, str]:
     """Return (model_id, rag_collection, embedding_model) from config."""
     try:
-        from l3.config import OPENROUTER_MODEL
+        from l3.config import AI_PRIMARY_MODEL
         from vectorstore.config import QDRANT_COLLECTION
         from embeddings.config import EMBEDDING_MODEL
-        return OPENROUTER_MODEL, QDRANT_COLLECTION, EMBEDDING_MODEL
+        return AI_PRIMARY_MODEL, QDRANT_COLLECTION, EMBEDDING_MODEL
     except Exception:
         return "unknown", "unknown", "unknown"
 
@@ -135,12 +135,19 @@ def _run_single_config(
     config_id: ConfigurationID,
     normalized_events: list[dict[str, Any]],
     timing=None,
+    llm_client=None,
 ) -> tuple[list[CaseConfigResult], list[str]]:
     """Dispatch to the appropriate config runner module.
 
     ``timing`` is an optional ``performance.TimingCollector`` used by the
     full-framework configuration (which runs the production batched
     pipeline) to record component and batch execution times.
+
+    ``llm_client`` is an ``AIClient`` instance shared across all LLM-based
+    configurations in one experiment run.  Passing it explicitly ensures
+    all configs use the same model identifier and base URL that was
+    resolved when the experiment started, rather than relying on
+    module-level singletons that may have been created with stale config.
     """
     case_results: list[CaseConfigResult] = []
     errors: list[str] = []
@@ -152,20 +159,20 @@ def _run_single_config(
 
         elif config_id == ConfigurationID.LLM_ONLY:
             from evaluation.configs.llm_only import run
-            raw_results, run_errors = run(normalized_events)
+            raw_results, run_errors = run(normalized_events, llm_client=llm_client)
 
         elif config_id == ConfigurationID.LLM_RAG:
             from evaluation.configs.llm_rag import run
-            raw_results, run_errors = run(normalized_events)
+            raw_results, run_errors = run(normalized_events, llm_client=llm_client)
 
         elif config_id == ConfigurationID.LLM_RULE_BASED:
             from evaluation.configs.llm_rule_based import run
-            raw_results, run_errors = run(normalized_events)
+            raw_results, run_errors = run(normalized_events, llm_client=llm_client)
 
         elif config_id == ConfigurationID.FULL_FRAMEWORK:
             from evaluation.configs.full_framework import run
             raw_results, run_errors = run(
-                normalized_events, timing=timing
+                normalized_events, timing=timing, llm_client=llm_client
             )
 
         else:
@@ -292,6 +299,27 @@ def run_experiment(
 
     experiment_wall_start = time.perf_counter()
 
+    # Create one shared AIClient for all LLM-based configurations in this
+    # experiment.  Explicit construction here ensures the client uses the
+    # model and base URL resolved at experiment-start time (from .env),
+    # rather than relying on module-level singletons that may have been
+    # instantiated before .env was loaded.
+    # E1 (rule_based_only) does not receive it; it is ignored there.
+    from l3.reasoning.ai_client import AIClient
+    from l3.config import AI_PRIMARY_MODEL, AI_FALLBACK_MODEL, AI_BASE_URL
+
+    _eval_llm_client = AIClient(
+        primary_model=AI_PRIMARY_MODEL,
+        fallback_model=AI_FALLBACK_MODEL,
+        base_url=AI_BASE_URL,
+    )
+    logger.info(
+        "Experiment %s: LLM client initialised | model=%s | base_url=%s",
+        experiment_id,
+        _eval_llm_client.primary_model,
+        AI_BASE_URL,
+    )
+
     for config_id in config.selected_configurations:
         logger.info(
             "Running configuration %s for experiment %s",
@@ -307,7 +335,8 @@ def run_experiment(
         config_wall_start = time.perf_counter()
 
         case_results, run_errors = _run_single_config(
-            config_id, normalized_events, timing=config_timing
+            config_id, normalized_events, timing=config_timing,
+            llm_client=_eval_llm_client,
         )
 
         config_wall = time.perf_counter() - config_wall_start

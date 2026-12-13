@@ -1,0 +1,65 @@
+{
+  "dataset_id": "seed_aligned_v1",
+  "name": "Seed-Aligned Evaluation Dataset v1",
+  "description": "3 synthetic scenarios (7 raw events) each with a direct 1-to-1 match to a seed knowledge document in vectorstore/knowledge_config/seed_knowledge.json. Designed to produce visible evidence grounding (evidence_coverage > 0) in E5 Full Framework runs.\n\nScenario 1 — Brute Force (5 events): 5 SSH authentication failures from 203.0.113.77 targeting admin on db-prod-01. Matches SEC-KB-004 (T1110 Brute Force). AUTH-001 threshold rule should fire (threshold=5). Expected label: malicious.\n\nScenario 2 — Privilege Escalation (1 event): jdoe escalates to root via sudo on app-prod-02. Matches SEC-KB-001 (T1548 Unauthorized privileged access). PRIV-001 rule should fire. Expected label: malicious.\n\nScenario 3 — C2 Beacon (1 event): Suricata detects outbound TLS to known C2 IP 185.20.10.1. Matches SEC-KB-005 (T1071 Command and control traffic). NET-C2-001 rule fires. Expected label: malicious.\n\nSYNTHETIC — not real-world incident data.",
+  "labels": [
+    {
+      "event_id": "f23e6e3884e0be61",
+      "label": "malicious",
+      "expected_rule_ids": ["AUTH-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-001] Brute force failure 1/5 from 203.0.113.77 targeting admin. Seed match: SEC-KB-004 T1110 Brute Force.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "2bc38e1ef20b564c",
+      "label": "malicious",
+      "expected_rule_ids": ["AUTH-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-001] Brute force failure 2/5. Seed match: SEC-KB-004 T1110 Brute Force.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "be6e78f15713f833",
+      "label": "malicious",
+      "expected_rule_ids": ["AUTH-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-001] Brute force failure 3/5. Seed match: SEC-KB-004 T1110 Brute Force.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "283c2c66176c2aac",
+      "label": "malicious",
+      "expected_rule_ids": ["AUTH-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-001] Brute force failure 4/5. Seed match: SEC-KB-004 T1110 Brute Force.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "6d9ebeda24794d2c",
+      "label": "malicious",
+      "expected_rule_ids": ["AUTH-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-001] Brute force failure 5/5 — AUTH-001 threshold met. Seed match: SEC-KB-004 T1110 Brute Force.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "6cbd1cce2616b61a",
+      "label": "malicious",
+      "expected_rule_ids": ["PRIV-001"],
+      "expected_risk_level": "high",
+      "notes": "[SEED-002] jdoe escalated to root via sudo. Seed match: SEC-KB-001 T1548 Unauthorized privileged access.",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "2f5963acc19d4902",
+      "label": "malicious",
+      "expected_rule_ids": ["NET-C2-001"],
+      "expected_risk_level": "critical",
+      "notes": "[SEED-003] Suricata C2 beacon to 185.20.10.1. NET-C2-001 fires. Seed match: SEC-KB-005 T1071 Command and control traffic.",
+      "is_synthetic": true
+    }
+  ],
+  "created_at": "2026-12-13T00:00:00Z",
+  "is_synthetic": true
+}

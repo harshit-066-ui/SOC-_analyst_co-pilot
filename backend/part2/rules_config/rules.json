@@ -55,5 +55,30 @@
     "mitre_attack": {},
     "enabled": true,
     "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-C2-001",
+    "rule_name": "Suricata C2 or Malware Alert",
+    "description": "Detect Suricata IDS alerts flagging command-and-control beaconing or malware traffic.",
+    "conditions": [
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "suricata"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "C2"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.90,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
   }
 ]
