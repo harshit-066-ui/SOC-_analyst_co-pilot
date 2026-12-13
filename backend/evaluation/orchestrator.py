@@ -34,6 +34,7 @@ from evaluation.models import (
 )
 from evaluation.metrics import apply_ground_truth, compute_metrics
 from evaluation.persistence import load_ground_truth, save_experiment
+from pipeline.orchestrator import DEFAULT_MAX_LLM_ALERTS
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,7 @@ def _make_case_result(
         judge_issues=raw.get("judge_issues", []),
         judge_checks_passed=raw.get("judge_checks_passed"),
         judge_checks_total=raw.get("judge_checks_total"),
+        judge_notes=raw.get("judge_notes", []),
         evidence_coverage=raw.get("evidence_coverage"),
         xai_why_alerted=raw.get("xai_why_alerted"),
         xai_why_risk=raw.get("xai_why_risk"),
@@ -135,6 +137,7 @@ def _run_single_config(
     config_id: ConfigurationID,
     normalized_events: list[dict[str, Any]],
     timing=None,
+    max_llm_alerts: int | None = None,
 ) -> tuple[list[CaseConfigResult], list[str]]:
     """Dispatch to the appropriate config runner module.
 
@@ -165,7 +168,13 @@ def _run_single_config(
         elif config_id == ConfigurationID.FULL_FRAMEWORK:
             from evaluation.configs.full_framework import run
             raw_results, run_errors = run(
-                normalized_events, timing=timing
+                normalized_events,
+                max_llm_alerts=(
+                    max_llm_alerts
+                    if max_llm_alerts is not None
+                    else DEFAULT_MAX_LLM_ALERTS
+                ),
+                timing=timing,
             )
 
         else:
@@ -173,13 +182,24 @@ def _run_single_config(
 
         errors.extend(run_errors)
 
-        # Map raw results into typed CaseConfigResult objects
+        # Map raw results into typed CaseConfigResult objects.  Config
+        # runners may set an explicit per-case status ('completed',
+        # 'failed', 'skipped'); otherwise derive it conservatively.
         for raw in raw_results:
             event_id = str(raw.get("event_id", ""))
-            status = "failed" if (
-                raw.get("status") == "failed"
-                or (raw.get("error") and not raw.get("alert_fired") and raw.get("llm_status") not in ("available", "not_run"))
-            ) else "completed"
+            explicit_status = raw.get("status")
+            if explicit_status in ("completed", "failed", "skipped"):
+                status = explicit_status
+            else:
+                status = (
+                    "failed"
+                    if (
+                        raw.get("error")
+                        and not raw.get("alert_fired")
+                        and raw.get("llm_status") not in ("available", "not_run")
+                    )
+                    else "completed"
+                )
             case_results.append(_make_case_result(config_id, event_id, raw, status))
 
         # Ensure every input event has a result (fill gaps from failed batches)
@@ -307,7 +327,10 @@ def run_experiment(
         config_wall_start = time.perf_counter()
 
         case_results, run_errors = _run_single_config(
-            config_id, normalized_events, timing=config_timing
+            config_id,
+            normalized_events,
+            timing=config_timing,
+            max_llm_alerts=config.max_llm_alerts,
         )
 
         config_wall = time.perf_counter() - config_wall_start

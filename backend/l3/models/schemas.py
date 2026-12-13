@@ -214,6 +214,9 @@ class ValidationResult(BaseModel):
     checks_run: list[str] = Field(default_factory=list)
     checks_passed: int = 0
     checks_total: int = 0
+    notes: list[str] = Field(default_factory=list)
+    """Non-fatal explanations (e.g. why coverage is 0.0 or why a check
+    was vacuous).  Issues remain reserved for actual problems."""
 
 
 # ---------------------------------------------------------------------------

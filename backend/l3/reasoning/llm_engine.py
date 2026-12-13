@@ -135,43 +135,40 @@ class LLMEngine:
     def _build_analysis(
         self, data: dict[str, Any], assessment: SecurityAssessment
     ) -> LLMAnalysis:
+        """Validate the raw response dict and build an LLMAnalysis.
 
-        # Build uncertainty block
-        uncertainty_data = data.get("uncertainty", {})
-        if isinstance(uncertainty_data, str):
-            uncertainty_data = {"level": uncertainty_data, "reasons": []}
-        uncertainty = UncertaintyBlock(
-            level=self._coerce_uncertainty(
-                uncertainty_data.get("level", "high")
-            ),
-            reasons=_ensure_str_list(uncertainty_data.get("reasons", [])),
-        )
-
-        # Build MITRE interpretation list — only from supplied mapping
-        supplied_technique_id = assessment.mitre.technique_id
-        supplied_technique_name = assessment.mitre.technique_name
-        raw_mitre = data.get("mitre_interpretation", [])
-        mitre_interps: list[MitreInterpretation] = []
-        for item in raw_mitre if isinstance(raw_mitre, list) else []:
-            if not isinstance(item, dict):
-                continue
-            tech_id = item.get("technique_id", "")
-            # Only accept technique IDs that match the supplied mapping
-            if tech_id and tech_id != supplied_technique_id:
-                logger.warning(
-                    "LLM returned unsupported technique_id=%s (expected %s) — discarding",
-                    tech_id,
-                    supplied_technique_id,
-                )
-                continue
-            mitre_interps.append(
-                MitreInterpretation(
-                    technique_id=tech_id or supplied_technique_id,
-                    technique_name=item.get("technique_name", supplied_technique_name),
-                    relevance=str(item.get("relevance", "")),
-                    evidence_basis=str(item.get("evidence_basis", "")),
-                )
+        Strict contract: missing/empty required fields, wrong container
+        types, or an invalid uncertainty block raise ``ValueError`` so the
+        caller records a PARTIAL result instead of a fabricated success.
+        Unsupported MITRE technique IDs are PRESERVED (not discarded) so the
+        Judge can detect and report them.
+        """
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"LLM response payload is not a JSON object: {type(data).__name__}"
             )
+
+        summary = _require_nonempty_str(data, "summary")
+        reasoning = _require_nonempty_str(data, "reasoning")
+
+        supporting_evidence = _coerce_str_list_field(
+            data, "supporting_evidence"
+        )
+        analyst_recommendation = _coerce_str_list_field(
+            data, "analyst_recommendation"
+        )
+        possible_interpretations = _coerce_str_list_field(
+            data, "possible_interpretations"
+        )
+        uncertainty = _build_uncertainty(data.get("uncertainty"))
+
+        # MITRE interpretation — preserve every supplied entry, including
+        # technique IDs that do NOT match the Part 2 mapping.  The Judge is
+        # responsible for flagging unsupported techniques; silently dropping
+        # them here would hide hallucinations.
+        mitre_interps = _build_mitre_interpretations(
+            data.get("mitre_interpretation")
+        )
 
         # Model metadata
         metadata = ModelMetadata(
@@ -183,19 +180,13 @@ class LLMEngine:
 
         return LLMAnalysis(
             alert_id=assessment.alert_id,
-            summary=str(data.get("summary", "")).strip() or "No summary provided.",
-            reasoning=str(data.get("reasoning", "")).strip() or "No reasoning provided.",
-            supporting_evidence=_ensure_str_list(
-                data.get("supporting_evidence", [])
-            ),
+            summary=summary,
+            reasoning=reasoning,
+            supporting_evidence=supporting_evidence,
             mitre_interpretation=mitre_interps,
             uncertainty=uncertainty,
-            analyst_recommendation=_ensure_str_list(
-                data.get("analyst_recommendation", [])
-            ),
-            possible_interpretations=_ensure_str_list(
-                data.get("possible_interpretations", [])
-            ),
+            analyst_recommendation=analyst_recommendation,
+            possible_interpretations=possible_interpretations,
             model_metadata=metadata,
             schema_version=SCHEMA_VERSION,
         )
@@ -253,24 +244,107 @@ class LLMEngine:
             f"No JSON object found in LLM response:\n---\n{text[:300]}"
         )
 
-    @staticmethod
-    def _coerce_uncertainty(value: Any) -> UncertaintyLevel:
-        """Map a raw string to UncertaintyLevel, defaulting to HIGH on failure."""
-        try:
-            return UncertaintyLevel(str(value).lower())
-        except ValueError:
-            return UncertaintyLevel.HIGH
-
-
 # ---------------------------------------------------------------------------
-# Helpers
+# Response validation helpers
 # ---------------------------------------------------------------------------
 
 
-def _ensure_str_list(value: Any) -> list[str]:
-    """Convert a raw value to a list of strings."""
-    if isinstance(value, list):
-        return [str(item) for item in value]
-    if isinstance(value, str):
-        return [value] if value.strip() else []
-    return []
+def _require_nonempty_str(data: dict[str, Any], field: str) -> str:
+    """Return a required string field or raise ``ValueError``.
+
+    Missing, non-string, empty, or whitespace-only values are rejected —
+    placeholder defaults must never make incomplete output look valid.
+    """
+    value = data.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(
+            f"LLM response missing required field '{field}' "
+            f"(got {type(value).__name__})"
+        )
+    return value.strip()
+
+
+def _coerce_str_list_field(data: dict[str, Any], field: str) -> list[str]:
+    """Validate an optional list-of-strings field.
+
+    Missing/None -> ``[]``.  A non-list value raises ``ValueError``; list
+    items are coerced to strings and empty entries dropped.
+    """
+    value = data.get(field)
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(
+            f"LLM response field '{field}' must be a list, "
+            f"got {type(value).__name__}"
+        )
+    result: list[str] = []
+    for item in value:
+        if isinstance(item, (dict, list)):
+            raise ValueError(
+                f"LLM response field '{field}' contains a non-scalar item"
+            )
+        text = str(item).strip()
+        if text:
+            result.append(text)
+    return result
+
+
+def _build_uncertainty(value: Any) -> UncertaintyBlock:
+    """Build a validated UncertaintyBlock or raise ``ValueError``."""
+    if not isinstance(value, dict):
+        raise ValueError(
+            "LLM response missing or invalid 'uncertainty' object "
+            f"(got {type(value).__name__})"
+        )
+    level_raw = value.get("level")
+    if not isinstance(level_raw, str):
+        raise ValueError(
+            "LLM response 'uncertainty.level' must be a string, "
+            f"got {type(level_raw).__name__}"
+        )
+    try:
+        level = UncertaintyLevel(level_raw.strip().lower())
+    except ValueError as exc:
+        raise ValueError(
+            f"LLM response 'uncertainty.level' has invalid value "
+            f"'{level_raw}' — expected low|medium|high"
+        ) from exc
+
+    reasons_raw = value.get("reasons", [])
+    if reasons_raw is None:
+        reasons_raw = []
+    if not isinstance(reasons_raw, list):
+        raise ValueError(
+            "LLM response 'uncertainty.reasons' must be a list, "
+            f"got {type(reasons_raw).__name__}"
+        )
+    reasons = [str(r).strip() for r in reasons_raw if str(r).strip()]
+    return UncertaintyBlock(level=level, reasons=reasons)
+
+
+def _build_mitre_interpretations(value: Any) -> list[MitreInterpretation]:
+    """Build MITRE interpretation entries, preserving unsupported IDs."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(
+            f"LLM response field 'mitre_interpretation' must be a list, "
+            f"got {type(value).__name__}"
+        )
+    interps: list[MitreInterpretation] = []
+    for item in value:
+        if not isinstance(item, dict):
+            logger.warning(
+                "Skipping non-object mitre_interpretation entry: %r", item
+            )
+            continue
+        interps.append(
+            MitreInterpretation(
+                technique_id=str(item.get("technique_id", "") or ""),
+                technique_name=str(item.get("technique_name", "") or ""),
+                relevance=str(item.get("relevance", "") or ""),
+                evidence_basis=str(item.get("evidence_basis", "") or ""),
+            )
+        )
+    return interps

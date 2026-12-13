@@ -71,10 +71,12 @@ def compute_metrics(
     coverage_values: list[float] = []
     llm_available = 0
     llm_unavailable = 0
+    llm_skipped = 0
     rag_retrieved = 0
     judge_passed = 0
     judge_failed = 0
     judge_review = 0
+    judge_skipped = 0
     judge_run_count = 0
 
     has_ground_truth = any(
@@ -100,8 +102,10 @@ def compute_metrics(
         # LLM availability
         if r.llm_status == "available":
             llm_available += 1
-        elif r.llm_status in ("unavailable", "partial", "failed"):
+        elif r.llm_status in ("unavailable", "partial", "failed", "error"):
             llm_unavailable += 1
+        elif r.llm_status == "skipped_limit":
+            llm_skipped += 1
 
         # RAG
         if r.rag_available:
@@ -111,8 +115,10 @@ def compute_metrics(
         if r.evidence_coverage is not None:
             coverage_values.append(float(r.evidence_coverage))
 
-        # Judge outcomes
-        if r.judge_status is not None:
+        # Judge outcomes — only real verdicts count toward pass rate;
+        # skipped / non-applicable results are tracked separately and are
+        # NEVER counted as passed or failed.
+        if r.judge_status in ("passed", "failed", "review"):
             judge_run_count += 1
             if r.judge_status == "passed":
                 judge_passed += 1
@@ -120,6 +126,8 @@ def compute_metrics(
                 judge_failed += 1
             elif r.judge_status == "review":
                 judge_review += 1
+        elif r.judge_status in ("skipped", "not_applicable"):
+            judge_skipped += 1
 
         # Classification counts
         if r.outcome == CaseOutcome.TRUE_POSITIVE:
@@ -134,6 +142,7 @@ def compute_metrics(
     # LLM / RAG
     m.llm_available_count = llm_available
     m.llm_unavailable_count = llm_unavailable
+    m.llm_skipped_count = llm_skipped
     m.rag_retrieved_count = rag_retrieved
 
     # Evidence grounding rate
@@ -142,12 +151,15 @@ def compute_metrics(
             statistics.mean(coverage_values), 4
         )
 
-    # Judge
-    if judge_run_count > 0:
-        m.judge_passed_count = judge_passed
-        m.judge_failed_count = judge_failed
-        m.judge_review_count = judge_review
-        m.judge_pass_rate = judge_passed / judge_run_count
+    # Judge — verdict counts only exist when the Judge actually ran.
+    if judge_run_count > 0 or judge_skipped > 0:
+        m.judge_passed_count = judge_passed if judge_run_count else None
+        m.judge_failed_count = judge_failed if judge_run_count else None
+        m.judge_review_count = judge_review if judge_run_count else None
+        m.judge_skipped_count = judge_skipped
+        m.judge_pass_rate = (
+            judge_passed / judge_run_count if judge_run_count else None
+        )
 
     # Latency
     if latencies:
@@ -171,6 +183,18 @@ def compute_metrics(
     if m.cases_failed > 0:
         notes.append(
             f"{m.cases_failed} case(s) failed prediction/execution and were excluded from classification metrics."
+        )
+
+    # Explain skipped / non-applicable stages honestly
+    if llm_skipped:
+        notes.append(
+            f"{llm_skipped} case(s) skipped L3 analysis because the alert "
+            "exceeded the configured max_llm_alerts limit."
+        )
+    if judge_skipped:
+        notes.append(
+            f"{judge_skipped} case(s) did not run Judge validation "
+            "(LLM unavailable, failed, or skipped)."
         )
 
     # Classification metrics — only when ground truth is available

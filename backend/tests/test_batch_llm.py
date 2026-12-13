@@ -269,7 +269,9 @@ def test_judge_skipped_when_llm_unavailable():
     assert final.llm_status == LLMStatus.UNAVAILABLE
 
 
-def test_unsupported_mitre_discarded_by_parser():
+def test_unsupported_mitre_preserved_for_judge():
+    """Unsupported technique IDs are preserved so the Judge can flag them —
+    they must NOT be silently discarded during parsing."""
     ids = ["A0"]
     payload = good_payload("A0")
     payload["mitre_interpretation"] = [
@@ -283,4 +285,6 @@ def test_unsupported_mitre_discarded_by_parser():
     engine = BatchLLMEngine(client=FakeClient([json.dumps({"alerts": {"A0": payload}})]))
     result = engine.analyze_batch(alerts(1), make_batch(ids), make_correlation(ids))
     analysis = result.per_alert["A0"][0]
-    assert analysis.mitre_interpretation == []  # hallucinated technique dropped
+    assert analysis is not None
+    assert len(analysis.mitre_interpretation) == 1
+    assert analysis.mitre_interpretation[0].technique_id == "T9999"

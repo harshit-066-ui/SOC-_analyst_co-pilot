@@ -265,7 +265,7 @@ async def run_evaluation_from_upload(
     # --- Build experiment config ---
     exp_config = ExperimentConfig(
         selected_configurations=selected,
-        max_llm_alerts=max(1, min(max_llm_alerts, 20)),
+        max_llm_alerts=max(1, min(max_llm_alerts, 50)),
         ground_truth_dataset_id=ground_truth_dataset_id,
         notes=notes,
     )

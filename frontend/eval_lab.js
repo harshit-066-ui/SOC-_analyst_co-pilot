@@ -477,11 +477,13 @@ const METRIC_ROWS = [
   { key: "risk_score_mean",        label: "Mean Risk Score",     fmt: v => v == null ? '<span class="metric-na">N/A</span>' : parseFloat(v).toFixed(1) },
   { key: "llm_available_count",    label: "LLM Available",       fmt: v => v },
   { key: "llm_unavailable_count",  label: "LLM Unavailable",     fmt: v => v === 0 ? v : `<span class="metric-warn">${v}</span>` },
+  { key: "llm_skipped_count",      label: "LLM Skipped (limit)", fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
   { key: "rag_retrieved_count",    label: "RAG Retrievals",      fmt: v => v },
   { key: "evidence_grounding_rate",label: "Evidence Grounding",  fmt: v => v == null ? '<span class="metric-na">N/A</span>' : fmtPct(v) },
   { key: "judge_passed_count",     label: "Judge Passed",        fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
   { key: "judge_failed_count",     label: "Judge Failed",        fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v > 0 ? `<span class="metric-warn">${v}</span>` : v) },
   { key: "judge_pass_rate",        label: "Judge Pass Rate",     fmt: v => v == null ? '<span class="metric-na">N/A</span>' : fmtPct(v) },
+  { key: "judge_skipped_count",    label: "Judge Skipped",       fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
 ];
 
 function renderResults(exp) {
@@ -642,14 +644,25 @@ function filterAndRenderCases() {
       ? `${parseFloat(c.risk_score).toFixed(1)}<br><small class="text-muted">${esc(c.risk_score_source || "")}</small>`
       : `<span class="metric-na">—</span>`;
 
-    const llmCell = c.llm_status === "available"
-      ? `<span class="badge badge-success">${esc(c.llm_status)}</span>`
-      : c.llm_status === "not_run"
-        ? `<span class="badge badge-muted">—</span>`
-        : `<span class="badge badge-warning">${esc(c.llm_status)}</span>`;
+    const LLM_BADGE = {
+      available:       '<span class="badge badge-success">available</span>',
+      unavailable:     '<span class="badge badge-warning">LLM unavailable</span>',
+      partial:         '<span class="badge badge-error">partial</span>',
+      error:           '<span class="badge badge-error">error</span>',
+      skipped_limit:   '<span class="badge badge-warning">Skipped (limit)</span>',
+      not_applicable:  '<span class="badge badge-muted">Not applicable</span>',
+      not_run:         '<span class="badge badge-muted">—</span>',
+    };
+    const llmCell = LLM_BADGE[c.llm_status] || `<span class="badge badge-warning">${esc(c.llm_status)}</span>`;
 
+    const JUDGE_BADGE = {
+      passed:  '<span class="badge badge-success">passed</span>',
+      failed:  '<span class="badge badge-error">failed</span>',
+      review:  '<span class="badge badge-warning">review</span>',
+      skipped: '<span class="badge badge-muted">Validation skipped</span>',
+    };
     const judgeCell = c.judge_status
-      ? `<span class="badge ${c.judge_status === 'passed' ? 'badge-success' : c.judge_status === 'failed' ? 'badge-error' : 'badge-warning'}">${esc(c.judge_status)}</span>`
+      ? (JUDGE_BADGE[c.judge_status] || `<span class="badge badge-warning">${esc(c.judge_status)}</span>`)
       : `<span class="metric-na">—</span>`;
 
     const ragCount = (c.retrieved_evidence || []).length;
@@ -744,6 +757,11 @@ window.showCaseDetail = function(configId, eventId) {
     if ((c.judge_issues || []).length > 0) {
       html += `<div class="detail-row"><span class="detail-key">Issues</span><ul class="detail-list">${
         c.judge_issues.map(i => `<li class="metric-warn">${esc(i)}</li>`).join("")
+      }</ul></div>`;
+    }
+    if ((c.judge_notes || []).length > 0) {
+      html += `<div class="detail-row"><span class="detail-key">Notes</span><ul class="detail-list">${
+        c.judge_notes.map(n => `<li>${esc(n)}</li>`).join("")
       }</ul></div>`;
     }
     html += `</div>`;

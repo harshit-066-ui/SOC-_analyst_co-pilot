@@ -254,7 +254,8 @@ class CaseConfigResult(BaseModel):
     llm_summary: str | None = None
     llm_reasoning: str | None = None
     llm_status: str = "not_run"
-    """'available' | 'unavailable' | 'partial' | 'not_run'"""
+    """'available' | 'unavailable' | 'partial' | 'error' |
+    'skipped_limit' | 'not_applicable' | 'not_run'"""
     llm_model: str | None = None
     llm_recommendation: list[str] = Field(default_factory=list)
 
@@ -263,6 +264,8 @@ class CaseConfigResult(BaseModel):
     judge_issues: list[str] = Field(default_factory=list)
     judge_checks_passed: int | None = None
     judge_checks_total: int | None = None
+    judge_notes: list[str] = Field(default_factory=list)
+    """Non-fatal Judge explanations (e.g. why coverage is 0.0)."""
     evidence_coverage: float | None = None
 
     # --- XAI ---
@@ -326,6 +329,8 @@ class ConfigMetrics(BaseModel):
     # LLM / RAG quality
     llm_available_count: int = 0
     llm_unavailable_count: int = 0
+    llm_skipped_count: int | None = None
+    """Cases whose alert was skipped by the configured L3 alert limit."""
     rag_retrieved_count: int = 0
     evidence_grounding_rate: float | None = None
 
@@ -333,6 +338,8 @@ class ConfigMetrics(BaseModel):
     judge_passed_count: int | None = None
     judge_failed_count: int | None = None
     judge_review_count: int | None = None
+    judge_skipped_count: int | None = None
+    """Cases where Judge validation did not run (LLM unavailable/skipped)."""
     judge_pass_rate: float | None = None
 
     # Availability note
