@@ -1,0 +1,184 @@
+{
+  "dataset_id": "additional_scenarios_v1",
+  "name": "Additional Cybersecurity Scenarios v1 — Firewall ground truth",
+  "description": "Firewall subset (22 event labels) of the additional synthetic dataset. 50 synthetic cybersecurity scenarios (Wazuh, Suricata, Firewall) created for additional evaluation coverage. Includes malicious, benign, suspicious-but-inconclusive, blocked-attempt, and edge-case events. Labels are manually assigned from scenario evidence and are SYNTHETIC — not verified real-world incident outcomes. Event IDs are the L1 normalized event_ids: sha256('id|timestamp|@timestamp|' + line_number)[:16] with line_number = 1-based index in the source file, matching backend/l1/adapters/base_adapter.py.",
+  "is_synthetic": true,
+  "labels": [
+    {
+      "event_id": "e6bbd637a5e21b16",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-035] Firewall blocked outbound TCP/4444 from web-prod-01 to 192.0.2.30 (c2-relay.test). Suspicious intent, but the default deny policy stopped it — no confirmed compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d26e2bb1586d14dc",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-036] Routine outbound HTTPS from db-prod-01 to 192.0.2.10:443 allowed by standard egress rule. Normal traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0deada9e18a754c1",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-037] Inbound SSH attempt from external IP 203.0.113.99 to web-prod-01:22 blocked by WAN policy. Attempt denied — no compromise. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "6bedd9221e4e3e72",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-038] Inbound HTTP to the public web service on 10.0.0.5:80 allowed by DMZ rule — expected public-facing traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f9d8234d6cdf2b55",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Three blocked inbound SSH attempts from 203.0.113.99 within a minute — scanning/brute-force behavior stopped by the firewall. Suspicious intent but all denied. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8ab4c60cbfbca278",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Part of Repeated blocked inbound attempts sequence (ADD-039). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "79226c96baefecdc",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Part of Repeated blocked inbound attempts sequence (ADD-039). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0038476a68d702c3",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-040] Outbound connection from web-prod-01 to 192.0.2.30:4444 was ALLOWED by rule 77 — unlike ADD-035, the suspicious C2-style connection succeeded. Possible active C2 channel. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7339a85cd8c7dee0",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-041] Workstation 10.0.1.20 opened SMB (445) to win-workstation-07 10.0.2.15 — an inter-zone connection that should be denied by policy but was allowed. Possible lateral movement after compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "20ff7ac4d17d6830",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-042] Inbound SSH from bastion host 10.0.0.1 to web-prod-01:22 allowed by admin rule — routine privileged access path. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "68ca9c8ba0ef95d5",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Three blocked inbound connections from 198.51.100.60 probing different ports on web-prod-01 — scan stopped by firewall policy. Suspicious intent, no compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "205ebe5e88e22e41",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Part of Port scan blocked at edge sequence (ADD-043). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "96a46c854a507080",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Part of Port scan blocked at edge sequence (ADD-043). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "31d2454367306f39",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-044] Outbound DNS query from web-prod-01 to 192.0.2.30:53 (a non-approved resolver) denied by DNS filtering policy — policy enforcement working as intended. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "876b35994f7a6935",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Three allowed outbound connections from web-prod-01 to 192.0.2.30:8080 at ~60s intervals — periodic beaconing to a simulated C2 destination that egress policy failed to block. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "612ce8b983fc8c43",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Part of Periodic C2 beacon connections allowed sequence (ADD-045). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "808c8e95a0275ac4",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Part of Periodic C2 beacon connections allowed sequence (ADD-045). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "57b41e13c54563c3",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-046] Internal PostgreSQL traffic from app-server-02 to db-prod-01 on 5432 — normal application flow inside the trusted zone. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "146ac8ed03d2b43a",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-047] Allowed outbound HTTPS session from db-prod-01 to 192.0.2.20 with unusually high byte count noted in the message — could be a backup job or data staging; inconclusive without host telemetry. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3b470457b45c9774",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-048] Inbound packet matched no rule and hit the implicit deny — logged as a policy violation event. Routine enforcement noise; no confirmed threat. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7d1477d669571309",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-049] Firewall log entry with no src_ip/src_port — malformed export from the edge device. Edge case for schema completeness; insufficient evidence of threat. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "36b7941019e0bdea",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-050] Event says action=allow but the message reports the connection was denied by an IPS signature — internally inconsistent log entry. Ambiguous; labeled benign due to no confirmed malicious outcome. | RAG relevant: False",
+      "is_synthetic": true
+    }
+  ]
+}

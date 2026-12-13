@@ -1,0 +1,392 @@
+{
+  "dataset_id": "additional_scenarios_v1",
+  "name": "Additional Cybersecurity Scenarios v1 — Wazuh ground truth",
+  "description": "Wazuh subset (42 event labels) of the additional synthetic dataset. 50 synthetic cybersecurity scenarios (Wazuh, Suricata, Firewall) created for additional evaluation coverage. Includes malicious, benign, suspicious-but-inconclusive, blocked-attempt, and edge-case events. Labels are manually assigned from scenario evidence and are SYNTHETIC — not verified real-world incident outcomes. Event IDs are the L1 normalized event_ids: sha256('id|timestamp|@timestamp|' + line_number)[:16] with line_number = 1-based index in the source file, matching backend/l1/adapters/base_adapter.py.",
+  "is_synthetic": true,
+  "labels": [
+    {
+      "event_id": "59a92e757adb5057",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] SSH brute force: 5 failed logins for admin from external IP 203.0.113.20 within seconds on web-prod-01. AUTH-001 threshold (>=5 authentication_failure events per source IP in 5 min) should trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f63e9edaf7d7b9a9",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "aaab900fc43a2ff2",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f25721ef651f4067",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b7890821cc61c1b1",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "c7ce80598e90807d",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] 3 failed logins for jsmith from internal IP 10.0.1.20. Below AUTH-001 threshold of 5; consistent with a user mistyping a password. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7234f5823f96f43c",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] Part of Sub-threshold failed SSH attempts sequence (ADD-002). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a6a6a4a7d7fd1788",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] Part of Sub-threshold failed SSH attempts sequence (ADD-002). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "88413659f319dc64",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] 5 failed logins then a successful login for admin from the same external IP 198.51.100.30 — strong indicator of credential compromise. AUTH-001 should trigger on the failure events. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5813a090075d3a2d",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7ae6bdc9ed494cec",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "863b776b27c32591",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "030756545a01c1b8",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "9c849ef26ea930c5",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "35be8b6a6c027dd6",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Password spraying: 5 failed logins for different accounts (admin, oracle, test, guest, webmaster) from one external IP 192.0.2.44, then a success for 'backup'. AUTH-001 groups by source IP only, so it should still trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b973f91bc075afe0",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5e9933dcc921f318",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3ebdec188d15f881",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d3c397a0f9b220aa",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "25ec5d2d2ab65b51",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "56d75a89017e17f9",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-005] Normal successful SSH login for admin from internal admin workstation 10.0.1.50 during business hours. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "77a7d13a3a6ebfad",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-006] User admin executed /bin/bash via sudo from an external session IP 203.0.113.77 on web-prod-01. PRIV-001 should trigger (admin resolves to privilege_level 'Root'). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f6ef03324d3a9189",
+      "label": "benign",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "low",
+      "notes": "[ADD-007] System account ran logrotate via sudo on db-prod-01 at scheduled maintenance time. Routine activity; PRIV-001 may fire on the privileged account but the action itself is benign. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0d430896302bc638",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-008] auditd EXECVE shows bash running a /dev/tcp reverse-shell one-liner toward 203.0.113.77:4444. Classic post-exploitation behavior; no dedicated rule covers this — LLM/context must reason about it. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "254e2215ca41fa5d",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-009] PowerShell launched with -enc (base64 encoded command) on win-workstation-07 — a common fileless-malware / lateral-movement technique. No dedicated rule; relies on process/context analysis. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "59580558168d2537",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-010] certutil.exe used with -urlcache to download a payload from malware-cdn.test — a known living-off-the-land binary abuse pattern indicating malware staging. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "710ac4dc8502c153",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Three-step intrusion chain on web-prod-01: curl downloads a payload from malware-cdn.test, it is chmod +x'd, then executed. Confirmed malicious activity; no single rule covers the chain. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "342960b47aa4564d",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Part of Malware download then execution chain sequence (ADD-011). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e9c12d0419ac2851",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Part of Malware download then execution chain sequence (ADD-011). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "46b5c9187b3632b8",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-012] A scheduled task 'WindowsUpdateSync' was created on win-workstation-07 by account jsmith at an unusual hour — classic persistence mechanism. No dedicated rule covers it. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bb40619a39d2f2d1",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-013] Account jsmith (compromised standard user) created 'svc-update' and added it to the sudo group on web-prod-01 at 03:12 — account manipulation consistent with intrusion. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a3049cfd34d61081",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-013] Part of Unauthorized account creation + privilege sequence (ADD-013). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b0b946f5de6dfb96",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-014] Wazuh syscheck reports /etc/passwd modified on web-prod-01 outside any change window — possible credential/backdoor manipulation by an intruder. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "34bab05c3952453f",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] 6 failed logins for non-existent accounts (test, oracle, user, guest, operator, support) from external IP 203.0.113.90 — account enumeration / password spraying reconnaissance. AUTH-001 counts all authentication_failure events per source IP, so it should trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7bb112ffca72be42",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "acb6909d8f01089c",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e4cb3764b4baa666",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "1501965ab6a23f5d",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f15c1831f04e33d1",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0813579621efa238",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-016] Failed-login alert with no source IP, destination, or username in data — insufficient evidence for classification. Edge case for schema handling. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8751af111c06efee",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-017] Successful SSH login for admin from external IP 203.0.113.66 at 02:30 UTC, immediately followed by sudo execution — consistent with an interactive intrusion. PRIV-001 should fire on the sudo event (admin -> Root). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d7e2b23da750a521",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-017] Part of Odd-hour login then privilege activity sequence (ADD-017). | RAG relevant: True",
+      "is_synthetic": true
+    }
+  ]
+}

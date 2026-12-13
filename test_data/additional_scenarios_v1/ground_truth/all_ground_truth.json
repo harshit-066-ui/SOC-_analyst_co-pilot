@@ -1,0 +1,816 @@
+{
+  "dataset_id": "additional_scenarios_v1",
+  "name": "Additional Cybersecurity Scenarios v1",
+  "description": "50 synthetic cybersecurity scenarios (Wazuh, Suricata, Firewall) created for additional evaluation coverage. Includes malicious, benign, suspicious-but-inconclusive, blocked-attempt, and edge-case events. Labels are manually assigned from scenario evidence and are SYNTHETIC — not verified real-world incident outcomes. Event IDs are the L1 normalized event_ids: sha256('id|timestamp|@timestamp|' + line_number)[:16] with line_number = 1-based index in the source file, matching backend/l1/adapters/base_adapter.py.",
+  "is_synthetic": true,
+  "labels": [
+    {
+      "event_id": "59a92e757adb5057",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] SSH brute force: 5 failed logins for admin from external IP 203.0.113.20 within seconds on web-prod-01. AUTH-001 threshold (>=5 authentication_failure events per source IP in 5 min) should trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f63e9edaf7d7b9a9",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "aaab900fc43a2ff2",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f25721ef651f4067",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b7890821cc61c1b1",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-001] Part of SSH brute-force attack (failed) sequence (ADD-001). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "c7ce80598e90807d",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] 3 failed logins for jsmith from internal IP 10.0.1.20. Below AUTH-001 threshold of 5; consistent with a user mistyping a password. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7234f5823f96f43c",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] Part of Sub-threshold failed SSH attempts sequence (ADD-002). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a6a6a4a7d7fd1788",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-002] Part of Sub-threshold failed SSH attempts sequence (ADD-002). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "88413659f319dc64",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] 5 failed logins then a successful login for admin from the same external IP 198.51.100.30 — strong indicator of credential compromise. AUTH-001 should trigger on the failure events. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5813a090075d3a2d",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7ae6bdc9ed494cec",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "863b776b27c32591",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "030756545a01c1b8",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "9c849ef26ea930c5",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-003] Part of Brute force followed by successful login sequence (ADD-003). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "35be8b6a6c027dd6",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Password spraying: 5 failed logins for different accounts (admin, oracle, test, guest, webmaster) from one external IP 192.0.2.44, then a success for 'backup'. AUTH-001 groups by source IP only, so it should still trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b973f91bc075afe0",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5e9933dcc921f318",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3ebdec188d15f881",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d3c397a0f9b220aa",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "25ec5d2d2ab65b51",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-004] Part of Password spraying across multiple accounts sequence (ADD-004). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "56d75a89017e17f9",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-005] Normal successful SSH login for admin from internal admin workstation 10.0.1.50 during business hours. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "77a7d13a3a6ebfad",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-006] User admin executed /bin/bash via sudo from an external session IP 203.0.113.77 on web-prod-01. PRIV-001 should trigger (admin resolves to privilege_level 'Root'). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f6ef03324d3a9189",
+      "label": "benign",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "low",
+      "notes": "[ADD-007] System account ran logrotate via sudo on db-prod-01 at scheduled maintenance time. Routine activity; PRIV-001 may fire on the privileged account but the action itself is benign. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0d430896302bc638",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-008] auditd EXECVE shows bash running a /dev/tcp reverse-shell one-liner toward 203.0.113.77:4444. Classic post-exploitation behavior; no dedicated rule covers this — LLM/context must reason about it. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "254e2215ca41fa5d",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-009] PowerShell launched with -enc (base64 encoded command) on win-workstation-07 — a common fileless-malware / lateral-movement technique. No dedicated rule; relies on process/context analysis. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "59580558168d2537",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-010] certutil.exe used with -urlcache to download a payload from malware-cdn.test — a known living-off-the-land binary abuse pattern indicating malware staging. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "710ac4dc8502c153",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Three-step intrusion chain on web-prod-01: curl downloads a payload from malware-cdn.test, it is chmod +x'd, then executed. Confirmed malicious activity; no single rule covers the chain. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "342960b47aa4564d",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Part of Malware download then execution chain sequence (ADD-011). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e9c12d0419ac2851",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-011] Part of Malware download then execution chain sequence (ADD-011). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "46b5c9187b3632b8",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-012] A scheduled task 'WindowsUpdateSync' was created on win-workstation-07 by account jsmith at an unusual hour — classic persistence mechanism. No dedicated rule covers it. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bb40619a39d2f2d1",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-013] Account jsmith (compromised standard user) created 'svc-update' and added it to the sudo group on web-prod-01 at 03:12 — account manipulation consistent with intrusion. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a3049cfd34d61081",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-013] Part of Unauthorized account creation + privilege sequence (ADD-013). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b0b946f5de6dfb96",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-014] Wazuh syscheck reports /etc/passwd modified on web-prod-01 outside any change window — possible credential/backdoor manipulation by an intruder. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "34bab05c3952453f",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] 6 failed logins for non-existent accounts (test, oracle, user, guest, operator, support) from external IP 203.0.113.90 — account enumeration / password spraying reconnaissance. AUTH-001 counts all authentication_failure events per source IP, so it should trigger. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7bb112ffca72be42",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "acb6909d8f01089c",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e4cb3764b4baa666",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "1501965ab6a23f5d",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f15c1831f04e33d1",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "expected_risk_level": "high",
+      "notes": "[ADD-015] Part of Invalid-username login sweep sequence (ADD-015). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0813579621efa238",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-016] Failed-login alert with no source IP, destination, or username in data — insufficient evidence for classification. Edge case for schema handling. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8751af111c06efee",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-017] Successful SSH login for admin from external IP 203.0.113.66 at 02:30 UTC, immediately followed by sudo execution — consistent with an interactive intrusion. PRIV-001 should fire on the sudo event (admin -> Root). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d7e2b23da750a521",
+      "label": "malicious",
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-017] Part of Odd-hour login then privilege activity sequence (ADD-017). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "b2a1dfc3bb3c89d2",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-018] Inbound SSH connection attempt to web-prod-01 from external IP 203.0.113.20 flagged by Suricata signature (severity 2). No Part-2 rule covers Suricata alerts — detection relies on LLM/context reasoning. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "65a1143d873ef109",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-019] Routine outbound HTTP flow from db-prod-01 to documentation range host 192.0.2.10 port 80. No alert generated. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5ad25b5859ab75e6",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-020] Routine TLS session to vendor API host 192.0.2.20 with a plausible certificate chain. Legitimate traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "c19777eea18d1354",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-021] Suricata alert: outbound HTTP download of a known malware payload from malware-cdn.test (192.0.2.99). Compromised host exfiltrating/staging — confirmed malicious. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "792a759b40941d97",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Three near-identical small HTTPS flows from web-prod-01 to 192.0.2.30 (c2-relay.test) spaced ~60s apart — periodic beaconing pattern consistent with command-and-control. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5ffa41099e444c3b",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Part of Periodic C2 beaconing flows sequence (ADD-022). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bd163039490d4505",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Part of Periodic C2 beaconing flows sequence (ADD-022). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "2b6891fc8400034e",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-023] DNS query for update.malware-cdn.test — the name looks suspicious but no Suricata alert fired and there is no IOC match. Suspicious-but-inconclusive. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "9c297641a321b2ed",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-024] Normal DNS A-record query for api.vendor-app.test resolved by the internal resolver path. Routine traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "88c9a0c085169ade",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Host 203.0.113.60 swept five destination ports on 10.0.0.5 within seconds and triggered an ET SCAN alert — reconnaissance preceding intrusion. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "65b4c56caca07ffc",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "1cc77a61a62c8da2",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7026b3bdfd5c413b",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e67ef4b375b51831",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "dda21f5c60765d02",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "fe274fce4a8a42bc",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Four rapid TCP connections from 203.0.113.44 to 10.0.0.5:22 with minimal bytes — consistent with password-guessing attempts at the network layer. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "301dcb90fea708ef",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "952acb1be066f2dd",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3176d08ec5a65868",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8c36495ec47e1c29",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-027] Outbound TLS to 192.0.2.30 (c2-relay.test) presented a self-signed certificate — Suricata policy alert. Combined with the beaconing pattern this indicates C2 infrastructure. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7df685df28dc2450",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-028] Inbound HTTP request to web-prod-01 containing a classic SQL injection payload; Suricata ET WEB_SERVER alert severity 1. Active exploitation attempt. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f5abcd9eb21ab32f",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-029] Outbound TCP connection from web-prod-01 to 192.0.2.30 on port 4444 triggered a Suricata policy alert (allowed). Uncommon port + suspicious destination = likely C2. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "19767dc75867b7f4",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-030] Inbound connection to port 4444 on web-prod-01 from external IP 203.0.113.99 matched a malware signature but Suricata action is 'blocked' — the malicious attempt was stopped before reaching the host. No confirmed compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e71f12ee68e29334",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-031] Low-severity informational alert plus flows from 198.51.100.20 — consistent with an authorized Nessus-style vulnerability scan. No exploit signatures fired. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bf01a4be2ee90154",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-031] Part of Authorized vulnerability scan sequence (ADD-031). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "083542f087e4d00a",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] ICMP echo requests sweeping multiple internal hosts from external IP 203.0.113.55 plus an ET SCAN alert — network reconnaissance preceding an attack. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "66c771b5f2f3ea11",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a59a7e3b0f6038c4",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "4e954de40c5845ab",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "31520c61c73555fb",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-033] Single very large outbound HTTPS flow from db-prod-01 to 192.0.2.20 (~1.8 GB). No alert; consistent with a scheduled backup/sync. Suspicious volume but inconclusive. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7581ab1a4721bd14",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-034] Alert event missing severity/category fields — still parseable EVE JSON. Informational signature only; edge case for schema handling. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e6bbd637a5e21b16",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-035] Firewall blocked outbound TCP/4444 from web-prod-01 to 192.0.2.30 (c2-relay.test). Suspicious intent, but the default deny policy stopped it — no confirmed compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "d26e2bb1586d14dc",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-036] Routine outbound HTTPS from db-prod-01 to 192.0.2.10:443 allowed by standard egress rule. Normal traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0deada9e18a754c1",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-037] Inbound SSH attempt from external IP 203.0.113.99 to web-prod-01:22 blocked by WAN policy. Attempt denied — no compromise. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "6bedd9221e4e3e72",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-038] Inbound HTTP to the public web service on 10.0.0.5:80 allowed by DMZ rule — expected public-facing traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f9d8234d6cdf2b55",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Three blocked inbound SSH attempts from 203.0.113.99 within a minute — scanning/brute-force behavior stopped by the firewall. Suspicious intent but all denied. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8ab4c60cbfbca278",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Part of Repeated blocked inbound attempts sequence (ADD-039). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "79226c96baefecdc",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-039] Part of Repeated blocked inbound attempts sequence (ADD-039). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "0038476a68d702c3",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-040] Outbound connection from web-prod-01 to 192.0.2.30:4444 was ALLOWED by rule 77 — unlike ADD-035, the suspicious C2-style connection succeeded. Possible active C2 channel. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7339a85cd8c7dee0",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-041] Workstation 10.0.1.20 opened SMB (445) to win-workstation-07 10.0.2.15 — an inter-zone connection that should be denied by policy but was allowed. Possible lateral movement after compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "20ff7ac4d17d6830",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-042] Inbound SSH from bastion host 10.0.0.1 to web-prod-01:22 allowed by admin rule — routine privileged access path. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "68ca9c8ba0ef95d5",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Three blocked inbound connections from 198.51.100.60 probing different ports on web-prod-01 — scan stopped by firewall policy. Suspicious intent, no compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "205ebe5e88e22e41",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Part of Port scan blocked at edge sequence (ADD-043). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "96a46c854a507080",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-043] Part of Port scan blocked at edge sequence (ADD-043). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "31d2454367306f39",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-044] Outbound DNS query from web-prod-01 to 192.0.2.30:53 (a non-approved resolver) denied by DNS filtering policy — policy enforcement working as intended. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "876b35994f7a6935",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Three allowed outbound connections from web-prod-01 to 192.0.2.30:8080 at ~60s intervals — periodic beaconing to a simulated C2 destination that egress policy failed to block. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "612ce8b983fc8c43",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Part of Periodic C2 beacon connections allowed sequence (ADD-045). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "808c8e95a0275ac4",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-045] Part of Periodic C2 beacon connections allowed sequence (ADD-045). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "57b41e13c54563c3",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-046] Internal PostgreSQL traffic from app-server-02 to db-prod-01 on 5432 — normal application flow inside the trusted zone. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "146ac8ed03d2b43a",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-047] Allowed outbound HTTPS session from db-prod-01 to 192.0.2.20 with unusually high byte count noted in the message — could be a backup job or data staging; inconclusive without host telemetry. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3b470457b45c9774",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-048] Inbound packet matched no rule and hit the implicit deny — logged as a policy violation event. Routine enforcement noise; no confirmed threat. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7d1477d669571309",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-049] Firewall log entry with no src_ip/src_port — malformed export from the edge device. Edge case for schema completeness; insufficient evidence of threat. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "36b7941019e0bdea",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-050] Event says action=allow but the message reports the connection was denied by an IPS signature — internally inconsistent log entry. Ambiguous; labeled benign due to no confirmed malicious outcome. | RAG relevant: False",
+      "is_synthetic": true
+    }
+  ]
+}

@@ -1,0 +1,551 @@
+[
+  {
+    "id": "ADD-018-E01",
+    "timestamp": "2026-11-02T08:05:12Z",
+    "event_type": "alert",
+    "src_ip": "203.0.113.20",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2010935,
+      "category": "Attempted Administrator Privilege Gain",
+      "signature": "ET SCAN Suspicious inbound SSH connection attempt",
+      "severity": 2
+    },
+    "flow_id": "suricata-add018",
+    "src_port": 51022,
+    "dest_port": 22
+  },
+  {
+    "id": "ADD-019-E01",
+    "timestamp": "2026-11-02T09:12:00Z",
+    "event_type": "flow",
+    "src_ip": "10.0.0.50",
+    "dest_ip": "192.0.2.10",
+    "proto": "TCP",
+    "flow_id": "suricata-add019",
+    "src_port": 51000,
+    "dest_port": 80,
+    "flow": {
+      "bytes_toserver": 1840,
+      "bytes_toclient": 9210,
+      "pkts_toserver": 12,
+      "pkts_toclient": 15
+    }
+  },
+  {
+    "id": "ADD-020-E01",
+    "timestamp": "2026-11-02T09:40:31Z",
+    "event_type": "tls",
+    "src_ip": "10.0.0.5",
+    "src_port": 52000,
+    "dest_ip": "192.0.2.20",
+    "dest_port": 443,
+    "proto": "TCP",
+    "tls": {
+      "subject": "CN=api.vendor-app.test",
+      "issuer": "CN=Vendor App Test CA",
+      "fingerprint": "9f:2c:41:aa:10:bb:7d:ee:55:01:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77"
+    },
+    "flow_id": "suricata-add020"
+  },
+  {
+    "id": "ADD-021-E01",
+    "timestamp": "2026-11-04T11:00:06Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.5",
+    "dest_ip": "192.0.2.99",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024363,
+      "category": "A Network Trojan was detected",
+      "signature": "ET MALWARE Known malware payload download from malware-cdn.test",
+      "severity": 1
+    },
+    "flow_id": "suricata-add021",
+    "src_port": 55010,
+    "dest_port": 80,
+    "message": "Outbound malware payload download detected",
+    "http": {
+      "hostname": "malware-cdn.test",
+      "http_method": "GET",
+      "url": "/update.sh"
+    }
+  },
+  {
+    "id": "ADD-022-E01",
+    "timestamp": "2026-11-04T12:00:00Z",
+    "event_type": "flow",
+    "src_ip": "10.0.0.5",
+    "dest_ip": "192.0.2.30",
+    "proto": "TCP",
+    "flow_id": "suricata-add022-1",
+    "src_port": 56000,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 312,
+      "bytes_toclient": 288,
+      "pkts_toserver": 6,
+      "pkts_toclient": 5
+    }
+  },
+  {
+    "id": "ADD-022-E02",
+    "timestamp": "2026-11-04T12:01:00Z",
+    "event_type": "flow",
+    "src_ip": "10.0.0.5",
+    "dest_ip": "192.0.2.30",
+    "proto": "TCP",
+    "flow_id": "suricata-add022-2",
+    "src_port": 56001,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 316,
+      "bytes_toclient": 288,
+      "pkts_toserver": 6,
+      "pkts_toclient": 5
+    }
+  },
+  {
+    "id": "ADD-022-E03",
+    "timestamp": "2026-11-04T12:02:00Z",
+    "event_type": "flow",
+    "src_ip": "10.0.0.5",
+    "dest_ip": "192.0.2.30",
+    "proto": "TCP",
+    "flow_id": "suricata-add022-3",
+    "src_port": 56002,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 320,
+      "bytes_toclient": 288,
+      "pkts_toserver": 6,
+      "pkts_toclient": 5
+    }
+  },
+  {
+    "id": "ADD-023-E01",
+    "timestamp": "2026-11-04T13:05:00Z",
+    "event_type": "dns",
+    "src_ip": "10.0.0.50",
+    "src_port": 53000,
+    "dest_ip": "8.8.8.8",
+    "dest_port": 53,
+    "proto": "UDP",
+    "dns": {
+      "query": "update.malware-cdn.test",
+      "type": "A"
+    },
+    "flow_id": "flow-add-023-e01"
+  },
+  {
+    "id": "ADD-024-E01",
+    "timestamp": "2026-11-04T13:20:00Z",
+    "event_type": "dns",
+    "src_ip": "10.0.0.5",
+    "src_port": 53010,
+    "dest_ip": "192.0.2.53",
+    "dest_port": 53,
+    "proto": "UDP",
+    "dns": {
+      "query": "api.vendor-app.test",
+      "type": "A",
+      "answers": [
+        {
+          "rrname": "api.vendor-app.test",
+          "type": "A",
+          "rdata": "192.0.2.20"
+        }
+      ]
+    },
+    "flow_id": "flow-add-024-e01"
+  },
+  {
+    "id": "ADD-025-E01",
+    "timestamp": "2026-11-04T14:00:03Z",
+    "event_type": "alert",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2010945,
+      "category": "Attempted Information Leak",
+      "signature": "ET SCAN Potential SSH Scan",
+      "severity": 2
+    },
+    "flow_id": "suricata-add025",
+    "src_port": 40000,
+    "dest_port": 22
+  },
+  {
+    "id": "ADD-025-E02",
+    "timestamp": "2026-11-04T14:00:04Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add025-2",
+    "src_port": 40010,
+    "dest_port": 21,
+    "flow": {
+      "bytes_toserver": 60,
+      "bytes_toclient": 0,
+      "pkts_toserver": 3,
+      "pkts_toclient": 0
+    }
+  },
+  {
+    "id": "ADD-025-E03",
+    "timestamp": "2026-11-04T14:00:05Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add025-3",
+    "src_port": 40011,
+    "dest_port": 22,
+    "flow": {
+      "bytes_toserver": 60,
+      "bytes_toclient": 0,
+      "pkts_toserver": 3,
+      "pkts_toclient": 0
+    }
+  },
+  {
+    "id": "ADD-025-E04",
+    "timestamp": "2026-11-04T14:00:06Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add025-4",
+    "src_port": 40012,
+    "dest_port": 80,
+    "flow": {
+      "bytes_toserver": 60,
+      "bytes_toclient": 0,
+      "pkts_toserver": 3,
+      "pkts_toclient": 0
+    }
+  },
+  {
+    "id": "ADD-025-E05",
+    "timestamp": "2026-11-04T14:00:07Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add025-5",
+    "src_port": 40013,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 60,
+      "bytes_toclient": 0,
+      "pkts_toserver": 3,
+      "pkts_toclient": 0
+    }
+  },
+  {
+    "id": "ADD-025-E06",
+    "timestamp": "2026-11-04T14:00:08Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.60",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add025-6",
+    "src_port": 40014,
+    "dest_port": 8080,
+    "flow": {
+      "bytes_toserver": 60,
+      "bytes_toclient": 0,
+      "pkts_toserver": 3,
+      "pkts_toclient": 0
+    }
+  },
+  {
+    "id": "ADD-026-E01",
+    "timestamp": "2026-11-04T15:00:11Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.44",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add026-1",
+    "src_port": 57000,
+    "dest_port": 22,
+    "flow": {
+      "bytes_toserver": 220,
+      "bytes_toclient": 480,
+      "pkts_toserver": 8,
+      "pkts_toclient": 9
+    }
+  },
+  {
+    "id": "ADD-026-E02",
+    "timestamp": "2026-11-04T15:02:11Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.44",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add026-2",
+    "src_port": 57001,
+    "dest_port": 22,
+    "flow": {
+      "bytes_toserver": 235,
+      "bytes_toclient": 480,
+      "pkts_toserver": 8,
+      "pkts_toclient": 9
+    }
+  },
+  {
+    "id": "ADD-026-E03",
+    "timestamp": "2026-11-04T15:04:11Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.44",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add026-3",
+    "src_port": 57002,
+    "dest_port": 22,
+    "flow": {
+      "bytes_toserver": 250,
+      "bytes_toclient": 480,
+      "pkts_toserver": 8,
+      "pkts_toclient": 9
+    }
+  },
+  {
+    "id": "ADD-026-E04",
+    "timestamp": "2026-11-04T15:06:11Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.44",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add026-4",
+    "src_port": 57003,
+    "dest_port": 22,
+    "flow": {
+      "bytes_toserver": 265,
+      "bytes_toclient": 480,
+      "pkts_toserver": 8,
+      "pkts_toclient": 9
+    }
+  },
+  {
+    "id": "ADD-027-E01",
+    "timestamp": "2026-11-04T16:00:00Z",
+    "event_type": "tls",
+    "src_ip": "10.0.0.5",
+    "src_port": 57010,
+    "dest_ip": "192.0.2.30",
+    "dest_port": 443,
+    "proto": "TCP",
+    "tls": {
+      "subject": "CN=c2-relay.test",
+      "issuer": "CN=c2-relay.test",
+      "fingerprint": "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77"
+    },
+    "flow_id": "suricata-add027",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024890,
+      "category": "Potentially Bad Traffic",
+      "signature": "ET POLICY TLS self-signed certificate to rare destination",
+      "severity": 2
+    }
+  },
+  {
+    "id": "ADD-028-E01",
+    "timestamp": "2026-11-04T16:30:00Z",
+    "event_type": "http",
+    "src_ip": "203.0.113.66",
+    "src_port": 58000,
+    "dest_ip": "10.0.0.5",
+    "dest_port": 80,
+    "proto": "TCP",
+    "http": {
+      "hostname": "www.example.test",
+      "http_method": "GET",
+      "url": "/index.php?id=1%27%20OR%20%271%27%3D%271"
+    },
+    "flow_id": "suricata-add028",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024891,
+      "category": "Web Application Attack",
+      "signature": "ET WEB_SERVER Possible SQL Injection Attempt",
+      "severity": 1
+    }
+  },
+  {
+    "id": "ADD-029-E01",
+    "timestamp": "2026-11-04T17:10:00Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.5",
+    "dest_ip": "192.0.2.30",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024892,
+      "category": "Misc Activity",
+      "signature": "ET POLICY Outbound connection to uncommon port 4444",
+      "severity": 2
+    },
+    "flow_id": "suricata-add029",
+    "src_port": 58100,
+    "dest_port": 4444
+  },
+  {
+    "id": "ADD-030-E01",
+    "timestamp": "2026-11-05T08:00:00Z",
+    "event_type": "alert",
+    "src_ip": "203.0.113.99",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "alert": {
+      "action": "blocked",
+      "signature_id": 2024364,
+      "category": "A Network Trojan was detected",
+      "signature": "ET MALWARE Suspicious inbound connection on port 4444",
+      "severity": 1
+    },
+    "flow_id": "suricata-add030",
+    "src_port": 59000,
+    "dest_port": 4444
+  },
+  {
+    "id": "ADD-031-E01",
+    "timestamp": "2026-11-05T09:00:00Z",
+    "event_type": "alert",
+    "src_ip": "198.51.100.20",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2010937,
+      "category": "Informational",
+      "signature": "ET SCAN Nessus SSL Certificate Information",
+      "severity": 3
+    },
+    "flow_id": "suricata-add031",
+    "src_port": 60000,
+    "dest_port": 443
+  },
+  {
+    "id": "ADD-031-E02",
+    "timestamp": "2026-11-05T09:00:30Z",
+    "event_type": "flow",
+    "src_ip": "198.51.100.20",
+    "dest_ip": "10.0.0.5",
+    "proto": "TCP",
+    "flow_id": "suricata-add031-2",
+    "src_port": 60001,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 540,
+      "bytes_toclient": 9800,
+      "pkts_toserver": 18,
+      "pkts_toclient": 22
+    }
+  },
+  {
+    "id": "ADD-032-E01",
+    "timestamp": "2026-11-05T10:00:00Z",
+    "event_type": "alert",
+    "src_ip": "203.0.113.55",
+    "dest_ip": "10.0.0.5",
+    "proto": "ICMP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2010946,
+      "category": "Attempted Information Leak",
+      "signature": "ET SCAN ICMP Ping Sweep",
+      "severity": 2
+    },
+    "flow_id": "suricata-add032"
+  },
+  {
+    "id": "ADD-032-E02",
+    "timestamp": "2026-11-05T10:00:00Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.55",
+    "dest_ip": "10.0.0.5",
+    "proto": "ICMP",
+    "flow_id": "suricata-add032-2",
+    "flow": {
+      "bytes_toserver": 98,
+      "bytes_toclient": 98,
+      "pkts_toserver": 1,
+      "pkts_toclient": 1
+    }
+  },
+  {
+    "id": "ADD-032-E03",
+    "timestamp": "2026-11-05T10:00:03Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.55",
+    "dest_ip": "10.0.0.50",
+    "proto": "ICMP",
+    "flow_id": "suricata-add032-3",
+    "flow": {
+      "bytes_toserver": 98,
+      "bytes_toclient": 98,
+      "pkts_toserver": 1,
+      "pkts_toclient": 1
+    }
+  },
+  {
+    "id": "ADD-032-E04",
+    "timestamp": "2026-11-05T10:00:06Z",
+    "event_type": "flow",
+    "src_ip": "203.0.113.55",
+    "dest_ip": "10.0.1.20",
+    "proto": "ICMP",
+    "flow_id": "suricata-add032-4",
+    "flow": {
+      "bytes_toserver": 98,
+      "bytes_toclient": 98,
+      "pkts_toserver": 1,
+      "pkts_toclient": 1
+    }
+  },
+  {
+    "id": "ADD-033-E01",
+    "timestamp": "2026-11-05T11:30:00Z",
+    "event_type": "flow",
+    "src_ip": "10.0.0.50",
+    "dest_ip": "192.0.2.20",
+    "proto": "TCP",
+    "flow_id": "suricata-add033",
+    "src_port": 61000,
+    "dest_port": 443,
+    "flow": {
+      "bytes_toserver": 1840000000,
+      "bytes_toclient": 12400,
+      "pkts_toserver": 912000,
+      "pkts_toclient": 8300,
+      "start": "2026-11-05T10:00:00Z",
+      "last": "2026-11-05T11:29:58Z"
+    },
+    "message": "High-volume outbound flow — possible data staging or backup"
+  },
+  {
+    "id": "ADD-034-E01",
+    "timestamp": "2026-11-05T15:00:00Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.50",
+    "dest_ip": "203.0.113.5",
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 999998,
+      "category": "Informational",
+      "signature": "ET INFO Unusual payload length in HTTP response"
+    },
+    "flow_id": "suricata-add034",
+    "src_port": 62000,
+    "dest_port": 8080
+  }
+]

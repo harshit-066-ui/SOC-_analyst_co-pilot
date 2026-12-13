@@ -1,0 +1,535 @@
+{
+  "dataset_id": "additional_scenarios_v1",
+  "name": "Additional Cybersecurity Scenarios v1",
+  "version": "1.0.0",
+  "created": "2026-12-13",
+  "is_synthetic": true,
+  "synthetic_data_disclaimer": "All events are synthetic. External IPs use IETF documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24); domains use the reserved .test TLD; no real organizations, users, or infrastructure are represented.",
+  "total_scenarios": 50,
+  "scenario_distribution": {
+    "wazuh": 17,
+    "suricata": 17,
+    "firewall": 16
+  },
+  "total_raw_events": 95,
+  "source_event_counts": {
+    "wazuh": 42,
+    "suricata": 31,
+    "firewall": 22
+  },
+  "scenario_label_distribution": {
+    "malicious": 25,
+    "benign": 25
+  },
+  "event_label_distribution": {
+    "malicious": 63,
+    "benign": 32
+  },
+  "multi_event_scenarios": [
+    "ADD-001",
+    "ADD-002",
+    "ADD-003",
+    "ADD-004",
+    "ADD-011",
+    "ADD-013",
+    "ADD-015",
+    "ADD-017",
+    "ADD-022",
+    "ADD-025",
+    "ADD-026",
+    "ADD-031",
+    "ADD-032",
+    "ADD-039",
+    "ADD-043",
+    "ADD-045"
+  ],
+  "single_event_scenarios": [
+    "ADD-005",
+    "ADD-006",
+    "ADD-007",
+    "ADD-008",
+    "ADD-009",
+    "ADD-010",
+    "ADD-012",
+    "ADD-014",
+    "ADD-016",
+    "ADD-018",
+    "ADD-019",
+    "ADD-020",
+    "ADD-021",
+    "ADD-023",
+    "ADD-024",
+    "ADD-027",
+    "ADD-028",
+    "ADD-029",
+    "ADD-030",
+    "ADD-033",
+    "ADD-034",
+    "ADD-035",
+    "ADD-036",
+    "ADD-037",
+    "ADD-038",
+    "ADD-040",
+    "ADD-041",
+    "ADD-042",
+    "ADD-044",
+    "ADD-046",
+    "ADD-047",
+    "ADD-048",
+    "ADD-049",
+    "ADD-050"
+  ],
+  "edge_cases": [
+    "ADD-016: Auth failure with missing fields",
+    "ADD-034: EVE alert missing optional fields",
+    "ADD-048: Implicit deny policy violation log",
+    "ADD-049: Firewall event missing source IP",
+    "ADD-050: Conflicting firewall action/message"
+  ],
+  "rule_coverage": {
+    "ASSET-001": [],
+    "AUTH-001": [
+      "ADD-001",
+      "ADD-003",
+      "ADD-004",
+      "ADD-015"
+    ],
+    "PRIV-001": [
+      "ADD-006",
+      "ADD-007",
+      "ADD-017"
+    ]
+  },
+  "expected_rule_ids_note": "expected_rule_ids lists rules the scenario is designed to exercise (AUTH-001 threshold brute force, PRIV-001 privileged sudo activity). Incidental rule firings from L2 context enrichment (e.g. ASSET-001 on critical assets, PRIV-001 on any admin/system event) are not exhaustively listed, matching the convention of research_dataset ground truth.",
+  "ground_truth_methodology": "Event IDs are computed with the identical SHA-256 formula used by backend/l1/adapters/base_adapter.py:generate_event_id() (id|timestamp|@timestamp|line_number, 16 hex chars). line_number is the 1-based index of the event within its source JSON array file, matching backend/l1/pipeline.py. Labels are per-event and reflect scenario evidence; blocked/dropped malicious attempts are labeled benign because no compromise occurred (consistent with research_dataset convention).",
+  "files": {
+    "events/wazuh_scenarios.json": "42 events",
+    "events/suricata_scenarios.json": "31 events",
+    "events/firewall_scenarios.json": "22 events",
+    "ground_truth/wazuh_ground_truth.json": "42 labels",
+    "ground_truth/suricata_ground_truth.json": "31 labels",
+    "ground_truth/firewall_ground_truth.json": "22 labels",
+    "ground_truth/all_ground_truth.json": "95 labels"
+  },
+  "scenarios": {
+    "ADD-001": {
+      "source": "wazuh",
+      "title": "SSH brute-force attack (failed)",
+      "label": "malicious",
+      "event_count": 5,
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-002": {
+      "source": "wazuh",
+      "title": "Sub-threshold failed SSH attempts",
+      "label": "benign",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-003": {
+      "source": "wazuh",
+      "title": "Brute force followed by successful login",
+      "label": "malicious",
+      "event_count": 6,
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-004": {
+      "source": "wazuh",
+      "title": "Password spraying across multiple accounts",
+      "label": "malicious",
+      "event_count": 6,
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-005": {
+      "source": "wazuh",
+      "title": "Routine administrator login",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-006": {
+      "source": "wazuh",
+      "title": "Sudo privilege escalation to root shell",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-007": {
+      "source": "wazuh",
+      "title": "Scheduled administrative sudo (logrotate)",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-008": {
+      "source": "wazuh",
+      "title": "Reverse-shell style bash execution",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-009": {
+      "source": "wazuh",
+      "title": "PowerShell encoded-command execution",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-010": {
+      "source": "wazuh",
+      "title": "Certutil download cradle (LOLBin)",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-011": {
+      "source": "wazuh",
+      "title": "Malware download then execution chain",
+      "label": "malicious",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-012": {
+      "source": "wazuh",
+      "title": "Persistence via scheduled task creation",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-013": {
+      "source": "wazuh",
+      "title": "Unauthorized account creation + privilege",
+      "label": "malicious",
+      "event_count": 2,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-014": {
+      "source": "wazuh",
+      "title": "Modification of /etc/passwd",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-015": {
+      "source": "wazuh",
+      "title": "Invalid-username login sweep",
+      "label": "malicious",
+      "event_count": 6,
+      "expected_rule_ids": [
+        "AUTH-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-016": {
+      "source": "wazuh",
+      "title": "Auth failure with missing fields",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": true
+    },
+    "ADD-017": {
+      "source": "wazuh",
+      "title": "Odd-hour login then privilege activity",
+      "label": "malicious",
+      "event_count": 2,
+      "expected_rule_ids": [
+        "PRIV-001"
+      ],
+      "edge_case": false
+    },
+    "ADD-018": {
+      "source": "suricata",
+      "title": "Inbound connection from hostile host",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-019": {
+      "source": "suricata",
+      "title": "Normal outbound HTTP flow",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-020": {
+      "source": "suricata",
+      "title": "Normal outbound HTTPS/TLS flow",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-021": {
+      "source": "suricata",
+      "title": "Malware download detection",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-022": {
+      "source": "suricata",
+      "title": "Periodic C2 beaconing flows",
+      "label": "malicious",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-023": {
+      "source": "suricata",
+      "title": "DNS query to suspicious-looking domain",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-024": {
+      "source": "suricata",
+      "title": "Routine DNS resolution",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-025": {
+      "source": "suricata",
+      "title": "External port scan of web-prod-01",
+      "label": "malicious",
+      "event_count": 6,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-026": {
+      "source": "suricata",
+      "title": "SSH brute-force connection burst",
+      "label": "malicious",
+      "event_count": 4,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-027": {
+      "source": "suricata",
+      "title": "Self-signed TLS cert to C2 domain",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-028": {
+      "source": "suricata",
+      "title": "Web exploit attempt (SQLi)",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-029": {
+      "source": "suricata",
+      "title": "Outbound connection to uncommon port",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-030": {
+      "source": "suricata",
+      "title": "Blocked inbound malicious connection",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-031": {
+      "source": "suricata",
+      "title": "Authorized vulnerability scan",
+      "label": "benign",
+      "event_count": 2,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-032": {
+      "source": "suricata",
+      "title": "ICMP ping sweep reconnaissance",
+      "label": "malicious",
+      "event_count": 4,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-033": {
+      "source": "suricata",
+      "title": "High-volume outbound flow",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-034": {
+      "source": "suricata",
+      "title": "EVE alert missing optional fields",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": true
+    },
+    "ADD-035": {
+      "source": "firewall",
+      "title": "Blocked outbound to uncommon port",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-036": {
+      "source": "firewall",
+      "title": "Normal outbound HTTPS",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-037": {
+      "source": "firewall",
+      "title": "Blocked unauthorized inbound attempt",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-038": {
+      "source": "firewall",
+      "title": "Allowed inbound web traffic",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-039": {
+      "source": "firewall",
+      "title": "Repeated blocked inbound attempts",
+      "label": "benign",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-040": {
+      "source": "firewall",
+      "title": "Allowed outbound to suspicious host/port",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-041": {
+      "source": "firewall",
+      "title": "Internal lateral movement (SMB)",
+      "label": "malicious",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-042": {
+      "source": "firewall",
+      "title": "Administrative SSH via bastion",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-043": {
+      "source": "firewall",
+      "title": "Port scan blocked at edge",
+      "label": "benign",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-044": {
+      "source": "firewall",
+      "title": "DNS to unauthorized resolver denied",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-045": {
+      "source": "firewall",
+      "title": "Periodic C2 beacon connections allowed",
+      "label": "malicious",
+      "event_count": 3,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-046": {
+      "source": "firewall",
+      "title": "Routine internal DB traffic",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-047": {
+      "source": "firewall",
+      "title": "Large outbound data transfer",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": false
+    },
+    "ADD-048": {
+      "source": "firewall",
+      "title": "Implicit deny policy violation log",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": true
+    },
+    "ADD-049": {
+      "source": "firewall",
+      "title": "Firewall event missing source IP",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": true
+    },
+    "ADD-050": {
+      "source": "firewall",
+      "title": "Conflicting firewall action/message",
+      "label": "benign",
+      "event_count": 1,
+      "expected_rule_ids": [],
+      "edge_case": true
+    }
+  },
+  "validation": {
+    "checks_passed": 41,
+    "checks_total": 41,
+    "errors": []
+  }
+}

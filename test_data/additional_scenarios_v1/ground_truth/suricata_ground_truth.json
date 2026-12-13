@@ -1,0 +1,256 @@
+{
+  "dataset_id": "additional_scenarios_v1",
+  "name": "Additional Cybersecurity Scenarios v1 — Suricata ground truth",
+  "description": "Suricata subset (31 event labels) of the additional synthetic dataset. 50 synthetic cybersecurity scenarios (Wazuh, Suricata, Firewall) created for additional evaluation coverage. Includes malicious, benign, suspicious-but-inconclusive, blocked-attempt, and edge-case events. Labels are manually assigned from scenario evidence and are SYNTHETIC — not verified real-world incident outcomes. Event IDs are the L1 normalized event_ids: sha256('id|timestamp|@timestamp|' + line_number)[:16] with line_number = 1-based index in the source file, matching backend/l1/adapters/base_adapter.py.",
+  "is_synthetic": true,
+  "labels": [
+    {
+      "event_id": "b2a1dfc3bb3c89d2",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-018] Inbound SSH connection attempt to web-prod-01 from external IP 203.0.113.20 flagged by Suricata signature (severity 2). No Part-2 rule covers Suricata alerts — detection relies on LLM/context reasoning. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "65a1143d873ef109",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-019] Routine outbound HTTP flow from db-prod-01 to documentation range host 192.0.2.10 port 80. No alert generated. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5ad25b5859ab75e6",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-020] Routine TLS session to vendor API host 192.0.2.20 with a plausible certificate chain. Legitimate traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "c19777eea18d1354",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-021] Suricata alert: outbound HTTP download of a known malware payload from malware-cdn.test (192.0.2.99). Compromised host exfiltrating/staging — confirmed malicious. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "792a759b40941d97",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Three near-identical small HTTPS flows from web-prod-01 to 192.0.2.30 (c2-relay.test) spaced ~60s apart — periodic beaconing pattern consistent with command-and-control. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "5ffa41099e444c3b",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Part of Periodic C2 beaconing flows sequence (ADD-022). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bd163039490d4505",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-022] Part of Periodic C2 beaconing flows sequence (ADD-022). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "2b6891fc8400034e",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-023] DNS query for update.malware-cdn.test — the name looks suspicious but no Suricata alert fired and there is no IOC match. Suspicious-but-inconclusive. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "9c297641a321b2ed",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-024] Normal DNS A-record query for api.vendor-app.test resolved by the internal resolver path. Routine traffic. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "88c9a0c085169ade",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Host 203.0.113.60 swept five destination ports on 10.0.0.5 within seconds and triggered an ET SCAN alert — reconnaissance preceding intrusion. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "65b4c56caca07ffc",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "1cc77a61a62c8da2",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7026b3bdfd5c413b",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e67ef4b375b51831",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "dda21f5c60765d02",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-025] Part of External port scan of web-prod-01 sequence (ADD-025). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "fe274fce4a8a42bc",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Four rapid TCP connections from 203.0.113.44 to 10.0.0.5:22 with minimal bytes — consistent with password-guessing attempts at the network layer. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "301dcb90fea708ef",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "952acb1be066f2dd",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "3176d08ec5a65868",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-026] Part of SSH brute-force connection burst sequence (ADD-026). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "8c36495ec47e1c29",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "critical",
+      "notes": "[ADD-027] Outbound TLS to 192.0.2.30 (c2-relay.test) presented a self-signed certificate — Suricata policy alert. Combined with the beaconing pattern this indicates C2 infrastructure. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7df685df28dc2450",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-028] Inbound HTTP request to web-prod-01 containing a classic SQL injection payload; Suricata ET WEB_SERVER alert severity 1. Active exploitation attempt. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "f5abcd9eb21ab32f",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-029] Outbound TCP connection from web-prod-01 to 192.0.2.30 on port 4444 triggered a Suricata policy alert (allowed). Uncommon port + suspicious destination = likely C2. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "19767dc75867b7f4",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-030] Inbound connection to port 4444 on web-prod-01 from external IP 203.0.113.99 matched a malware signature but Suricata action is 'blocked' — the malicious attempt was stopped before reaching the host. No confirmed compromise. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "e71f12ee68e29334",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-031] Low-severity informational alert plus flows from 198.51.100.20 — consistent with an authorized Nessus-style vulnerability scan. No exploit signatures fired. | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "bf01a4be2ee90154",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-031] Part of Authorized vulnerability scan sequence (ADD-031). | RAG relevant: False",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "083542f087e4d00a",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] ICMP echo requests sweeping multiple internal hosts from external IP 203.0.113.55 plus an ET SCAN alert — network reconnaissance preceding an attack. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "66c771b5f2f3ea11",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "a59a7e3b0f6038c4",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "4e954de40c5845ab",
+      "label": "malicious",
+      "expected_rule_ids": [],
+      "expected_risk_level": "high",
+      "notes": "[ADD-032] Part of ICMP ping sweep reconnaissance sequence (ADD-032). | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "31520c61c73555fb",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-033] Single very large outbound HTTPS flow from db-prod-01 to 192.0.2.20 (~1.8 GB). No alert; consistent with a scheduled backup/sync. Suspicious volume but inconclusive. | RAG relevant: True",
+      "is_synthetic": true
+    },
+    {
+      "event_id": "7581ab1a4721bd14",
+      "label": "benign",
+      "expected_rule_ids": [],
+      "expected_risk_level": null,
+      "notes": "[ADD-034] Alert event missing severity/category fields — still parseable EVE JSON. Informational signature only; edge case for schema handling. | RAG relevant: False",
+      "is_synthetic": true
+    }
+  ]
+}
