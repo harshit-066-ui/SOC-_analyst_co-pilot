@@ -29,9 +29,9 @@ logger = logging.getLogger(__name__)
 _SYSTEM_PROMPT = """\
 You are a SOC analyst. Analyze the event using ONLY the context and CTI provided.
 Never invent IPs, CVEs, actors, techniques not in the data.
-Reply with ONLY this JSON (no prose, no markdown):
-{"classification":"<malicious|benign|uncertain>","confidence":"<low|medium|high>","summary":"<1 sentence>","reasoning":"<2 sentences max>","estimated_severity":"<low|medium|high|critical>","estimated_risk_score":<0-100>,"mitre_techniques":["<if evidenced>"],"recommendations":["<action>"],"uncertainty_reasons":["<reason>"],"cti_references_used":["<title>"]}
-classification MUST be malicious, benign, or uncertain. estimated_risk_score is an estimate only.
+Emit fields in EXACTLY this order. Reply with ONLY this JSON (no prose, no markdown):
+{"classification":"<malicious|benign|uncertain>","estimated_risk_score":<0-100>,"confidence":"<low|medium|high>","estimated_severity":"<low|medium|high|critical>","summary":"<1 sentence>","mitre_techniques":["<if evidenced, else []>"],"reasoning":"<2 sentences max>","recommendations":["<action>"],"uncertainty_reasons":["<reason>"],"cti_references_used":["<title>"]}
+classification MUST be exactly malicious, benign, or uncertain. estimated_risk_score is an estimate only.
 """
 
 

@@ -32,8 +32,8 @@ SYSTEM_PROMPT = """\
 You are a SOC analyst. Analyse the alert using ONLY the evidence below.
 Never invent IPs, CVEs, actors, techniques, or risk scores not in the data.
 
-Reply with ONLY this JSON (no prose, no markdown):
-{"summary":"<1 sentence>","reasoning":"<2 sentences max, cite [E-N] labels>","supporting_evidence":["<verbatim value from evidence>"],"mitre_interpretation":[{"technique_id":"<from mapping only>","technique_name":"<from mapping only>","relevance":"<10 words max>","evidence_basis":"<field name>"}],"uncertainty":{"level":"<low|medium|high>","reasons":["<10 words max>"]},"analyst_recommendation":["<imperative sentence>"],"possible_interpretations":["<1 sentence>"]}
+Emit fields in EXACTLY this order. Reply with ONLY this JSON (no prose, no markdown):
+{"uncertainty":{"level":"<low|medium|high>","reasons":["<10 words max>"]},"mitre_interpretation":[{"technique_id":"<from mapping only>","technique_name":"<from mapping only>","relevance":"<10 words max>","evidence_basis":"<field name>"}],"summary":"<1 sentence>","supporting_evidence":["<verbatim value from evidence>"],"analyst_recommendation":["<imperative sentence>"],"reasoning":"<2 sentences max, cite [E-N] labels>","possible_interpretations":["<1 sentence>"]}
 """
 
 

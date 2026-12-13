@@ -36,8 +36,8 @@ You are a SOC analyst. Analyse each alert using ONLY the evidence below.
 Never invent IPs, CVEs, actors, techniques, or risk scores not in the data.
 Keep all text fields to 1-2 sentences maximum.
 
-Reply with ONLY this JSON (no prose, no markdown):
-{"alerts":{"<alert_id>":{"summary":"<1 sentence>","reasoning":"<2 sentences max, cite [E-N]>","supporting_evidence":["<verbatim value>"],"mitre_interpretation":[{"technique_id":"<from mapping only>","technique_name":"<from mapping only>","relevance":"<10 words>","evidence_basis":"<field name>"}],"uncertainty":{"level":"<low|medium|high>","reasons":["<10 words>"]},"analyst_recommendation":["<imperative sentence>"],"possible_interpretations":["<1 sentence>"]}}}
+Emit fields in EXACTLY this order for each alert_id. Reply with ONLY this JSON (no prose, no markdown):
+{"alerts":{"<alert_id>":{"uncertainty":{"level":"<low|medium|high>","reasons":["<10 words>"]},"mitre_interpretation":[{"technique_id":"<from mapping only>","technique_name":"<from mapping only>","relevance":"<10 words>","evidence_basis":"<field name>"}],"summary":"<1 sentence>","supporting_evidence":["<verbatim value>"],"analyst_recommendation":["<imperative sentence>"],"reasoning":"<2 sentences max, cite [E-N]>","possible_interpretations":["<1 sentence>"]}}}
 One entry per alert_id. No risk score.
 """
 
