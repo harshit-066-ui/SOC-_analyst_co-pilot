@@ -15,17 +15,29 @@ from part2.api.assessment_routes import router as part2_router
 from pipeline.routes import router as pipeline_router
 from evaluation.routes import router as eval_router
 from intel.routes import router as intel_router
+from sigma_engine.routes import router as sigma_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan.
 
-    External-intelligence background synchronisation is opt-in
-    (INTEL_SYNC_ON_STARTUP, default off) and runs on a daemon thread,
-    fully independent of request/event processing.  When disabled,
-    startup performs no intelligence-related network activity at all.
+    - Sigma rules are loaded once from the local repository (fast,
+      local files only) and cached for reuse; failures degrade to
+      "no Sigma rules" without affecting anything else.
+    - External-intelligence background synchronisation starts
+      automatically (INTEL_SYNC_ON_STARTUP, default on) on a daemon
+      thread, reusing a fresh cache when available, fully independent
+      of request/event processing.  An explicit
+      INTEL_SYNC_ON_STARTUP=false in the environment opts out.
     """
+    try:
+        from sigma_engine.engine import get_sigma_engine
+
+        get_sigma_engine().ensure_loaded()
+    except Exception:
+        pass  # Sigma is additive only — never block startup
+
     from intel.config import INTEL_SYNC_INTERVAL_SECONDS, INTEL_SYNC_ON_STARTUP
 
     if INTEL_SYNC_ON_STARTUP:
@@ -60,6 +72,7 @@ app.include_router(l3_router)
 app.include_router(pipeline_router)
 app.include_router(eval_router)
 app.include_router(intel_router)
+app.include_router(sigma_router)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 if FRONTEND_DIR.exists():

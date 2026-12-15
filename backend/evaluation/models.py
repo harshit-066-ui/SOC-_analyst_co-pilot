@@ -119,8 +119,9 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "llm": False,
             "judge": False,
             "xai": False,
+            "sigma": True,
         },
-        notes="Risk score is authoritative deterministic output.",
+        notes="Risk score is authoritative deterministic output. Sigma evidence is attached separately; Sigma never alters rules or risk.",
     ),
     ConfigurationID.LLM_ONLY: ConfigurationSpec(
         config_id=ConfigurationID.LLM_ONLY,
@@ -139,6 +140,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "llm": True,
             "judge": False,
             "xai": False,
+            "sigma": False,
         },
         notes=(
             "LLM-derived risk estimate is clearly labelled. "
@@ -162,6 +164,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "llm": True,
             "judge": False,
             "xai": False,
+            "sigma": False,
         },
         notes="RAG evidence is included in the LLM prompt. Rule findings are withheld.",
     ),
@@ -182,6 +185,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "llm": True,
             "judge": False,
             "xai": False,
+            "sigma": True,
         },
         notes=(
             "Risk score is the authoritative deterministic score. "
@@ -205,6 +209,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "llm": True,
             "judge": True,
             "xai": True,
+            "sigma": True,
         },
         notes="Deterministic risk score is immutable through all downstream stages.",
     ),
@@ -281,6 +286,12 @@ class CaseConfigResult(BaseModel):
     # --- performance ---
     latency_ms: float | None = None
     error: str | None = None
+
+    # --- Sigma detection evidence (additive; E1/E4/E5 only) ---
+    sigma_detections: list[dict[str, Any]] = Field(default_factory=list)
+    """Sigma matches attached to this event's assessment, kept separate
+    from deterministic rule IDs and LLM output.  Empty for E2/E3 and
+    whenever no Sigma rule matched."""
 
     # --- raw output (for inspection) ---
     raw_output: dict[str, Any] = Field(default_factory=dict)

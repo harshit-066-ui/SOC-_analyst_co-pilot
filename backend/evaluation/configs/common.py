@@ -21,6 +21,26 @@ ALLOWED_CONFIDENCE_LEVELS = {"low", "medium", "high"}
 ALLOWED_SEVERITY_LEVELS = {"low", "medium", "high", "critical"}
 
 
+def sigma_detections_for(assessments: Any) -> list[dict[str, Any]]:
+    """Merge Sigma detections attached to Part 2 assessments (E1/E4/E5).
+
+    Deduplicated by Sigma rule ID, order preserved.  Assessments from
+    configurations without Sigma simply carry no detections.
+    """
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for assessment in safe_list(assessments):
+        detections = getattr(assessment, "sigma_detections", None) or []
+        for detection in detections:
+            if not isinstance(detection, dict):
+                continue
+            rule_id = str(detection.get("rule_id", ""))
+            if rule_id and rule_id not in seen:
+                seen.add(rule_id)
+                merged.append(detection)
+    return merged
+
+
 def safe_str(val: Any, default: str = "unknown", max_len: int | None = None) -> str:
     """Safely convert any value to string, handling None and optional truncation."""
     if val is None:

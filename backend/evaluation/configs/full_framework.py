@@ -332,6 +332,11 @@ def run(
                     "xai_uncertainty": explanation.get("uncertainty"),
                     "mitre_technique_id": mitre.get("technique_id"),
                     "mitre_technique_name": mitre.get("technique_name"),
+                    "sigma_detections": list(
+                        getattr(p2, "sigma_detections", []) or []
+                    ) if p2 is not None else list(
+                        (fa.get("security_assessment") or {}).get("sigma_detections") or []
+                    ),
                     "latency_ms": per_event_ms,
                     "raw_output": fa,
                 }
@@ -349,6 +354,7 @@ def run(
                     "llm_status": "not_run",
                     "mitre_technique_id": p2.mitre_attack.get("technique_id"),
                     "mitre_technique_name": p2.mitre_attack.get("technique_name"),
+                    "sigma_detections": list(getattr(p2, "sigma_detections", []) or []),
                     "latency_ms": per_event_ms,
                     "raw_output": p2.model_dump(mode="json"),
                 }

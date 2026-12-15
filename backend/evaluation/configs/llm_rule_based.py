@@ -16,6 +16,7 @@ import re
 import time
 from typing import Any
 
+from evaluation.configs.common import sigma_detections_for
 from integration.part2_to_l3 import to_l3_assessment
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
@@ -138,6 +139,7 @@ def run(
                     "mitre_technique_name": best_assessment.mitre_attack.get(
                         "technique_name", ""
                     ),
+                    "sigma_detections": sigma_detections_for(matched_assessments),
                     "latency_ms": latency_ms,
                     "error": llm_error,
                     "raw_output": (
@@ -160,6 +162,7 @@ def run(
                     "risk_level": best_assessment.risk.level,
                     "risk_score_source": "deterministic",
                     "llm_status": "partial",
+                    "sigma_detections": sigma_detections_for(matched_assessments),
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},

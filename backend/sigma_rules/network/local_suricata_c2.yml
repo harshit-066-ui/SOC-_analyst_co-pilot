@@ -1,0 +1,24 @@
+title: Local Example - Suricata C2 Keyword Alert
+id: 7c4e0001-4a1e-4c2f-9d3a-000000000003
+status: experimental
+description: >
+    Local example rule authored for the SOC Analyst Co-Pilot sigma_rules
+    repository. This is NOT an official SigmaHQ rule. Detects Suricata
+    events whose message contains a C2 indicator keyword.
+author: SOC Analyst Co-Pilot (local examples)
+references:
+    - https://attack.mitre.org/techniques/T1071/
+logsource:
+    product: network
+    service: suricata
+detection:
+    selection:
+        source_platform: suricata
+        message|contains: C2
+    condition: selection
+falsepositives:
+    - Benign IDS signatures containing the monitored keyword
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071

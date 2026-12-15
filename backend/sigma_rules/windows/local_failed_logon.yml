@@ -1,0 +1,23 @@
+title: Local Example - Windows Failed Logon Event
+id: 7c4e0001-4a1e-4c2f-9d3a-000000000001
+status: experimental
+description: >
+    Local example rule authored for the SOC Analyst Co-Pilot sigma_rules
+    repository. This is NOT an official SigmaHQ rule. Detects a single
+    normalized authentication_failure event (e.g. Windows 4625 via Wazuh).
+author: SOC Analyst Co-Pilot (local examples)
+references:
+    - https://attack.mitre.org/techniques/T1110/
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        event_type: authentication_failure
+    condition: selection
+falsepositives:
+    - Legitimate authentication failures (mistyped credentials, expired passwords)
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110

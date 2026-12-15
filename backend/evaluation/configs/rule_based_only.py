@@ -10,6 +10,7 @@ import logging
 import time
 from typing import Any
 
+from evaluation.configs.common import sigma_detections_for
 from l2.enricher import enrich_event
 from part2.api.assessment_routes import assess_events
 
@@ -83,6 +84,7 @@ def run(
                     "risk_score_source": "deterministic",
                     "mitre_technique_id": best.mitre_attack.get("technique_id", ""),
                     "mitre_technique_name": best.mitre_attack.get("technique_name", ""),
+                    "sigma_detections": sigma_detections_for(matched_assessments),
                     "latency_ms": per_event_ms,
                     "raw_output": best.model_dump(mode="json"),
                 }

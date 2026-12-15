@@ -18,10 +18,12 @@ Lab architectures (E1–E5) are unchanged; this integration is additive only.
 - Records are stored as JSON files under `backend/output/intelligence_cache/`
   (the same file-storage convention the Evaluation Lab already uses; no new
   database). Override with `INTEL_CACHE_DIR`.
-- Synchronisation runs on a background daemon thread, independent of event
-  processing. Trigger it manually with `POST /api/intel/sync`, or set
-  `INTEL_SYNC_ON_STARTUP=true` to run it at startup and repeat every
-  `INTEL_SYNC_INTERVAL_SECONDS` (default daily).
+- Synchronisation runs automatically on a background daemon thread at
+  application startup (`INTEL_SYNC_ON_STARTUP`, default on; set it to
+  `false` to opt out), independent of event processing, repeating every
+  `INTEL_SYNC_INTERVAL_SECONDS` (default daily). A cache younger than the
+  interval is reused instead of re-synchronising. It can also be triggered
+  manually anytime with `POST /api/intel/sync`.
 - `GET /api/intel/status` reports per-store record counts, last sync time,
   whether a sync is running, and process-lifetime operational counters.
 - Syncs upsert changed records (added/updated/unchanged counts) and retain
@@ -106,9 +108,9 @@ definition, dataset, or scenario ID was modified.
 ## Manual verification (user-performed)
 
 1. (Optional) Set `NVD_API_KEY` in `backend/.env` for higher NVD rate limits.
-2. Start the application and call `POST /api/intel/sync`; poll
-   `GET /api/intel/status` until sync completes (or set
-   `INTEL_SYNC_ON_STARTUP=true` and restart).
+2. Start the application — synchronisation begins automatically in the
+   background; poll `GET /api/intel/status` until it completes (or call
+   `POST /api/intel/sync` to force a sync at any time).
 3. Upload/paste an event mentioning a known CVE (e.g. `CVE-2021-44228`)
    and/or a brute-force event; inspect the enriched output's
    `external_intelligence` field for provenance-tagged records.

@@ -1,0 +1,24 @@
+title: Local Example - Sudo Execution by Root User
+id: 7c4e0001-4a1e-4c2f-9d3a-000000000002
+status: experimental
+description: >
+    Local example rule authored for the SOC Analyst Co-Pilot sigma_rules
+    repository. This is NOT an official SigmaHQ rule. Detects events where
+    the root user executed via a sudo process name.
+author: SOC Analyst Co-Pilot (local examples)
+references:
+    - https://attack.mitre.org/techniques/T1548/
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        user_name: root
+        process_name|contains: sudo
+    condition: selection
+falsepositives:
+    - Legitimate administrative sudo usage by the root account
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1548

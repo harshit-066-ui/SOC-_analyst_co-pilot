@@ -140,10 +140,39 @@ def is_sync_running() -> bool:
         return _SYNC_THREAD is not None and _SYNC_THREAD.is_alive()
 
 
+def _cache_is_fresh(interval_seconds: float) -> bool:
+    """True when both bulk stores were synced within the last interval.
+
+    Reusing a fresh cache avoids unnecessary repeated synchronisation
+    (notably the large ATT&CK bundle) on every application restart.
+    """
+    from datetime import datetime, timezone
+
+    for store in ("mitre_techniques", "cisa_kev"):
+        synced_at = cache.get_meta(store).get("synced_at")
+        if not synced_at:
+            return False
+        try:
+            parsed = datetime.fromisoformat(str(synced_at).replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - parsed).total_seconds()
+        if age > max(60.0, float(interval_seconds)):
+            return False
+    return True
+
+
 def _run_loop(interval_seconds: float) -> None:
     while True:
         try:
-            sync_all()
+            if _cache_is_fresh(interval_seconds):
+                logger.info(
+                    "Intelligence cache is fresh; reusing it without re-synchronising"
+                )
+            else:
+                sync_all()
         except Exception as exc:  # a sync thread must never die loudly
             logger.warning("Intelligence background sync raised unexpectedly: %s", exc)
         time.sleep(max(60.0, float(interval_seconds)))

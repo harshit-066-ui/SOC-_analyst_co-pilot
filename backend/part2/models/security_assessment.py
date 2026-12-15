@@ -35,3 +35,8 @@ class SecurityAssessment(BaseModel):
     recommended_next_stage: str = "llm_reasoning"
 
     schema_version: str = "1.0"
+
+    # Additive only: independent Sigma detection evidence for the events
+    # behind this alert, attached by the Part 2 integration point.
+    # Sigma never alters this assessment's alert, evidence, or risk.
+    sigma_detections: list[dict[str, Any]] = Field(default_factory=list)

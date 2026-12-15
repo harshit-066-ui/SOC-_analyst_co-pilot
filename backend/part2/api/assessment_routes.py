@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -20,6 +23,8 @@ router = APIRouter(
 rule_engine = RuleEngine()
 risk_engine = RiskEngine()
 
+logger = logging.getLogger(__name__)
+
 NEXT_STAGE = "llm_reasoning"
 
 
@@ -29,8 +34,62 @@ class BatchAssessmentRequest(BaseModel):
     )
 
 
+def _event_id_of(event: ContextEnrichedEvent) -> str:
+    raw = getattr(event, "event", None)
+    if isinstance(raw, dict) and raw.get("event_id") is not None:
+        return str(raw["event_id"])
+    return ""
+
+
+def _attach_sigma_detections(
+    assessments: list[SecurityAssessment],
+    events_by_id: dict[str, ContextEnrichedEvent],
+) -> None:
+    """Attach independent Sigma evidence to existing assessments.
+
+    Sigma runs alongside (never instead of) the deterministic rules:
+    it is evaluated once per alerted event, then deduplicated by rule ID
+    onto each assessment covering that event.  It never creates alerts,
+    alters evidence/risk, or invokes LLM/RAG.  Any Sigma failure leaves
+    assessments exactly as the deterministic engine produced them.
+    This is the single integration point used by the main pipeline and
+    by evaluation configurations E1, E4, and E5 (via ``assess_events``);
+    E2 and E3 never reach this code.
+    """
+    if not assessments or not events_by_id:
+        return
+    try:
+        from sigma_engine.engine import evaluate_event_sigma
+
+        cache: dict[str, list[dict[str, Any]]] = {}
+        for assessment in assessments:
+            merged: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            for eid in assessment.alert.event_ids:
+                key = str(eid)
+                if key not in cache:
+                    enriched = events_by_id.get(key)
+                    if enriched is None:
+                        cache[key] = []
+                    else:
+                        try:
+                            cache[key] = evaluate_event_sigma(enriched)
+                        except Exception as exc:  # engine should not raise
+                            logger.warning("Sigma evaluation failed for event %s: %s", key, exc)
+                            cache[key] = []
+                for detection in cache[key]:
+                    rule_id = str(detection.get("rule_id", ""))
+                    if rule_id and rule_id not in seen:
+                        seen.add(rule_id)
+                        merged.append(detection)
+            assessment.sigma_detections = merged
+    except Exception as exc:
+        logger.warning("Sigma attachment skipped (deterministic results preserved): %s", exc)
+
+
 def _to_assessments(
     alerts: list[SecurityAlert],
+    events_by_id: dict[str, ContextEnrichedEvent] | None = None,
 ) -> list[SecurityAssessment]:
     """SecurityAlert -> RiskEngine.assess() -> SecurityAssessment."""
 
@@ -47,6 +106,9 @@ def _to_assessments(
             )
         )
 
+    if events_by_id:
+        _attach_sigma_detections(assessments, events_by_id)
+
     return assessments
 
 
@@ -54,8 +116,13 @@ def assess_event(
     event: ContextEnrichedEvent,
 ) -> list[SecurityAssessment]:
     """Single-event assessment. Threshold rules skipped."""
+    events_by_id: dict[str, ContextEnrichedEvent] = {}
+    eid = _event_id_of(event)
+    if eid:
+        events_by_id[eid] = event
     return _to_assessments(
-        rule_engine.evaluate_event(event)
+        rule_engine.evaluate_event(event),
+        events_by_id=events_by_id,
     )
 
 
@@ -63,8 +130,14 @@ def assess_events(
     events: list[ContextEnrichedEvent],
 ) -> list[SecurityAssessment]:
     """Batch assessment over the complete collection."""
+    events_by_id: dict[str, ContextEnrichedEvent] = {}
+    for event in events:
+        eid = _event_id_of(event)
+        if eid:
+            events_by_id[eid] = event
     return _to_assessments(
-        rule_engine.evaluate_events(events)
+        rule_engine.evaluate_events(events),
+        events_by_id=events_by_id,
     )
 
 

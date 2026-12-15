@@ -64,7 +64,7 @@ POST /api/eval/run/session/{session_id}
 |---|---|
 | `alert_fired` | True for SEED-001 and SEED-002 events (AUTH-001 and PRIV-001 fire) |
 | `rag_available` | True for all 3 alerts — seed docs score above 0.5 cosine threshold |
-| `llm_status` | `available` if Ollama is running |
+| `llm_status` | `available` if the configured OpenRouter provider responds |
 | `judge_status` | `passed` or `review` (not `failed` unless LLM hallucinates) |
 | `evidence_coverage` | > 0 — seed knowledge text overlaps with alert field values |
 

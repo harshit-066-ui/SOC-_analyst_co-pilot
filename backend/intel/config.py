@@ -100,9 +100,11 @@ INTEL_MAX_DESCRIPTION_CHARS: int = _int("INTEL_MAX_DESCRIPTION_CHARS", 500)
 """Descriptions are truncated to this length when intelligence is attached
 to an enriched event, keeping output/prompt size bounded."""
 
-INTEL_SYNC_ON_STARTUP: bool = _bool("INTEL_SYNC_ON_STARTUP", False)
-"""Start background synchronisation when the application starts.  Opt-in so
-normal startup never triggers surprise network activity."""
+INTEL_SYNC_ON_STARTUP: bool = _bool("INTEL_SYNC_ON_STARTUP", True)
+"""Start background synchronisation automatically when the application
+starts (daemon thread; never blocks startup or processing).  A fresh
+cache (younger than the sync interval) is reused instead of re-syncing.
+Set INTEL_SYNC_ON_STARTUP=false in the environment to opt out."""
 
 INTEL_SYNC_INTERVAL_SECONDS: int = _int("INTEL_SYNC_INTERVAL_SECONDS", 86400)
 """Background re-synchronisation interval (default: daily)."""

@@ -2,12 +2,20 @@
 
 Never hardcode secrets here.  Set the following in your shell or .env file:
 
-    AI_API_KEY             — required for LLM calls
-    AI_PRIMARY_MODEL       — optional, defaults to deepseek/deepseek-v4-pro
+    AI_API_KEY             — required for LLM calls (OpenRouter is the
+                             sole provider; AI_BASE_URL must point to it)
+    AI_PRIMARY_MODEL       — optional, defaults to openai/gpt-oss-120b
     AI_FALLBACK_MODEL      — optional, defaults to qwen/qwen-2.5-72b-instruct
     AI_TIMEOUT             — optional, seconds (int), defaults to 60
     AI_BASE_URL            — optional, defaults to https://openrouter.ai/api/v1
-    AI_MAX_TOKENS          — optional, defaults to 4096
+    AI_MAX_TOKENS          — optional, configured completion-token budget,
+                             defaults to 16384 (clamped per-model at send time)
+    AI_CONTEXT_WINDOW_TOKENS / AI_MAX_OUTPUT_TOKENS_CAP
+                           — optional manual overrides (0 = per-model table)
+    AI_TOKEN_SAFETY_MARGIN_TOKENS / AI_MIN_COMPLETION_TOKENS
+                           — optional budget guardrails (defaults 1024 / 2048)
+    AI_TRUNCATION_MAX_ESCALATIONS
+                           — optional truncation-recovery retries (default 2)
 
 Old OPENROUTER_* names are still accepted as a fallback so existing
 .env files and deployed environments continue working without changes.
@@ -42,7 +50,7 @@ AI_API_KEY: str = os.getenv("AI_API_KEY") or os.getenv("OPENROUTER_API_KEY", "")
 AI_PRIMARY_MODEL: str = (
     os.getenv("AI_PRIMARY_MODEL")
     or os.getenv("OPENROUTER_PRIMARY_MODEL")
-    or os.getenv("OPENROUTER_MODEL", "deepseek/deepseek-v4-pro")
+    or os.getenv("OPENROUTER_MODEL", "openai/gpt-oss-120b")
 )
 """Primary model identifier for LLM reasoning."""
 
@@ -58,15 +66,89 @@ AI_TIMEOUT: int = int(
 """HTTP request timeout in seconds."""
 
 AI_MAX_TOKENS: int = int(
-    os.getenv("AI_MAX_TOKENS") or os.getenv("OPENROUTER_MAX_TOKENS", "4096")
+    os.getenv("AI_MAX_TOKENS") or os.getenv("OPENROUTER_MAX_TOKENS", "16384")
 )
-"""Default upper bound on output tokens for LLM completions."""
+"""Configured completion-token budget for LLM completions.
+
+Substantially raised from the previous 512/4096 defaults, which caused
+truncation of detailed assessments (gpt-oss-120b is a reasoning model:
+its budget must cover internal reasoning tokens plus the structured
+JSON answer).  The effective per-request budget is clamped at send
+time to the model's OpenRouter limits and remaining context window
+(see ``model_token_limits`` and the AIClient budget calculation);
+truncated responses retry with an escalated budget instead of failing.
+"""
+
+
+def _int_env(*names: str, default: int) -> int:
+    for name in names:
+        raw = os.getenv(name)
+        if raw:
+            try:
+                return int(raw)
+            except ValueError:
+                continue
+    return default
+
+
+AI_CONTEXT_WINDOW_TOKENS: int = _int_env(
+    "AI_CONTEXT_WINDOW_TOKENS", "OPENROUTER_CONTEXT_WINDOW_TOKENS", default=0
+)
+"""Manual context-window override in tokens; 0 = use the per-model table."""
+
+AI_MAX_OUTPUT_TOKENS_CAP: int = _int_env(
+    "AI_MAX_OUTPUT_TOKENS_CAP", "OPENROUTER_MAX_OUTPUT_TOKENS_CAP", default=0
+)
+"""Manual maximum-output cap in tokens; 0 = use the per-model table."""
+
+AI_TOKEN_SAFETY_MARGIN_TOKENS: int = _int_env(
+    "AI_TOKEN_SAFETY_MARGIN_TOKENS", default=1024
+)
+"""Tokens of headroom kept between prompt+completion and the context window."""
+
+AI_MIN_COMPLETION_TOKENS: int = _int_env("AI_MIN_COMPLETION_TOKENS", default=2048)
+"""Floor for the effective completion budget when context headroom allows."""
+
+AI_TRUNCATION_MAX_ESCALATIONS: int = _int_env(
+    "AI_TRUNCATION_MAX_ESCALATIONS", default=2
+)
+"""Maximum budget-escalation retries after a truncated (finish_reason=
+length) response, per model, before falling back to the next model."""
+
+AI_TRUNCATION_ESCALATION_MULTIPLIER: int = _int_env(
+    "AI_TRUNCATION_ESCALATION_MULTIPLIER", default=2
+)
+"""Budget multiplier applied on each truncation escalation (minimum 2)."""
+
+# Verified OpenRouter model limits (public model listing, checked at
+# implementation time): model -> (context window, max completion tokens).
+# The output cap uses the conservative top-provider value; some routed
+# endpoints allow more, which is safely ignored.  Unknown models fall
+# back to the env overrides, then to no model-specific clamp.
+MODEL_TOKEN_LIMITS: dict[str, tuple[int, int]] = {
+    "openai/gpt-oss-120b": (131072, 65536),
+}
+
+
+def model_token_limits(model: str) -> tuple[int | None, int | None]:
+    """Return ``(context_window, max_output_tokens)`` for ``model``.
+
+    Environment overrides (``AI_CONTEXT_WINDOW_TOKENS`` /
+    ``AI_MAX_OUTPUT_TOKENS_CAP``) win over the built-in table; unknown
+    models yield ``None`` for whichever limit is not configured.
+    """
+    context, max_output = MODEL_TOKEN_LIMITS.get(model, (None, None))
+    if AI_CONTEXT_WINDOW_TOKENS > 0:
+        context = AI_CONTEXT_WINDOW_TOKENS
+    if AI_MAX_OUTPUT_TOKENS_CAP > 0:
+        max_output = AI_MAX_OUTPUT_TOKENS_CAP
+    return context, max_output
 
 AI_BASE_URL: str = (
     os.getenv("AI_BASE_URL")
     or os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 )
-"""Base URL for the AI provider API (any OpenAI-compatible endpoint)."""
+"""Base URL for the OpenRouter API (the sole supported AI provider)."""
 
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 """Logging level for the application."""

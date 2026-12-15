@@ -336,6 +336,31 @@ function renderStages(stages) {
     .join("");
 }
 
+function renderSigmaDetections(detections) {
+  if (!detections || detections.length === 0) return "";
+  const items = detections
+    .map((d) => {
+      const techniques = (d.attack?.techniques || [])
+        .map(
+          (t) =>
+            `${t.id || ""} ${t.name || ""}`.trim() +
+            ` [${escapeHtml(t.provenance || "unresolved")}]`
+        )
+        .join("; ");
+      const evidence = (d.matched_evidence || [])
+        .map(
+          (e) =>
+            `${e.field} ${e.operator} ${e.expected} (actual: ${e.actual})`
+        )
+        .join("; ");
+      return `<li><strong>Σ ${escapeHtml(d.rule_id || "")}</strong> — ${escapeHtml(d.title || "")} (${escapeHtml(d.level || "unknown")})${
+        techniques ? `<br>ATT&amp;CK: ${escapeHtml(techniques)}` : ""
+      }${evidence ? `<br>${escapeHtml(evidence)}` : ""}</li>`;
+    })
+    .join("");
+  return `<h4>Σ Sigma Detections</h4><ul>${items}</ul>`;
+}
+
 function renderFinalAssessment(item) {
   const assessment = item.security_assessment || {};
   const risk = assessment.risk || {};
@@ -375,6 +400,8 @@ function renderFinalAssessment(item) {
 
     <h4>Evidence</h4>
     <p>${escapeHtml(xai.evidence_summary)}</p>
+
+    ${renderSigmaDetections(assessment.sigma_detections)}
 
     <h4>Uncertainty</h4>
     <p>${escapeHtml(xai.uncertainty)}</p>

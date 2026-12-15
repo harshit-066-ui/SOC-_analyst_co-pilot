@@ -107,6 +107,7 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 | **MITRE ATT&CK (dynamic)** | Implemented (cache-first) | Official STIX bundle synchronised in the background into local JSON cache; technique metadata looked up by already-mapped technique IDs. Existing keyword mappings retained as fallback; no automatic re-mapping. |
 | **NIST NVD** | Implemented (selective, cache-first) | CVE IDs explicitly present in events are checked in the local cache first (30-day TTL, including cached not-found results); live API 2.0 lookup only on miss/stale, with optional `NVD_API_KEY`. |
 | **CISA KEV** | Implemented (background sync) | Official KEV catalog synchronised into the local cache; fast local CVE membership lookups during enrichment. Never queried live per event. |
+| **Sigma Detection** | Implemented (subset) | Independent YAML Sigma layer (`backend/sigma_engine/`, rules in `backend/sigma_rules/`) attached as separate evidence in E1/E4/E5 and the main pipeline only — E2/E3 unchanged. ATT&CK tags resolve cache → hardcoded fallback → unresolved. See `docs/sigma-integration.md`. |
 | **Knowledge Graph / GraphRAG** | Not Implemented | No graph database or graph traversal logic. |
 | **Autonomous Multi-Agent** | Not Implemented | No multi-agent framework (LangGraph, CrewAI, etc.). Sequential deterministic pipeline only. |
 
@@ -233,8 +234,8 @@ The integration adapter calls `retrieve_for_assessment()` to query Qdrant using 
 
 **LLM engine** (`l3/reasoning/llm_engine.py`):
 
-- Calls OpenRouter via `openrouter_client.py`. Temperature: 0.1. Max tokens: 2048.
-- Primary model: `deepseek/deepseek-v4-pro`. Fallback: `qwen/qwen-2.5-72b-instruct`.
+- Calls OpenRouter (sole provider) via `openrouter_client.py`. Temperature: 0.1. Configured completion-token budget: `AI_MAX_TOKENS` (default 16384), clamped per request to the model's OpenRouter output cap and remaining context window (e.g. `openai/gpt-oss-120b`: 131,072 context, 65,536 max completion). A `finish_reason: length` response is never accepted — it retries with an escalated budget (×2, bounded), then the fallback model, then per-alert fallback. Per-call diagnostics (provider, model, budgets, actual usage, finish reason, truncation/recovery outcome) are recorded on the client (`last_diagnostics`).
+- Primary model: `openai/gpt-oss-120b` (default). Fallback: `qwen/qwen-2.5-72b-instruct`.
 - Fallback triggers on HTTP 429, 500–504, 404, recoverable 400 errors, and network timeouts.
 - Strips `<think>…</think>` reasoning tags before JSON parsing.
 - Filters MITRE interpretations to only the technique IDs supplied in the assessment.
@@ -275,7 +276,11 @@ Implemented in the additive `backend/intel/` package and described in full in [`
 
 **Lookup priority:** (1) locally cached API-backed intelligence, (2) existing hardcoded intelligence retained alongside, combined without duplicates, (3) `unavailable` when neither source has relevant information — nothing is fabricated, and missing data is never treated as proof a threat does not exist. Records arrive on the enriched event as the additive `external_intelligence` field (appended last, so all existing fields keep their order); they do not feed rules, risk scoring, RAG, or prompts.
 
-**Storage & sync:** JSON stores under `backend/output/intelligence_cache/` (the project's existing file-storage convention — no new database), written atomically during background sync only. Trigger manually with `POST /api/intel/sync`, poll `GET /api/intel/status`, or set `INTEL_SYNC_ON_STARTUP=true`. A failed or invalid sync never overwrites or deletes previously cached intelligence.
+**Storage & sync:** JSON stores under `backend/output/intelligence_cache/` (the project's existing file-storage convention — no new database), written atomically during background sync only. Synchronisation starts automatically at application startup by default (`INTEL_SYNC_ON_STARTUP=true`, reusing a fresh cache; set `false` to opt out), can be triggered manually with `POST /api/intel/sync`, and progress is visible at `GET /api/intel/status`. A failed or invalid sync never overwrites or deletes previously cached intelligence.
+
+### 7. Sigma Detection (E1/E4/E5 + main pipeline)
+
+Implemented in `backend/sigma_engine/` with local YAML rules under `backend/sigma_rules/{windows,linux,network,cloud}/` (three clearly-labelled local examples shipped; no SigmaHQ rules are downloaded). Sigma runs **alongside** the Part 2 rules at the `assess_events()` integration point — used only by the main pipeline and E1/E4/E5 — and its matches are attached as a separate, provenance-tagged `sigma_detections` section. Sigma never creates alerts, changes risk/evidence, or invokes LLM/RAG; E2/E3 never execute it. Supported subset: selections, `contains/startswith/endswith/gt/lt/re/exists/all`, wildcards, `and/or/not`, `1 of`/`all of`/`them`; correlations, pipes, `near`, and base64-style modifiers are explicitly unsupported (never treated as matches). ATT&CK tags resolve via the synchronised MITRE cache first, then existing/completed hardcoded fallback mappings (`mitre_cache` / `hardcoded_fallback` / `unresolved`). Full details: [`docs/sigma-integration.md`](docs/sigma-integration.md).
 
 ---
 
@@ -482,7 +487,7 @@ QDRANT_TOP_K=3
 # The application works cache-first with hardcoded fallback when these
 # sources are unavailable. See docs/external-intelligence.md.
 INTEL_ENABLED=true
-INTEL_SYNC_ON_STARTUP=false
+INTEL_SYNC_ON_STARTUP=true
 INTEL_SYNC_INTERVAL_SECONDS=86400
 INTEL_HTTP_TIMEOUT_SECONDS=30
 INTEL_NVD_HTTP_TIMEOUT_SECONDS=10
@@ -492,6 +497,10 @@ INTEL_MAX_CVES_PER_EVENT=3
 INTEL_MAX_DESCRIPTION_CHARS=500
 # Optional — NVD works without a key at a lower rate limit. Never commit a real key.
 NVD_API_KEY=
+
+# Sigma detection (local YAML rules in backend/sigma_rules/)
+SIGMA_ENABLED=true
+# SIGMA_RULES_DIR=
 ```
 
 ### Degraded (No-LLM) Mode
@@ -573,6 +582,13 @@ If `OPENROUTER_API_KEY` is not set:
 |---|---|---|
 | `GET` | `/api/intel/status` | Cache record counts + last sync times per store, sync-running flag, and process-lifetime operational counters (API requests by source/kind, cache lookups/hits, lookup times, failures). |
 | `POST` | `/api/intel/sync` | Start background synchronisation (MITRE ATT&CK + CISA KEV) on a daemon thread; returns `202` immediately — poll `/status` for completion. |
+
+### Sigma Detection
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/sigma/status` | Loaded/supported/unsupported rule counts, load errors, rules directory, engine stats. |
+| `POST` | `/api/sigma/reload` | Reload Sigma rules from the local repository (controlled reload; no restart needed). |
 
 ### Application Health
 
@@ -676,6 +692,17 @@ SOC-_analyst_co-pilot/
 │   ├── performance/
 │   │   └── timings.py          # TimingCollector + append-only performance report
 │   │
+│   ├── sigma_engine/           # Sigma detection layer (E1/E4/E5 + main pipeline)
+│   │   ├── loader.py           # YAML discovery/parsing/validation, product index
+│   │   ├── conditions.py       # Condition parser/evaluator (supported subset)
+│   │   ├── field_mapper.py     # Normalized-event -> Sigma field mapping
+│   │   ├── mitre.py            # ATT&CK tag resolution: cache -> hardcoded -> unresolved
+│   │   ├── mitre_fallback.py   # Completed fallback records (T1071, tactic IDs)
+│   │   ├── engine.py           # Cached matcher + structured evidence generation
+│   │   └── routes.py           # /api/sigma/status, /api/sigma/reload
+│   │
+│   ├── sigma_rules/            # Local Sigma rule repository (windows/linux/network/cloud)
+│   │
 │   ├── l3/                     # Stage 4: LLM, Judge, XAI
 │   │   ├── batching/           # correlation.py, batcher.py, batch_engine.py, batch_prompt_builder.py
 │   │   ├── api/                # analysis_routes.py (/api/l3/*)
@@ -746,7 +773,7 @@ SOC-_analyst_co-pilot/
     └── seed_aligned_dataset/   # Seed-aligned events + ground truth
 ```
 
-Supporting documentation: `docs/external-intelligence.md` (external intelligence design, configuration, fallback behaviour, and manual-verification steps).
+Supporting documentation: `docs/external-intelligence.md` (external intelligence design, configuration, fallback behaviour, and manual-verification steps) and `docs/sigma-integration.md` (Sigma engine, supported subset, field mapping, ATT&CK resolution, and manual-verification steps).
 
 ---
 
@@ -935,7 +962,7 @@ Each experiment record captures:
 3. **Batch size limit**: L3 LLM analysis is capped at 20 alerts per batch (`DEFAULT_MAX_LLM_ALERTS`) to avoid upstream API timeouts.
 4. **Local CPU embedding latency**: Running `BAAI/bge-m3` on CPU is slower than GPU acceleration. First-call latency includes model loading time.
 5. **Test suite partially verified**: the last full run (140 tests, before the external-intelligence/Section C changes) gave 139 passed / 1 failed (`test_judge_metrics` rounding-tolerance mismatch). The new `intel/` and Section C code has not been executed yet and needs a full `pytest` run plus the manual checks in `docs/external-intelligence.md`.
-6. **External intelligence bounds**: the MITRE ATT&CK bundle has no delta API, so each background sync downloads the full ~50 MB bundle (record-level upsert still applies); startup sync is opt-in (`INTEL_SYNC_ON_STARTUP=false` by default, or use `POST /api/intel/sync`); Section C cache-lookup timing currently covers ATT&CK index lookups; token counts (C4/C5) show N/A when the LLM provider returns no `usage` metadata.
+6. **External intelligence bounds**: the MITRE ATT&CK bundle has no delta API, so each background sync downloads the full ~50 MB bundle (record-level upsert still applies); startup sync runs by default (`INTEL_SYNC_ON_STARTUP=true`; set `false` to opt out, or use `POST /api/intel/sync`), reusing a fresh cache instead of re-downloading; Section C cache-lookup timing currently covers ATT&CK index lookups; token counts (C4/C5) show N/A when the LLM provider returns no `usage` metadata.
 6. **No authentication or authorisation**: The API has no access controls. Suitable for local/development use only.
 7. **Evaluation Lab: sequential execution**: Configurations run sequentially in a single request. Large datasets with multiple LLM-enabled configurations will have long wall-clock times.
 8. **Evaluation Lab: no concurrency protection**: Multiple simultaneous experiment runs share the same singleton rule engine and risk engine instances.

@@ -774,6 +774,19 @@ window.showCaseDetail = function(configId, eventId) {
       </div>`;
   }
 
+  if ((c.sigma_detections || []).length > 0) {
+    const sigmaRows = (c.sigma_detections || []).map(d => {
+      const techs = (d.attack?.techniques || [])
+        .map(t => `${esc(t.id || "")} ${esc(t.name || "")} [${esc(t.provenance || "unresolved")}]`)
+        .join("; ");
+      const ev = (d.matched_evidence || [])
+        .map(e => `${esc(e.field)} ${esc(e.operator)} ${esc(e.expected)} (actual: ${esc(e.actual)})`)
+        .join("; ");
+      return `<li><strong>Σ ${esc(d.rule_id || "")}</strong> — ${esc(d.title || "")} (${esc(d.level || "unknown")})${techs ? `<br>ATT&amp;CK: ${techs}` : ""}${ev ? `<br>${ev}` : ""}</li>`;
+    }).join("");
+    html += `<div class="detail-section"><h4>Σ Sigma Detections (${c.sigma_detections.length})</h4><ul class="detail-list">${sigmaRows}</ul></div>`;
+  }
+
   if ((c.retrieved_evidence || []).length > 0) {
     const evRows = (c.retrieved_evidence || []).map(ev =>
       `<li><strong>${esc(ev.title || ev.doc_id)}</strong> (score: ${(ev.score || 0).toFixed(3)}) — ${esc((ev.snippet || "").substring(0, 150))}</li>`

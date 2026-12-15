@@ -143,6 +143,9 @@ class SecurityAssessment(BaseModel):
     timestamp: str = Field(
         default_factory=lambda: datetime.utcnow().isoformat() + "Z"
     )
+    # Additive only: Sigma detections carried through from Part 2,
+    # kept separate from deterministic-rule and LLM evidence.
+    sigma_detections: list[dict[str, Any]] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

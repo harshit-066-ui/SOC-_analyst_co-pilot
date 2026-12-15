@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from l3.config import SCHEMA_VERSION
+from l3.config import AI_MAX_TOKENS, SCHEMA_VERSION
 from l3.models.schemas import (
     LLMAnalysis,
     LLMStatus,
@@ -83,7 +83,7 @@ class LLMEngine:
                 system_prompt=SYSTEM_PROMPT,
                 user_prompt=user_prompt,
                 temperature=0.1,
-                max_tokens=2048,
+                max_tokens=AI_MAX_TOKENS,
             )
         except LLMUnavailableError as exc:
             logger.warning("LLM unavailable: %s", exc)

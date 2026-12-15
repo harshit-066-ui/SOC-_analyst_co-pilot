@@ -293,5 +293,8 @@ def to_l3_assessment(
         risk=_build_risk(assessment.risk),
         retrieved_cti=combined_cti,
         timestamp=alert.timestamp,
+        # Carried through unchanged as separate provenance-tagged evidence;
+        # Sigma detections are not added to prompts or evidence lists.
+        sigma_detections=list(getattr(assessment, "sigma_detections", []) or []),
     )
 

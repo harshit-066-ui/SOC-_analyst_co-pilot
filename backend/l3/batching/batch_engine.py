@@ -37,10 +37,12 @@ from l3.reasoning.llm_engine import LLMEngine
 
 logger = logging.getLogger(__name__)
 
-# Token budget per batch: generous per alert, capped at the configured
-# global maximum.
-_TOKENS_PER_ALERT = 1536
-_BATCH_TOKEN_FLOOR = 512
+# Token budget per batch: generous per alert (reasoning models spend
+# budget on internal reasoning before the JSON answer), capped at the
+# configured global maximum and further clamped to the model's
+# OpenRouter limits by the AIClient at send time.
+_TOKENS_PER_ALERT = 8192
+_BATCH_TOKEN_FLOOR = 2048
 
 
 @dataclass
