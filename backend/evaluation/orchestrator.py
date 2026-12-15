@@ -32,7 +32,7 @@ from evaluation.models import (
     ExperimentStatus,
     GroundTruthDataset,
 )
-from evaluation.metrics import apply_ground_truth, compute_metrics
+from evaluation.metrics import apply_ground_truth, build_section_c, compute_metrics
 from evaluation.persistence import load_ground_truth, save_experiment
 
 logger = logging.getLogger(__name__)
@@ -75,6 +75,120 @@ def _get_l3_config() -> tuple[str, str, str]:
         return AI_PRIMARY_MODEL, QDRANT_COLLECTION, EMBEDDING_MODEL
     except Exception:
         return "unknown", "unknown", "unknown"
+
+
+def _int_or_none(value: Any) -> int | None:
+    """Return ``value`` only if it is a real ``int`` (mock-safe)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _llm_client_snapshot(client: Any) -> dict[str, int | None]:
+    """Snapshot cumulative counters from the shared evaluation LLM client.
+
+    Read with ``getattr`` + strict int checks so test doubles (e.g.
+    ``unittest.mock.MagicMock`` clients) yield ``None`` instead of
+    breaking arithmetic — Section C then reports N/A honestly.
+    """
+    if client is None:
+        return {}
+    return {
+        "request_count": _int_or_none(getattr(client, "request_count", None)),
+        "usage_input_tokens_total": _int_or_none(
+            getattr(client, "usage_input_tokens_total", None)
+        ),
+        "usage_output_tokens_total": _int_or_none(
+            getattr(client, "usage_output_tokens_total", None)
+        ),
+        "usage_input_reported_count": _int_or_none(
+            getattr(client, "usage_input_reported_count", None)
+        ),
+        "usage_output_reported_count": _int_or_none(
+            getattr(client, "usage_output_reported_count", None)
+        ),
+    }
+
+
+def _intel_snapshot() -> dict[str, Any] | None:
+    """Snapshot intel operational counters, or None if unavailable."""
+    try:
+        from intel.stats import snapshot_counters
+
+        return snapshot_counters()
+    except Exception:
+        return None
+
+
+def _intel_delta(
+    before: dict[str, Any] | None, after: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """Per-key difference of two intel counter snapshots (this run only)."""
+    if not before or not after:
+        return None
+    keys = (
+        "requests_mitre_background",
+        "requests_mitre_live",
+        "requests_nvd_background",
+        "requests_nvd_live",
+        "requests_cisa_background",
+        "requests_cisa_live",
+        "cache_lookups",
+        "cache_hits",
+        "api_failures",
+        "cache_lookup_time_ms",
+        "live_lookup_time_ms",
+        "sync_time_ms",
+    )
+    delta: dict[str, Any] = {}
+    for key in keys:
+        b, a = before.get(key), after.get(key)
+        if isinstance(b, (int, float)) and isinstance(a, (int, float)):
+            delta[key] = max(0, a - b)
+    return delta
+
+
+def _section_c_llm_values(
+    config_id: ConfigurationID,
+    before: dict[str, int | None],
+    after: dict[str, int | None],
+) -> tuple[int | None, int | None, int | None, str]:
+    """Derive (requests, input_tokens, output_tokens, note) for Section C.
+
+    Non-LLM configurations report an actual 0.  LLM configurations use
+    measured client-counter deltas; token values stay ``None`` (N/A)
+    unless the provider actually reported usage during this run.
+    """
+    uses_llm = CONFIGURATION_REGISTRY[config_id].components.get("llm", False)
+    if not uses_llm:
+        return 0, 0, 0, "Configuration does not use an LLM; actual consumption is zero."
+
+    def _delta(key: str) -> int | None:
+        b, a = before.get(key), after.get(key)
+        if isinstance(b, int) and isinstance(a, int):
+            return max(0, a - b)
+        return None
+
+    requests = _delta("request_count")
+    if requests is None:
+        return None, None, None, (
+            "LLM request counters unavailable from the client used for this run."
+        )
+    if requests == 0:
+        return 0, 0, 0, "No LLM requests were issued for this configuration in this run."
+
+    input_tokens = (
+        _delta("usage_input_tokens_total")
+        if (_delta("usage_input_reported_count") or 0) > 0
+        else None
+    )
+    output_tokens = (
+        _delta("usage_output_tokens_total")
+        if (_delta("usage_output_reported_count") or 0) > 0
+        else None
+    )
+    note = ""
+    if input_tokens is None or output_tokens is None:
+        note = "LLM provider did not report token usage for this run (reported as N/A)."
+    return requests, input_tokens, output_tokens, note
 
 
 def _make_case_result(
@@ -334,6 +448,10 @@ def run_experiment(
         config_timing = TimingCollector()
         config_wall_start = time.perf_counter()
 
+        # Section C operational snapshots (before this configuration runs).
+        llm_before = _llm_client_snapshot(_eval_llm_client)
+        intel_before = _intel_snapshot()
+
         case_results, run_errors = _run_single_config(
             config_id, normalized_events, timing=config_timing,
             llm_client=_eval_llm_client,
@@ -424,6 +542,24 @@ def run_experiment(
 
         # Compute aggregate metrics
         metrics = compute_metrics(config_id, case_results)
+
+        # Benchmark Section C (additive): re-derive with this run's
+        # measured wall clock and LLM/intelligence counter deltas.
+        # Existing metrics above are untouched; compute_metrics'
+        # fallback Section C is replaced by the measured values.
+        _req, _tok_in, _tok_out, _tok_note = _section_c_llm_values(
+            config_id, llm_before, _llm_client_snapshot(_eval_llm_client)
+        )
+        metrics.section_c = build_section_c(
+            config_id,
+            case_results,
+            total_processing_time_ms=round(config_wall * 1000.0, 2),
+            llm_request_count=_req,
+            llm_input_tokens=_tok_in,
+            llm_output_tokens=_tok_out,
+            token_usage_note=_tok_note,
+            intel_delta=_intel_delta(intel_before, _intel_snapshot()),
+        )
 
         # Persist into experiment record
         experiment.case_results[config_id.value] = [

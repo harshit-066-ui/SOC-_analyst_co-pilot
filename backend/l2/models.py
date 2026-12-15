@@ -61,3 +61,8 @@ class ContextEnrichedEvent(BaseModel):
     mitre_attack: MitreAttack = Field(default_factory=MitreAttack)
     retrieved_context: list[dict[str, Any]] = Field(default_factory=list)
     enrichment_metadata: EnrichmentMetadata = Field(default_factory=EnrichmentMetadata)
+    # Additive only (appended last to preserve existing field order):
+    # cache-backed external intelligence (MITRE ATT&CK / NVD / CISA KEV)
+    # with per-record provenance.  Empty when no cached/external record
+    # applies; existing hardcoded intelligence above is unaffected.
+    external_intelligence: dict[str, Any] = Field(default_factory=dict)

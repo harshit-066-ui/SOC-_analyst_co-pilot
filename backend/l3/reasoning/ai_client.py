@@ -201,6 +201,13 @@ class AIClient:
         self.request_count: int = 0
         self.retry_count: int = 0
         self.fallback_count: int = 0
+        # Cumulative provider-reported token usage (Benchmark Section C).
+        # Only values actually present in a provider ``usage`` object are
+        # accumulated — nothing is estimated when a provider omits usage.
+        self.usage_input_tokens_total: int = 0
+        self.usage_output_tokens_total: int = 0
+        self.usage_input_reported_count: int = 0
+        self.usage_output_reported_count: int = 0
         # Sticky connection-infrastructure failure (e.g. TLS certificate
         # verification).  Once set, complete() fails fast.
         self.connection_failure: str | None = None
@@ -575,6 +582,20 @@ class AIClient:
         usage = data.get("usage") or {}
         self.last_finish_reason = finish_reason
         self.last_usage = usage
+        # Accumulate provider-reported usage across calls (Section C
+        # instrumentation).  Supports both OpenAI-style key names
+        # (prompt_tokens/completion_tokens) and the newer
+        # input_tokens/output_tokens aliases.  Non-integer or missing
+        # values are ignored — never estimated.
+        if isinstance(usage, dict):
+            input_tokens = usage.get("prompt_tokens", usage.get("input_tokens"))
+            output_tokens = usage.get("completion_tokens", usage.get("output_tokens"))
+            if isinstance(input_tokens, int) and not isinstance(input_tokens, bool):
+                self.usage_input_tokens_total += input_tokens
+                self.usage_input_reported_count += 1
+            if isinstance(output_tokens, int) and not isinstance(output_tokens, bool):
+                self.usage_output_tokens_total += output_tokens
+                self.usage_output_reported_count += 1
 
         if not content or not content.strip():
             raise LLMUnavailableError(

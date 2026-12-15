@@ -287,6 +287,73 @@ class CaseConfigResult(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Benchmark Section C — Operational Performance (additive)
+# ---------------------------------------------------------------------------
+
+
+class OperationalPerformance(BaseModel):
+    """Section C operational metrics for one configuration run.
+
+    Purely additive: every field defaults to ``None`` (reported as N/A
+    in the UI) unless the measurement was actually taken, so experiment
+    records written before Section C existed load unchanged.  No
+    existing metric or formula is affected by this block.
+    """
+
+    section: str = "C — Operational Performance"
+
+    # C1 / C2 — processing time.  The average denominator is always the
+    # number of ATTEMPTED scenarios (cases_total), documented here and
+    # in the frontend, regardless of scenario outcome.
+    total_processing_time_ms: float | None = None
+    average_processing_time_ms: float | None = None
+    average_denominator: str = "attempted_scenarios"
+    total_time_source: str = ""
+    """'measured_wall_clock' | 'sum_of_case_latencies' | '' (unknown)."""
+
+    # C3 / C4 / C5 — LLM operational counts.  ``None`` means the value
+    # was not available from the provider/run (reported as N/A); token
+    # counts are never estimated.  Configurations without an LLM
+    # report an actual 0 request count.
+    llm_request_count: int | None = None
+    llm_input_tokens: int | None = None
+    llm_output_tokens: int | None = None
+    token_usage_note: str = ""
+
+    # C6 — external intelligence requests by source and kind.
+    # Background synchronisation, live in-processing requests, and
+    # local cache lookups are counted separately; cache lookups are
+    # never counted as external API requests.  ``None`` values mean
+    # "not instrumented on this path".
+    external_api_requests: dict[str, int | None] = Field(
+        default_factory=lambda: {
+            "mitre_background": None,
+            "mitre_live": None,
+            "nvd_background": None,
+            "nvd_live": None,
+            "cisa_background": None,
+            "cisa_live": None,
+        }
+    )
+    cache_lookups: int | None = None
+    cache_hits: int | None = None
+
+    # C7 — measured lookup/sync times (milliseconds).
+    local_cache_lookup_time_ms: float | None = None
+    live_api_lookup_time_ms: float | None = None
+    background_sync_time_ms: float | None = None
+
+    # C8 — completion / failure visibility (failed scenarios retained).
+    scenarios_attempted: int = 0
+    scenarios_completed: int = 0
+    scenarios_failed: int = 0
+    api_related_failures: int | None = None
+    llm_related_failures: int = 0
+
+    notes: list[str] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
 # Aggregate metrics for a configuration
 # ---------------------------------------------------------------------------
 
@@ -341,6 +408,10 @@ class ConfigMetrics(BaseModel):
     # Availability note
     metrics_note: str = ""
     """Explanation when a metric cannot be calculated."""
+
+    # Benchmark Section C — Operational Performance (additive block,
+    # appended last so all pre-existing fields keep their name/order).
+    section_c: OperationalPerformance = Field(default_factory=OperationalPerformance)
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 """L2 Enrichment Orchestrator."""
 
+import logging
 import time
 from typing import Any
 from l2.models import ContextEnrichedEvent, EnrichmentMetadata
@@ -7,6 +8,9 @@ from l2.extractors.entity_extractor import extract_entities
 from l2.context.resolvers import resolve_asset_context, resolve_user_context, resolve_threat_context
 from l2.mapper.mitre_mapper import map_to_mitre
 from l2.kb.cti_knowledge_base import retrieve_context
+from intel.service import lookup_external_intelligence
+
+logger = logging.getLogger(__name__)
 
 # Execution-time measurement for entity extraction (per event, accumulated).
 ENTITY_TIMINGS: list[float] = []
@@ -51,14 +55,34 @@ def enrich_event(normalized_event: dict[str, Any]) -> ContextEnrichedEvent:
         query_terms.append(threat_ctx.threat_family)
         
     retrieved_ctx = retrieve_context(query_terms)
-    
+
+    # 4b. External intelligence (cache-first; additive context only).
+    # Locally cached MITRE ATT&CK / NVD / CISA KEV records are looked up
+    # by the technique IDs the existing mapper already produced and by
+    # CVE IDs explicitly present in the event.  Existing hardcoded
+    # intelligence above is retained unchanged as fallback, and any
+    # failure here simply yields no external context — enrichment,
+    # rules, and risk decisions are never affected.
+    external_intelligence: dict[str, Any] = {}
+    try:
+        external_intelligence = lookup_external_intelligence(
+            normalized_event, mitre_ctx.techniques
+        )
+    except Exception as exc:  # lookup_external_intelligence should not raise
+        logger.warning("External intelligence lookup unavailable: %s", exc)
+        external_intelligence = {}
+
     # 5. Build Enriched Event
+    sources_used = ["local_asset_db", "local_user_db", "local_threat_db", "mitre_mapper", "curated_kb"]
+    for source in external_intelligence.get("sources_used", []):
+        if source not in sources_used:
+            sources_used.append(source)
     metadata = EnrichmentMetadata(
         schema_version="1.0",
         enrichment_status="success",
-        sources_used=["local_asset_db", "local_user_db", "local_threat_db", "mitre_mapper", "curated_kb"]
+        sources_used=sources_used
     )
-    
+
     return ContextEnrichedEvent(
         event=normalized_event,
         entities=entities,
@@ -67,5 +91,6 @@ def enrich_event(normalized_event: dict[str, Any]) -> ContextEnrichedEvent:
         threat_context=threat_ctx,
         mitre_attack=mitre_ctx,
         retrieved_context=retrieved_ctx,
-        enrichment_metadata=metadata
+        enrichment_metadata=metadata,
+        external_intelligence=external_intelligence
     )

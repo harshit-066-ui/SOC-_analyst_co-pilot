@@ -17,6 +17,7 @@ from evaluation.models import (
     ConfigMetrics,
     ConfigurationID,
     GroundTruthDataset,
+    OperationalPerformance,
 )
 
 
@@ -223,7 +224,151 @@ def compute_metrics(
             notes.append("FNR: Not available — no positive ground-truth cases.")
 
     m.metrics_note = " | ".join(notes) if notes else "All applicable metrics computed."
+
+    # Benchmark Section C (additive): derived from the same case results
+    # plus any operational measurements supplied by the orchestrator.
+    m.section_c = build_section_c(config_id, case_results)
+
     return m
+
+
+# ---------------------------------------------------------------------------
+# Benchmark Section C — Operational Performance
+# ---------------------------------------------------------------------------
+
+_EXTERNAL_REQUEST_KEYS = (
+    "mitre_background",
+    "mitre_live",
+    "nvd_background",
+    "nvd_live",
+    "cisa_background",
+    "cisa_live",
+)
+
+
+def _intel_delta_value(intel_delta: dict[str, Any] | None, key: str) -> int | None:
+    if not intel_delta:
+        return None
+    value = intel_delta.get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def build_section_c(
+    config_id: ConfigurationID,
+    case_results: list[CaseConfigResult],
+    *,
+    total_processing_time_ms: float | None = None,
+    llm_request_count: int | None = None,
+    llm_input_tokens: int | None = None,
+    llm_output_tokens: int | None = None,
+    token_usage_note: str = "",
+    intel_delta: dict[str, Any] | None = None,
+) -> OperationalPerformance:
+    """Build the additive Section C block for one configuration.
+
+    - C1/C2: ``total_processing_time_ms`` is the measured per-config
+      wall clock when the orchestrator supplies it; otherwise the sum
+      of recorded per-case latencies is used and labelled as such.
+      The average denominator is always ATTEMPTED scenarios.
+    - C3–C5: values are taken verbatim from the caller's measured
+      counters (LLM request/token deltas); ``None`` stays ``None``
+      (reported as N/A) — nothing is estimated.
+    - C6/C7: taken from an intelligence-counter snapshot delta when
+      supplied; otherwise reported as unavailable (``None``).
+    - C8: attempted/completed/failed from case statuses; LLM failures
+      from per-case ``llm_status``; API failures only from measured
+      intelligence counters.
+    """
+    notes: list[str] = []
+    attempted = len(case_results)
+    completed = sum(1 for r in case_results if r.status == "completed")
+    failed = sum(1 for r in case_results if r.status == "failed")
+    llm_failures = sum(
+        1 for r in case_results if r.llm_status in ("unavailable", "failed", "partial")
+    )
+
+    total_time_source = ""
+    total_ms = total_processing_time_ms
+    if total_ms is None:
+        latencies = [r.latency_ms for r in case_results if r.latency_ms is not None]
+        if latencies:
+            total_ms = round(sum(latencies), 2)
+            total_time_source = "sum_of_case_latencies"
+            notes.append(
+                "C1 total falls back to the sum of per-case latencies; "
+                "wall-clock measurement is supplied by the experiment orchestrator."
+            )
+    else:
+        total_time_source = "measured_wall_clock"
+
+    average_ms = (
+        round(total_ms / attempted, 2)
+        if (total_ms is not None and attempted > 0)
+        else None
+    )
+
+    if intel_delta:
+        external_requests = {
+            key: _intel_delta_value(intel_delta, f"requests_{key}")
+            for key in _EXTERNAL_REQUEST_KEYS
+        }
+        cache_lookups = _intel_delta_value(intel_delta, "cache_lookups")
+        cache_hits = _intel_delta_value(intel_delta, "cache_hits")
+        cache_time = intel_delta.get("cache_lookup_time_ms")
+        live_time = intel_delta.get("live_lookup_time_ms")
+        sync_time = intel_delta.get("sync_time_ms")
+        local_cache_lookup_time_ms = (
+            round(float(cache_time), 2) if isinstance(cache_time, (int, float)) else None
+        )
+        live_api_lookup_time_ms = (
+            round(float(live_time), 2) if isinstance(live_time, (int, float)) else None
+        )
+        background_sync_time_ms = (
+            round(float(sync_time), 2) if isinstance(sync_time, (int, float)) else None
+        )
+        api_related_failures = _intel_delta_value(intel_delta, "api_failures")
+    else:
+        external_requests = {key: None for key in _EXTERNAL_REQUEST_KEYS}
+        cache_lookups = None
+        cache_hits = None
+        local_cache_lookup_time_ms = None
+        live_api_lookup_time_ms = None
+        background_sync_time_ms = None
+        api_related_failures = None
+        notes.append(
+            "C6/C7 external-API and cache measurements were not instrumented "
+            "by this calculation path (the experiment orchestrator supplies measured deltas)."
+        )
+
+    if llm_input_tokens is None or llm_output_tokens is None:
+        if not token_usage_note:
+            token_usage_note = (
+                "Token usage not reported by the LLM provider for this run "
+                "(reported as N/A; never estimated)."
+            )
+
+    return OperationalPerformance(
+        total_processing_time_ms=round(total_ms, 2) if total_ms is not None else None,
+        average_processing_time_ms=average_ms,
+        average_denominator="attempted_scenarios",
+        total_time_source=total_time_source,
+        llm_request_count=llm_request_count,
+        llm_input_tokens=llm_input_tokens,
+        llm_output_tokens=llm_output_tokens,
+        token_usage_note=token_usage_note,
+        external_api_requests=external_requests,
+        cache_lookups=cache_lookups,
+        cache_hits=cache_hits,
+        local_cache_lookup_time_ms=local_cache_lookup_time_ms,
+        live_api_lookup_time_ms=live_api_lookup_time_ms,
+        background_sync_time_ms=background_sync_time_ms,
+        scenarios_attempted=attempted,
+        scenarios_completed=completed,
+        scenarios_failed=failed,
+        api_related_failures=api_related_failures,
+        llm_related_failures=llm_failures,
+        notes=notes,
+    )
 
 
 def apply_ground_truth(
