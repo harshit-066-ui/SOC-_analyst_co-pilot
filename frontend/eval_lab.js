@@ -514,6 +514,9 @@ function renderResults(exp) {
   // Build metrics comparison table
   renderMetricsTable(configIds, exp.metrics);
 
+  // Benchmark Section C — Operational Performance (additive)
+  renderSectionC(configIds, exp.metrics);
+
   // Charts
   renderCharts(configIds, exp.metrics, exp.case_results);
 
@@ -550,6 +553,65 @@ function renderMetricsTable(configIds, metrics) {
   const notesCells = configIds.map(id => {
     const m = metrics[id] || {};
     const note = m.metrics_note || "";
+    return note
+      ? `<td><span class="metric-na" title="${esc(note)}">ℹ details</span></td>`
+      : `<td></td>`;
+  }).join("");
+  tbody.innerHTML += `<tr><td class="stat-label">Notes</td>${notesCells}</tr>`;
+}
+
+// ---------------------------------------------------------------------------
+// Benchmark Section C — Operational Performance (additive; existing
+// metrics table above is unchanged).  Values come from each config's
+// ``section_c`` block; experiments recorded before Section C existed
+// simply render N/A.
+// ---------------------------------------------------------------------------
+
+const SECTION_C_ROWS = [
+  { label: "C1 · Total Processing Time", get: m => m.section_c?.total_processing_time_ms, fmt: v => fmtMs(v) },
+  { label: "C2 · Avg Processing Time / Attempted Scenario", get: m => m.section_c?.average_processing_time_ms, fmt: v => fmtMs(v) },
+  { label: "C3 · LLM Requests", get: m => m.section_c?.llm_request_count, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C4 · LLM Input Tokens", get: m => m.section_c?.llm_input_tokens, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C5 · LLM Output Tokens", get: m => m.section_c?.llm_output_tokens, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — MITRE (background sync)", get: m => m.section_c?.external_api_requests?.mitre_background, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — MITRE (live)", get: m => m.section_c?.external_api_requests?.mitre_live, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — NVD (background sync)", get: m => m.section_c?.external_api_requests?.nvd_background, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — NVD (live)", get: m => m.section_c?.external_api_requests?.nvd_live, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — CISA KEV (background sync)", get: m => m.section_c?.external_api_requests?.cisa_background, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · External APIs — CISA KEV (live)", get: m => m.section_c?.external_api_requests?.cisa_live, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · Local Cache Lookups (not API requests)", get: m => m.section_c?.cache_lookups, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C6 · Local Cache Hits", get: m => m.section_c?.cache_hits, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C7 · Local Cache Lookup Time", get: m => m.section_c?.local_cache_lookup_time_ms, fmt: v => fmtMs(v) },
+  { label: "C7 · Live API Lookup Time", get: m => m.section_c?.live_api_lookup_time_ms, fmt: v => fmtMs(v) },
+  { label: "C7 · Background Sync Time (during run)", get: m => m.section_c?.background_sync_time_ms, fmt: v => fmtMs(v) },
+  { label: "C8 · Scenarios Attempted", get: m => m.section_c?.scenarios_attempted, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C8 · Scenarios Completed", get: m => m.section_c?.scenarios_completed, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "C8 · Scenarios Failed", get: m => m.section_c?.scenarios_failed, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
+  { label: "C8 · API-Related Failures", get: m => m.section_c?.api_related_failures, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
+  { label: "C8 · LLM-Related Failures", get: m => m.section_c?.llm_related_failures, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
+];
+
+function renderSectionC(configIds, metrics) {
+  const thead = $("#section-c-thead");
+  const tbody = $("#section-c-tbody");
+  if (!thead || !tbody) return;
+
+  thead.innerHTML = `<tr><th>Operational Metric</th>${configIds.map(id =>
+    `<th>${esc(CONFIG_NAMES[id] || id)}</th>`).join("")}</tr>`;
+
+  tbody.innerHTML = SECTION_C_ROWS.map(row => {
+    const cells = configIds.map(id => {
+      const m = metrics[id] || {};
+      return `<td>${row.fmt(row.get(m))}</td>`;
+    }).join("");
+    return `<tr><td class="stat-label">${esc(row.label)}</td>${cells}</tr>`;
+  }).join("");
+
+  // Token/availability notes row (mirrors the existing metrics Notes row)
+  const notesCells = configIds.map(id => {
+    const m = metrics[id] || {};
+    const sc = m.section_c || {};
+    const note = [sc.token_usage_note, ...((sc.notes || []))].filter(Boolean).join(" ");
     return note
       ? `<td><span class="metric-na" title="${esc(note)}">ℹ details</span></td>`
       : `<td></td>`;

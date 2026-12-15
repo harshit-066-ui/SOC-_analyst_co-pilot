@@ -4,6 +4,8 @@ A local, explainable Cyber Defence Harness that transforms multi-source security
 
 The system combines deterministic log normalisation, contextual asset and user enrichment, deterministic threshold and correlation rule evaluation, formulaic weighted risk scoring, Explainable AI (XAI) rationale generation, and optional evidence-grounded LLM advisory reasoning governed by a deterministic validation layer (the Judge). A separate Evaluation Lab enables side-by-side comparison of five distinct analysis configurations against the same normalised events.
 
+> **Latest update:** cache-first external cybersecurity intelligence (**MITRE ATT&CK**, **NIST NVD**, **CISA KEV**) now enriches events locally while all existing hardcoded intelligence is retained as fallback, and the Evaluation Lab benchmark gained **Section C — Operational Performance**. See [§6 External Intelligence](#6-external-intelligence-mitre-attck--nist-nvd--cisa-kev), [Benchmark Section C](#benchmark-section-c--operational-performance), and `docs/external-intelligence.md`. The L3 stage also gained deterministic alert correlation with batched LLM analysis (batches of ≤3) and an append-only performance-timing report.
+
 ---
 
 ## High-Level Purpose
@@ -15,7 +17,8 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 3. **Transparent rule detection and risk scoring** — applying explicit correlation rules and a six-factor weighted scoring formula (0–100) where the score is authoritative and cannot be altered by downstream AI models.
 4. **Independent explainability (XAI)** — generating deterministic human-readable explanations answering *why* an alert fired, *why* a risk score was assigned, and what data is missing or uncertain.
 5. **Governed LLM reasoning** — providing optional LLM-generated incident summaries, attack chain analyses, and recommendations, strictly constrained to supplied facts and audited by a rule-based Judge to prevent hallucinations.
-6. **Controlled evaluation** — running the five configurations against identical inputs, recording reproducible experiment records, and computing measured metrics.
+6. **Controlled evaluation** — running the five configurations against identical inputs, recording reproducible experiment records, and computing measured metrics (detection metrics plus Benchmark Section C operational performance).
+7. **Dynamic external intelligence** — synchronising MITRE ATT&CK and CISA KEV in the background and selectively caching NIST NVD records, looked up locally during enrichment with all hardcoded intelligence kept as fallback. External APIs are never required for an event to be processed.
 
 ---
 
@@ -89,7 +92,7 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 | **L2 Context Resolution** | Mock / In-Memory | Static dicts: `MOCK_ASSETS` (3 entries), `MOCK_USERS` (3 entries), `MOCK_THREATS` (2 entries). Not connected to live CMDB or directory. |
 | **L2 CTI Lookup** | Implemented (4-entry fallback) | Keyword/tag search over a 4-item curated knowledge base. Reliable baseline used when vector retrieval is unavailable. |
 | **L2 MITRE Mapping** | Implemented (keyword-based) | 4 keyword-to-technique mappings (T1110, T1548, T1059, T1204). Best-match on event text fields. |
-| **Part 2 Custom Rule Engine** | Implemented | Proprietary JSON schema (`rules.json`). Supports `equals`, `contains`, `greater_than`, `less_than`, `in` operators and sliding-window threshold rules with `group_by`. Three active rules shipped. |
+| **Part 2 Custom Rule Engine** | Implemented | Proprietary JSON schema (`rules.json`). Supports `equals`, `contains`, `greater_than`, `less_than`, `in` operators and sliding-window threshold rules with `group_by`. Four active rules shipped. |
 | **Sigma Rules** | Not Implemented | No Sigma parser, compiler, or `.yml` rule files. Rules use a custom JSON format only. |
 | **Part 2 Risk Scoring** | Implemented | Six-factor deterministic weighted formula. Weights loaded from `risk_weights.json` and re-normalised to sum to 1.0 at runtime. |
 | **L3 XAI (Explainer)** | Implemented | Fully deterministic. Runs unconditionally without LLM dependency. |
@@ -98,7 +101,12 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 | **BGE-M3 Embeddings** | Implemented | `sentence-transformers` wrapping `BAAI/bge-m3` (1024-dim). Lazy-loaded with threading lock. |
 | **Vector Store / Qdrant** | Implemented | Qdrant client. In-memory mode (`:memory:`) when no server is configured; auto-seeds from `seed_knowledge.json` on first search. |
 | **End-to-End RAG** | Implemented / Integrated | `part2_to_l3.py` queries Qdrant using BGE-M3, injects retrieved chunks into the L3 LLM prompt, and falls back to L2 CTI on Qdrant failure. |
-| **Evaluation Lab** | Implemented (tests unverified) | Five configurations, metrics engine, persistence, FastAPI routes, and frontend UI. Regression test suite written but not yet executed. |
+| **Evaluation Lab** | Implemented | Five configurations, metrics engine, persistence, FastAPI routes, and frontend UI — plus additive **Benchmark Section C — Operational Performance** (per-configuration `section_c` block; existing metrics unchanged). |
+| **L3 Correlation & Batching** | Implemented | Deterministic multi-signal correlation groups related alerts; the LLM analyses them in batches of ≤3 (`backend/l3/batching/`), with per-alert fallback, Judge, and XAI preserved. Original assessment order is retained. |
+| **Performance Timing Report** | Implemented | Append-only `performance_report` block (`backend/performance/`): measured component/batch/wall-clock times, honestly marking `not_executed`/`not_instrumented` components. |
+| **MITRE ATT&CK (dynamic)** | Implemented (cache-first) | Official STIX bundle synchronised in the background into local JSON cache; technique metadata looked up by already-mapped technique IDs. Existing keyword mappings retained as fallback; no automatic re-mapping. |
+| **NIST NVD** | Implemented (selective, cache-first) | CVE IDs explicitly present in events are checked in the local cache first (30-day TTL, including cached not-found results); live API 2.0 lookup only on miss/stale, with optional `NVD_API_KEY`. |
+| **CISA KEV** | Implemented (background sync) | Official KEV catalog synchronised into the local cache; fast local CVE membership lookups during enrichment. Never queried live per event. |
 | **Knowledge Graph / GraphRAG** | Not Implemented | No graph database or graph traversal logic. |
 | **Autonomous Multi-Agent** | Not Implemented | No multi-agent framework (LangGraph, CrewAI, etc.). Sequential deterministic pipeline only. |
 
@@ -152,13 +160,14 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 
 **Rule engine** (`part2/rules/rule_engine.py`):
 
-Rules are defined in `part2/rules_config/rules.json` using a proprietary JSON schema — not Sigma. Three rules are active:
+Rules are defined in `part2/rules_config/rules.json` using a proprietary JSON schema — not Sigma. Four rules are active:
 
 | Rule ID | Name | Type | Trigger |
 |---|---|---|---|
 | `AUTH-001` | Multiple Failed Authentication Attempts | Threshold | ≥5 `authentication_failure` events from the same source IP within 5 minutes |
 | `ASSET-001` | High Criticality Asset Activity | Single-event | `asset_context.criticality == "critical"` |
 | `PRIV-001` | Privileged User Suspicious Activity | Single-event | `user_context.privilege_level` in `[privileged, root, domain_admin, system, admin, administrator]` |
+| `NET-C2-001` | Suricata C2 or Malware Alert | Single-event | `source_platform == "suricata"` and `message` contains `"C2"` (MITRE `T1071`) |
 
 Supported condition operators: `equals`, `contains`, `greater_than`, `less_than`, `in`.
 
@@ -252,6 +261,22 @@ Unsupported claim patterns: `CVE-NNNN-NNNN`, `APT\d+`, Lazarus/Cozy Bear/Fancy B
 
 Validation statuses: `passed`, `review`, `failed`, `skipped` (when LLM was unavailable).
 
+**Correlation & batching (`l3/batching/`):** before LLM analysis, alerts are grouped by a deterministic multi-signal correlation engine (shared user/host/IP + time proximity; conflicting identities never merge). Groups are split into batches of at most 3 (`MAX_BATCH_SIZE`) sharing one LLM request, with controlled per-alert fallback to individual analysis. Each alert keeps its own evidence, immutable risk score, Judge verdict, and XAI explanation, and the returned list preserves the original assessment order.
+
+**Performance report (`performance/timings.py`):** `run_pipeline()` appends a `performance_report` block as the final output key — measured component times (ingestion → result assembly), per-batch records, and an independently measured wall clock (never a sum of components). Components that did not run are marked `not_executed`; components that ran uninstrumented are marked `not_instrumented`.
+
+### 6. External Intelligence (MITRE ATT&CK / NIST NVD / CISA KEV)
+
+Implemented in the additive `backend/intel/` package and described in full in [`docs/external-intelligence.md`](docs/external-intelligence.md). Design rule: **cache first, hardcoded intelligence always retained as fallback, APIs never required for processing.**
+
+- **MITRE ATT&CK** — the official STIX 2.1 Enterprise bundle is synchronised **in the background** into slim local records (technique/tactic IDs, names, descriptions, tactics, platforms, detection guidance, references, provenance). Lookup is by technique ID already produced by the existing keyword mapper — no new mappings are inferred and rules are never overridden.
+- **NIST NVD (API 2.0)** — CVE IDs explicitly present in an event are checked in the local cache first (30-day TTL; valid not-found answers are cached too). A live request is made only on cache miss/stale, bounded per event, short-timeout, and rate-limit respecting, with an optional `NVD_API_KEY` header. CVSS, affected products, CWEs, and references are stored with provenance.
+- **CISA KEV** — the official catalog is synchronised **in the background**; enrichment performs fast local CVE membership lookups only.
+
+**Lookup priority:** (1) locally cached API-backed intelligence, (2) existing hardcoded intelligence retained alongside, combined without duplicates, (3) `unavailable` when neither source has relevant information — nothing is fabricated, and missing data is never treated as proof a threat does not exist. Records arrive on the enriched event as the additive `external_intelligence` field (appended last, so all existing fields keep their order); they do not feed rules, risk scoring, RAG, or prompts.
+
+**Storage & sync:** JSON stores under `backend/output/intelligence_cache/` (the project's existing file-storage convention — no new database), written atomically during background sync only. Trigger manually with `POST /api/intel/sync`, poll `GET /api/intel/status`, or set `INTEL_SYNC_ON_STARTUP=true`. A failed or invalid sync never overwrites or deletes previously cached intelligence.
+
 ---
 
 ## Evaluation Lab
@@ -312,6 +337,20 @@ Metrics requiring ground truth are set to `null` (not zero) when labels are abse
 | Judge passed / failed / review counts | No |
 | Judge pass rate | No |
 
+### Benchmark Section C — Operational Performance
+
+Section C is an **additive** per-configuration `section_c` block (shown in the Evaluation Lab below the existing metrics table). No existing metric, formula, architecture definition, dataset, or scenario ID was changed; experiments recorded before Section C existed load and display with N/A values.
+
+| # | Measurement | Notes |
+|---|---|---|
+| C1 | Total processing time | Measured per-configuration wall clock (falls back to summed per-case latencies, labelled as such) |
+| C2 | Average processing time per scenario | Denominator is always **attempted** scenarios |
+| C3 | LLM request count | Actual client-counter delta; `0` for configurations without an LLM (E1) |
+| C4 / C5 | Input / output token consumption | Only values actually reported in provider `usage` metadata; otherwise `null` (N/A) — never estimated |
+| C6 | External API request count | By source (MITRE / NVD / CISA) × kind (background sync / live), from intel counter deltas; local cache lookups/hits counted separately, never as API requests |
+| C7 | API / cache lookup time | Local cache lookup time, live API lookup time, and background sync time measured during the run (cache timing currently covers ATT&CK index lookups) |
+| C8 | Completion & failure visibility | Attempted / completed / failed scenarios plus API-related and LLM-related failure counts; failed scenarios are retained, not excluded |
+
 ### Ground Truth Format
 
 ```json
@@ -359,6 +398,7 @@ python-multipart>=0.0.20
 pydantic>=2.11.0
 pytest>=8.3.0
 httpx>=0.28.0
+truststore>=0.10.0
 sentence-transformers>=3.0.0
 qdrant-client>=1.9.0
 python-dotenv
@@ -437,6 +477,21 @@ QDRANT_URL=
 QDRANT_COLLECTION=cybersecurity_knowledge
 QDRANT_SCORE_THRESHOLD=0.5
 QDRANT_TOP_K=3
+
+# External intelligence (MITRE ATT&CK / NVD / CISA KEV) — all optional.
+# The application works cache-first with hardcoded fallback when these
+# sources are unavailable. See docs/external-intelligence.md.
+INTEL_ENABLED=true
+INTEL_SYNC_ON_STARTUP=false
+INTEL_SYNC_INTERVAL_SECONDS=86400
+INTEL_HTTP_TIMEOUT_SECONDS=30
+INTEL_NVD_HTTP_TIMEOUT_SECONDS=10
+INTEL_NVD_LIVE_LOOKUP_ENABLED=true
+INTEL_NVD_CACHE_TTL_DAYS=30
+INTEL_MAX_CVES_PER_EVENT=3
+INTEL_MAX_DESCRIPTION_CHARS=500
+# Optional — NVD works without a key at a lower rate limit. Never commit a real key.
+NVD_API_KEY=
 ```
 
 ### Degraded (No-LLM) Mode
@@ -512,6 +567,13 @@ If `OPENROUTER_API_KEY` is not set:
 | `GET` | `/api/eval/ground-truth/{dataset_id}` | Get a ground truth dataset. |
 | `GET` | `/api/eval/health` | Evaluation Lab health check. |
 
+### External Intelligence
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/intel/status` | Cache record counts + last sync times per store, sync-running flag, and process-lifetime operational counters (API requests by source/kind, cache lookups/hits, lookup times, failures). |
+| `POST` | `/api/intel/sync` | Start background synchronisation (MITRE ATT&CK + CISA KEV) on a daemon thread; returns `202` immediately — poll `/status` for completion. |
+
 ### Application Health
 
 | Method | Endpoint | Description |
@@ -547,7 +609,7 @@ Accessible via the `🧪 Evaluation Lab →` link in the main application header
 
 **Step 4 — Settings**: Max LLM alerts (1–20), experiment notes, and a read-only display of the active model identifier, RAG collection, and embedding model.
 
-**Results Dashboard**: Comparative metrics table, three bar charts (alert detection rate, mean latency, mean risk score), and a filterable per-case table. Each row opens a case detail modal showing rule findings, retrieved evidence, LLM output, Judge decisions, XAI explanations, and errors — with rule-derived, retrieval-derived, and LLM-derived information clearly separated.
+**Results Dashboard**: Comparative metrics table, three bar charts (alert detection rate, mean latency, mean risk score), and a filterable per-case table. Each row opens a case detail modal showing rule findings, retrieved evidence, LLM output, Judge decisions, XAI explanations, and errors — with rule-derived, retrieval-derived, and LLM-derived information clearly separated. Below the metrics table, **Section C — Operational Performance** shows per-configuration operational metrics (total/average time, LLM requests and provider-reported tokens, external API counts by source, cache/API lookup times, and completion/failure counts), with N/A wherever a measurement is unavailable.
 
 **Exports**: Full experiment JSON and case-level CSV for every completed experiment.
 
@@ -601,7 +663,21 @@ SOC-_analyst_co-pilot/
 │   ├── integration/
 │   │   └── part2_to_l3.py      # Adapter: Part2 → L3 schema + RAG retrieval
 │   │
+│   ├── intel/                  # External intelligence (MITRE ATT&CK / NVD / CISA KEV)
+│   │   ├── config.py           # INTEL_* / NVD_API_KEY environment settings
+│   │   ├── cache.py            # JSON cache stores (output/intelligence_cache/), in-memory index
+│   │   ├── clients.py          # httpx client: bounded retries, 429 handling, NVD pagination
+│   │   ├── parsers.py          # Pure STIX / KEV / NVD payload parsers (validation-first)
+│   │   ├── service.py          # Cache-first lookup used by L2 enrichment (never raises)
+│   │   ├── sync.py             # Background MITRE/KEV synchronisation (daemon thread)
+│   │   ├── stats.py            # Operational counters for Benchmark Section C
+│   │   └── routes.py           # /api/intel/status, /api/intel/sync
+│   │
+│   ├── performance/
+│   │   └── timings.py          # TimingCollector + append-only performance report
+│   │
 │   ├── l3/                     # Stage 4: LLM, Judge, XAI
+│   │   ├── batching/           # correlation.py, batcher.py, batch_engine.py, batch_prompt_builder.py
 │   │   ├── api/                # analysis_routes.py (/api/l3/*)
 │   │   ├── models/             # schemas.py (all Pydantic contracts)
 │   │   ├── reasoning/          # llm_engine.py, openrouter_client.py, prompt_builder.py
@@ -650,7 +726,11 @@ SOC-_analyst_co-pilot/
 │   └── tests/
 │       ├── test_l1.py          # L1 normalisation tests
 │       ├── test_pipeline.py    # Integration and pipeline regression tests
-│       └── test_evaluation.py  # Evaluation Lab regression tests
+│       ├── test_evaluation.py  # Evaluation Lab regression tests
+│       ├── test_correlation.py # Deterministic alert-correlation grouping tests
+│       ├── test_batching.py    # Batch formation (≤3, group-safe splitting) tests
+│       ├── test_batch_llm.py   # Batched LLM mapping/fallback + per-alert Judge tests
+│       └── test_timing_report.py # Performance-report structure/timing tests
 │
 └── test_data/
     ├── current_demo/
@@ -658,10 +738,15 @@ SOC-_analyst_co-pilot/
     │   ├── wazuh_incident.json
     │   ├── suricata_incident.json
     │   └── firewall_incident.json
-    └── eval_ground_truth/
-        ├── synthetic_smoke_test.json   # 6 labelled synthetic cases
-        └── synthetic_events.json       # 6 matching pre-normalised events
+    ├── eval_ground_truth/
+    │   ├── synthetic_smoke_test.json   # 6 labelled synthetic cases
+    │   └── synthetic_events.json       # 6 matching pre-normalised events
+    ├── reduced_dataset/        # Reduced demo events + ground truth
+    ├── research_dataset/       # Generated research scenarios + generator script
+    └── seed_aligned_dataset/   # Seed-aligned events + ground truth
 ```
+
+Supporting documentation: `docs/external-intelligence.md` (external intelligence design, configuration, fallback behaviour, and manual-verification steps).
 
 ---
 
@@ -669,7 +754,7 @@ SOC-_analyst_co-pilot/
 
 ### Test Suites
 
-Three test files are present in `backend/tests/`:
+Seven test files (140 tests) are present in `backend/tests/`:
 
 #### `test_l1.py`
 
@@ -714,9 +799,23 @@ Regression tests for the Evaluation Lab.
 | `TestRouteHelpers` | `_parse_config_list` defaults; single; multiple; invalid → HTTP 400 |
 | `TestGroundTruthEdgeCases` | Dataset fingerprint is deterministic; changes with different events |
 
+#### `test_correlation.py` / `test_batching.py` / `test_batch_llm.py`
+
+Function-style tests for the L3 correlation and batching layer:
+
+| File | What It Covers |
+|---|---|
+| `test_correlation.py` | Multi-signal grouping (shared user/host/IP + time); weak/conflicting signals never merge; explicit scenario IDs honoured; repeatability |
+| `test_batching.py` | Batches of ≤3 never split a scenario unsafely; scenarios never merged; every alert assigned exactly once; uncorrelated alerts processed independently |
+| `test_batch_llm.py` | Batch responses mapped by alert ID; unknown IDs discarded; malformed/partial batches fall back per alert; Judge validation remains per-alert |
+
+#### `test_timing_report.py`
+
+Function-style tests for the performance report: measured component times are serialisable, failed/unexecuted/uninstrumented components are reported honestly, batch records are included, and the report is appended without reordering existing output.
+
 ### Test Status
 
-**The test suite has not been executed.** All tests were written but no `pytest` run has been completed. Test results, pass/fail counts, and any defects are currently unknown.
+**Last full execution (before the external-intelligence and Benchmark Section C changes): 139 passed, 1 failed (140 collected).** The single failure is `TestComputeMetrics::test_judge_metrics`: `judge_pass_rate` is rounded to 4 decimal places (`0.3333`) while the test compares against `pytest.approx(1 / 3)` at default tolerance — a test-tolerance issue, not a metrics-logic failure. The subsequent external-intelligence (`backend/intel/`) and Section C changes were implemented without execution (by design for that task) and still require a full `pytest` run plus manual verification; results for the new code are therefore **not yet known**. No existing test was modified by those changes.
 
 ### Running Tests Manually
 
@@ -736,6 +835,9 @@ python -m pytest tests/test_pipeline.py -v
 
 # Run only Evaluation Lab tests
 python -m pytest tests/test_evaluation.py -v
+
+# Run correlation / batching / timing-report tests
+python -m pytest tests/test_correlation.py tests/test_batching.py tests/test_batch_llm.py tests/test_timing_report.py -v
 
 # Run a specific test class
 python -m pytest tests/test_evaluation.py::TestRiskScoreInvariant -v
@@ -761,6 +863,7 @@ A test run is considered successful when all of the following hold:
 ### Known Test Limitations
 
 - LLM-dependent configurations (B, C, D, E) are tested with `unittest.mock.MagicMock`. Real end-to-end LLM execution is not covered by the automated suite and requires a valid `OPENROUTER_API_KEY` and live API access.
+- The external-intelligence package (`backend/intel/`) and Benchmark Section C have no automated tests yet; their parsers, cache, and lookup paths require manual verification (see `docs/external-intelligence.md`).
 - Qdrant integration tests are not present; the test suite relies on Qdrant's in-memory mode or mocked retrieval.
 - No FastAPI `TestClient` integration tests for the `/api/eval/*` routes exist yet.
 
@@ -789,6 +892,7 @@ Each L1 upload creates a session directory `backend/output/<session_id>/` contai
 |---|---|
 | `backend/output/eval_experiments/<id>.json` | Full experiment record |
 | `backend/output/eval_ground_truth/<id>.json` | Ground truth dataset |
+| `backend/output/intelligence_cache/*.json` | External-intelligence cache stores (MITRE techniques/tactics, CISA KEV, NVD CVEs) with provenance envelopes |
 
 Each experiment record captures:
 - Experiment ID, timestamps, status.
@@ -830,7 +934,8 @@ Each experiment record captures:
 2. **Custom rule format**: Rules use a proprietary JSON schema (`rules.json`). Industry-standard Sigma rules are not supported — there is no Sigma parser or compiler.
 3. **Batch size limit**: L3 LLM analysis is capped at 20 alerts per batch (`DEFAULT_MAX_LLM_ALERTS`) to avoid upstream API timeouts.
 4. **Local CPU embedding latency**: Running `BAAI/bge-m3` on CPU is slower than GPU acceleration. First-call latency includes model loading time.
-5. **Evaluation Lab tests unverified**: The regression test suite in `test_evaluation.py` was written but not executed. Results are unknown.
+5. **Test suite partially verified**: the last full run (140 tests, before the external-intelligence/Section C changes) gave 139 passed / 1 failed (`test_judge_metrics` rounding-tolerance mismatch). The new `intel/` and Section C code has not been executed yet and needs a full `pytest` run plus the manual checks in `docs/external-intelligence.md`.
+6. **External intelligence bounds**: the MITRE ATT&CK bundle has no delta API, so each background sync downloads the full ~50 MB bundle (record-level upsert still applies); startup sync is opt-in (`INTEL_SYNC_ON_STARTUP=false` by default, or use `POST /api/intel/sync`); Section C cache-lookup timing currently covers ATT&CK index lookups; token counts (C4/C5) show N/A when the LLM provider returns no `usage` metadata.
 6. **No authentication or authorisation**: The API has no access controls. Suitable for local/development use only.
 7. **Evaluation Lab: sequential execution**: Configurations run sequentially in a single request. Large datasets with multiple LLM-enabled configurations will have long wall-clock times.
 8. **Evaluation Lab: no concurrency protection**: Multiple simultaneous experiment runs share the same singleton rule engine and risk engine instances.
@@ -843,6 +948,6 @@ Each experiment record captures:
 - **Sigma rule engine**: Integrate a native Sigma compiler to translate open-source Sigma detection rules into the engine's condition tree.
 - **Interactive analyst feedback loop**: Allow analysts to confirm or dismiss alerts, capturing feedback to refine risk factor weights over time.
 - **Incremental knowledge base updates**: Automated pipelines to index new incident post-mortems and threat intelligence reports into the Qdrant collection.
-- **Evaluation Lab regression test execution**: Run `pytest tests/test_evaluation.py`, fix any defects found, and establish a CI baseline.
+- **Evaluation Lab regression test execution**: Re-run the full suite (7 files, 140 tests) after the external-intelligence/Section C changes, fix the `test_judge_metrics` rounding tolerance, and establish a CI baseline. Add tests for `backend/intel/` parsers/cache/service and for Section C counter deltas.
 - **Evaluation Lab FastAPI integration tests**: Add `TestClient`-based tests for `/api/eval/*` routes.
 - **Evaluation concurrency**: Run selected configurations in parallel using `asyncio` or a worker pool to reduce wall-clock time for multi-config experiments.
