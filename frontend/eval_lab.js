@@ -589,6 +589,18 @@ const SECTION_C_ROWS = [
   { label: "C8 · Scenarios Failed", get: m => m.section_c?.scenarios_failed, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
   { label: "C8 · API-Related Failures", get: m => m.section_c?.api_related_failures, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
   { label: "C8 · LLM-Related Failures", get: m => m.section_c?.llm_related_failures, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : (v === 0 ? v : `<span class="metric-warn">${v}</span>`) },
+  { label: "DET · Local Sigma Detections", get: m => m.detection_content?.local_sigma_detections, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · External Sigma Detections", get: m => m.detection_content?.external_sigma_detections, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Unique Events (External Sigma)", get: m => m.detection_content?.external_unique_events, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Overlap Existing×External", get: m => m.detection_content?.overlap_existing_external, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Additional Evidence Items", get: m => m.detection_content?.additional_evidence_items, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Unsupported Rules", get: m => m.detection_content?.unsupported_rule_count, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Intel Cache Hits / Lookups", get: m => (m.detection_content?.intelligence_cache_lookups == null ? null : `${m.detection_content.intelligence_cache_hits ?? "N/A"} / ${m.detection_content.intelligence_cache_lookups}`), fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · External API Requests", get: m => m.detection_content?.external_api_requests, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Sync/API Failures", get: m => m.detection_content?.sync_failures, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Retrieval Hits / Alerted Case", get: m => m.detection_content?.retrieval_hits_per_alerted_case, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : parseFloat(v).toFixed(2) },
+  { label: "DET · Sigma Evaluation Time", get: m => m.detection_content?.sigma_evaluation_time_ms, fmt: v => fmtMs(v) },
+  { label: "DET · Processing Overhead", get: m => m.detection_content?.processing_overhead_ms, fmt: v => fmtMs(v) },
 ];
 
 function renderSectionC(configIds, metrics) {
@@ -946,6 +958,128 @@ window.deleteExperiment = async function(id) {
 // Initialisation
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Threat Intelligence & Detection Content (admin)
+// ---------------------------------------------------------------------------
+
+let _contentOffset = 0;
+let _contentTotal = 0;
+
+async function loadContentStatus() {
+  const el = $("#content-status");
+  if (!el) return;
+  try {
+    const res = await fetch("/api/content/status");
+    const s = await res.json();
+    const sq = s.sigmahq || {};
+    const ls = sq.last_sync;
+    const intel = s.intelligence || {};
+    const cache = intel.cache || {};
+    const engine = s.sigma_engine || {};
+    const byStatus = Object.entries(sq.by_status || {})
+      .filter(([, n]) => n > 0)
+      .map(([k, n]) => `${esc(k)}: ${n}`)
+      .join(" · ") || "no external rules synced yet";
+    el.innerHTML = [
+      `<span class="meta-item"><span class="meta-key">SigmaHQ rules:</span><span class="meta-val">${esc(byStatus)}</span></span>`,
+      ls ? `<span class="meta-item"><span class="meta-key">Last sync:</span><span class="meta-val">${esc(ls.finished_at || ls.started_at || "")} (${esc(ls.status || "")}, downloaded ${esc(ls.downloaded ?? 0)}, validated ${esc(ls.validated ?? 0)}, unsupported ${esc(ls.unsupported ?? 0)}, rejected ${esc(ls.rejected ?? 0)})</span></span>` : `<span class="meta-item"><span class="meta-key">Last sync:</span><span class="meta-val">never</span></span>`,
+      ls && ls.error ? `<span class="meta-item"><span class="meta-key">Sync error:</span><span class="meta-val metric-warn">${esc(ls.error)}</span></span>` : "",
+      `<span class="meta-item"><span class="meta-key">MITRE:</span><span class="meta-val">${esc(cache.mitre_techniques?.record_count ?? 0)} techniques</span></span>`,
+      `<span class="meta-item"><span class="meta-key">CISA KEV:</span><span class="meta-val">${esc(cache.cisa_kev?.record_count ?? 0)} records</span></span>`,
+      `<span class="meta-item"><span class="meta-key">NVD cache:</span><span class="meta-val">${esc(cache.nvd_cves?.record_count ?? 0)} CVEs</span></span>`,
+      `<span class="meta-item"><span class="meta-key">Sigma engine:</span><span class="meta-val">${esc(engine.rules_local ?? 0)} local · ${esc(engine.rules_external_active ?? 0)} external active · ${esc(engine.rules_unsupported ?? 0)} unsupported</span></span>`,
+      `<span class="meta-item"><span class="meta-key">RAG-indexable intel docs:</span><span class="meta-val">${esc(s.rag_indexable_documents ?? 0)}</span></span>`,
+    ].join("");
+  } catch (e) {
+    el.textContent = "Content status unavailable: " + e.message;
+  }
+}
+
+function contentRuleActions(r) {
+  const btn = (action, label) =>
+    `<button class="btn-xs" data-action="${action}" data-key="${esc(r.key)}">${label}</button>`;
+  switch (r.status) {
+    case "PENDING": return btn("approve", "Approve") + " " + btn("reject", "Reject");
+    case "VALIDATED": return btn("approve", "Approve") + " " + btn("reject", "Reject");
+    case "APPROVED": return btn("activate", "Activate") + " " + btn("disable", "Disable");
+    case "ACTIVE": return btn("disable", "Disable");
+    default: return "";
+  }
+}
+
+async function loadContentRules(reset) {
+  const tbody = $("#content-rules-tbody");
+  if (!tbody) return;
+  if (reset) { _contentOffset = 0; tbody.innerHTML = ""; }
+  const status = $("#content-filter")?.value || "";
+  const q = $("#content-search")?.value || "";
+  const params = new URLSearchParams({ limit: "25", offset: String(_contentOffset) });
+  if (status) params.set("status", status);
+  if (q) params.set("q", q);
+  try {
+    const res = await fetch(`/api/content/rules?${params}`);
+    const data = await res.json();
+    _contentTotal = data.total || 0;
+    const rows = (data.items || []).map(r => `
+      <tr>
+        <td><strong>${esc(r.title || r.rule_id || r.key)}</strong><br><small class="text-muted">${esc(r.key)}<br>${esc(r.rule_id || "")}</small></td>
+        <td><span class="badge badge-muted">${esc(r.status || "")}</span></td>
+        <td>${esc(r.level || "unknown")}</td>
+        <td><small>${esc((r.tags || []).join(", "))}</small></td>
+        <td>${contentRuleActions(r)}</td>
+      </tr>`).join("");
+    tbody.innerHTML += rows || (reset ? '<tr><td colspan="5" style="text-align:center;padding:1rem">No external rules match.</td></tr>' : "");
+    _contentOffset += (data.items || []).length;
+    $("#content-more-btn").hidden = _contentOffset >= _contentTotal;
+    $("#content-count").textContent = `Showing ${_contentOffset} of ${_contentTotal}`;
+  } catch (e) {
+    showToast("Failed to load content rules: " + e.message);
+  }
+}
+
+window.contentRuleAction = async function(key, action) {
+  try {
+    const res = await fetch(`/api/content/rules/action?key=${encodeURIComponent(key)}&action=${encodeURIComponent(action)}`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`Rule ${action}d: ${key}`);
+    await Promise.allSettled([loadContentStatus(), loadContentRules(true)]);
+  } catch (e) {
+    showToast("Content action failed: " + e.message);
+  }
+};
+
+function initContentAdmin() {
+  if (!$("#content-sync-btn")) return;
+  $("#content-sync-btn").addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/content/sync/sigmahq", { method: "POST" });
+      const data = await res.json();
+      showToast(data.detail || "SigmaHQ sync started");
+      setTimeout(() => { loadContentStatus(); loadContentRules(true); }, 3000);
+    } catch (e) { showToast("Sync failed: " + e.message); }
+  });
+  $("#content-index-btn").addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/content/index-rag", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      showToast(`Indexed ${data.indexed_documents} intelligence documents into RAG`);
+      loadContentStatus();
+    } catch (e) { showToast("RAG indexing failed: " + e.message); }
+  });
+  $("#content-refresh-btn").addEventListener("click", () => { loadContentStatus(); loadContentRules(true); });
+  $("#content-filter")?.addEventListener("change", () => loadContentRules(true));
+  $("#content-search")?.addEventListener("input", () => loadContentRules(true));
+  $("#content-more-btn")?.addEventListener("click", () => loadContentRules(false));
+  $("#content-rules-tbody")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (btn) window.contentRuleAction(btn.dataset.key, btn.dataset.action);
+  });
+  loadContentStatus();
+  loadContentRules(true);
+}
+
 async function init() {
   initTabs();
   initFileUpload();
@@ -982,6 +1116,9 @@ async function init() {
 
   // Run button
   $("#run-btn").addEventListener("click", runExperiment);
+
+  // Threat-intelligence / detection-content admin
+  initContentAdmin();
 
   // History
   $("#view-history-btn").addEventListener("click", loadHistory);

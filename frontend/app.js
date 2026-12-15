@@ -529,3 +529,39 @@ $("#new-upload-btn").addEventListener("click", () => {
   $("#selected-files-container").hidden = true;
   document.querySelectorAll(".btn-source").forEach((b) => b.classList.remove("selected"));
 });
+
+// Threat-intelligence / detection-content status (best-effort, cache-first)
+async function loadIntelContentStatus() {
+  const card = $("#intel-content-card");
+  const stats = $("#intel-content-stats");
+  if (!card || !stats) return;
+  try {
+    const res = await fetch("/api/content/status");
+    if (!res.ok) return;
+    const s = await res.json();
+    const cache = s.intelligence?.cache || {};
+    const engine = s.sigma_engine || {};
+    const ls = s.sigmahq?.last_sync;
+    const cells = [
+      ["MITRE Techniques", cache.mitre_techniques?.record_count],
+      ["CISA KEV Records", cache.cisa_kev?.record_count],
+      ["NVD Cached CVEs", cache.nvd_cves?.record_count],
+      ["Local Sigma Rules", engine.rules_local],
+      ["External Sigma Active", engine.rules_external_active],
+      ["SigmaHQ Last Sync", ls ? String(ls.finished_at || ls.started_at || ls.status || "").slice(0, 19).replace("T", " ") : "never"],
+    ];
+    stats.innerHTML = cells
+      .map(
+        ([label, value]) => `
+      <div class="stat">
+        <span class="stat-label">${escapeHtml(label)}</span>
+        <span class="stat-value">${escapeHtml(value ?? "—")}</span>
+      </div>`
+      )
+      .join("");
+    card.hidden = false;
+  } catch (e) {
+    card.hidden = true;
+  }
+}
+loadIntelContentStatus();

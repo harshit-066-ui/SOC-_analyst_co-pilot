@@ -16,6 +16,7 @@ from evaluation.models import (
     CaseOutcome,
     ConfigMetrics,
     ConfigurationID,
+    DetectionContentMetrics,
     GroundTruthDataset,
     OperationalPerformance,
 )
@@ -229,7 +230,103 @@ def compute_metrics(
     # plus any operational measurements supplied by the orchestrator.
     m.section_c = build_section_c(config_id, case_results)
 
+    # Detection-content metrics (additive): Sigma provenance split etc.
+    m.detection_content = build_detection_content_metrics(case_results)
+
     return m
+
+
+def build_detection_content_metrics(
+    case_results: list[CaseConfigResult],
+    *,
+    intel_delta: dict[str, Any] | None = None,
+    unsupported_rule_count: int | None = None,
+    sigma_evaluation_time_ms: float | None = None,
+    total_processing_time_ms: float | None = None,
+) -> DetectionContentMetrics:
+    """Build the additive detection-content block for one configuration.
+
+    Purely derived from case results plus measured deltas supplied by
+    the orchestrator.  No existing metric or formula is touched.
+    """
+    local_count = 0
+    external_count = 0
+    external_unique_events = 0
+    overlap = 0
+    additional_evidence = 0
+    rag_hits_on_alerted: list[float] = []
+
+    for case in case_results:
+        external_here = 0
+        for det in case.sigma_detections or []:
+            if not isinstance(det, dict):
+                continue
+            if str(det.get("rule_source", "")).startswith("sigma_external"):
+                external_count += 1
+                external_here += 1
+                additional_evidence += len(det.get("matched_evidence") or [])
+            else:
+                local_count += 1
+        if external_here:
+            external_unique_events += 1
+            if case.alert_fired:
+                overlap += 1
+        if case.alert_fired:
+            rag_hits_on_alerted.append(float(len(case.retrieved_evidence or [])))
+
+    cache_hits = cache_lookups = api_requests = sync_failures = None
+    if intel_delta:
+        cache_hits = _intel_delta_value(intel_delta, "cache_hits")
+        cache_lookups = _intel_delta_value(intel_delta, "cache_lookups")
+        sync_failures = _intel_delta_value(intel_delta, "api_failures")
+        request_keys = (
+            "requests_mitre_background",
+            "requests_mitre_live",
+            "requests_nvd_background",
+            "requests_nvd_live",
+            "requests_cisa_background",
+            "requests_cisa_live",
+        )
+        partial = [
+            _intel_delta_value(intel_delta, key) for key in request_keys
+        ]
+        api_requests = (
+            sum(value for value in partial if value is not None)
+            if any(value is not None for value in partial)
+            else None
+        )
+
+    overhead = None
+    if total_processing_time_ms is not None:
+        latencies = [
+            r.latency_ms for r in case_results if r.latency_ms is not None
+        ]
+        if latencies:
+            overhead = round(float(total_processing_time_ms) - sum(latencies), 2)
+
+    return DetectionContentMetrics(
+        local_sigma_detections=local_count,
+        external_sigma_detections=external_count,
+        external_unique_events=external_unique_events,
+        overlap_existing_external=overlap,
+        additional_evidence_items=additional_evidence,
+        unsupported_rule_count=unsupported_rule_count,
+        intelligence_cache_hits=cache_hits,
+        intelligence_cache_lookups=cache_lookups,
+        external_api_requests=api_requests,
+        sync_failures=sync_failures,
+        retrieval_hits_per_alerted_case=(
+            round(statistics.mean(rag_hits_on_alerted), 4)
+            if rag_hits_on_alerted
+            else None
+        ),
+        sigma_evaluation_time_ms=(
+            round(float(sigma_evaluation_time_ms), 2)
+            if sigma_evaluation_time_ms is not None
+            else None
+        ),
+        processing_overhead_ms=overhead,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -107,6 +107,19 @@ def _parse_rule(path: Path, rel_path: str) -> tuple[dict[str, Any] | None, str |
     except Exception as exc:
         return None, f"YAML parse error: {exc}"
 
+    return parse_rule_data(data, rel_path)
+
+
+def parse_rule_data(
+    data: Any, rel_path: str
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Validate/build a rule record from already-parsed YAML data.
+
+    Shared by file loading and by the external content manager (which
+    parses downloaded SigmaHQ rule bytes in memory).  Returns
+    ``(rule, None)`` or ``(None, error)``; unsupported-but-parseable
+    rules are returned with ``supported=False`` and reasons.
+    """
     if not isinstance(data, dict):
         return None, "rule document is not a mapping"
 
@@ -157,6 +170,20 @@ def _parse_rule(path: Path, rel_path: str) -> tuple[dict[str, Any] | None, str |
         rule_id = _generated_id(rel_path, title)
         id_source = "generated"
 
+    # Sound event-type pre-filter: only when the condition is exactly the
+    # single selection (positive reference), so the filter can never
+    # exclude a rule that could match.  All other shapes stay unfiltered.
+    event_types: list[str] | None = None
+    if len(selections) == 1 and ast == ("name", next(iter(selections))):
+        only_selection = next(iter(selections.values()))
+        if isinstance(only_selection, dict):
+            for field_spec, expected in only_selection.items():
+                normalized = re.sub(r"[^a-z0-9]", "", str(field_spec).lower())
+                if normalized == "eventtype" and "|" not in str(field_spec):
+                    values = expected if isinstance(expected, list) else [expected]
+                    event_types = sorted({str(v).lower() for v in values})
+                    break
+
     rule = {
         "id": str(rule_id).strip(),
         "id_source": id_source,
@@ -174,6 +201,7 @@ def _parse_rule(path: Path, rel_path: str) -> tuple[dict[str, Any] | None, str |
             "service": logsource.get("service") if isinstance(logsource.get("service"), str) else None,
         },
         "selections": selections,
+        "event_types": event_types,
         "condition": condition_raw.strip(),
         "ast": ast,
         "source_path": rel_path,
@@ -192,12 +220,15 @@ def discover_rule_files(rules_dir: Path) -> list[Path]:
     return sorted(files)
 
 
-def load_rules(rules_dir: Path | None = None) -> dict[str, Any]:
+def load_rules(
+    rules_dir: Path | None = None, source_kind: str = "local"
+) -> dict[str, Any]:
     """Load and index all rules under ``rules_dir``.
 
-    Returns a store dict: ``rules`` (all parsed rules, in path order),
-    ``index`` (product -> rules, plus ``always``), ``errors``
-    (per-file failures), and ``loaded_at`` marker fields filled by caller.
+    ``source_kind`` (``local`` / ``external``) is stamped onto each rule
+    so detections keep their provenance.  Returns a store dict:
+    ``rules`` (all parsed rules, in path order), ``index`` (product ->
+    rules, plus ``always``), ``errors`` (per-file failures).
     """
     directory = rules_dir or SIGMA_RULES_DIR
     store: dict[str, Any] = {
@@ -220,9 +251,12 @@ def load_rules(rules_dir: Path | None = None) -> dict[str, Any]:
             rel_path = path.name
         rule, error = _parse_rule(path, rel_path)
         if error is not None or rule is None:
-            store["errors"].append({"path": rel_path, "error": error or "unknown parse error"})
+            store["errors"].append(
+                {"path": f"{source_kind}:{rel_path}", "error": error or "unknown parse error"}
+            )
             logger.warning("Sigma rule %s skipped: %s", rel_path, error)
             continue
+        rule["source_kind"] = source_kind
         store["rules"].append(rule)
         product = rule["logsource"].get("product")
         if product and product in PRODUCT_ALIASES:
@@ -242,8 +276,17 @@ def load_rules(rules_dir: Path | None = None) -> dict[str, Any]:
     return store
 
 
-def candidate_rules(store: dict[str, Any], source_platform: str | None) -> list[dict[str, Any]]:
-    """Rules to evaluate for an event from ``source_platform`` (indexed)."""
+def candidate_rules(
+    store: dict[str, Any],
+    source_platform: str | None,
+    event_type: str | None = None,
+) -> list[dict[str, Any]]:
+    """Rules to evaluate for an event (product + event-type indexed).
+
+    Rules carrying a sound ``event_types`` pre-filter (see
+    ``parse_rule_data``) are skipped for other event types; all other
+    rules are always candidates for their product bucket.
+    """
     index: dict[str, list[dict[str, Any]]] = store.get("index", {})
     selected: list[dict[str, Any]] = list(index.get("always", []))
     platform = (source_platform or "").strip().lower()
@@ -257,12 +300,18 @@ def candidate_rules(store: dict[str, Any], source_platform: str | None) -> list[
             if platform in platforms:
                 selected.extend(index.get(product, []))
 
-    # Deduplicate while preserving load order.
+    # Deduplicate while preserving load order, then apply the
+    # event-type pre-filter where a rule declares one.
     seen: set[int] = set()
     unique: list[dict[str, Any]] = []
+    wanted_type = (event_type or "").strip().lower()
     for rule in selected:
         marker = id(rule)
-        if marker not in seen:
-            seen.add(marker)
-            unique.append(rule)
+        if marker in seen:
+            continue
+        seen.add(marker)
+        rule_types = rule.get("event_types")
+        if wanted_type and rule_types and wanted_type not in rule_types:
+            continue
+        unique.append(rule)
     return unique

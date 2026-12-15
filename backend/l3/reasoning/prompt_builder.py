@@ -56,6 +56,8 @@ class PromptBuilder:
             self._section_context(assessment),
             self._section_mitre(assessment),
             self._section_rule(assessment),
+            self._section_sigma(assessment),
+            self._section_external_intel(assessment),
             self._section_risk_factors(assessment),
             self._section_cti(assessment),
             self._section_evidence(assessment),
@@ -117,8 +119,102 @@ class PromptBuilder:
         if m.sub_technique:
             lines.append(f"Sub-technique  : {m.sub_technique}")
         lines.append(
-            "IMPORTANT: Only reference the technique_id listed above. "
+            "IMPORTANT: Only reference technique_ids listed in "
+            "[MITRE MAPPING] or [SIGMA DETECTIONS]. "
             "Do not add or invent additional techniques."
+        )
+        return "\n".join(lines)
+
+    @staticmethod
+    def _section_sigma(a: SecurityAssessment, limit: int = 5, chars: int = 160) -> str:
+        """Approved Sigma matches (local + external), bounded and labelled."""
+        detections = list(getattr(a, "sigma_detections", []) or [])
+        if not detections:
+            return ""
+        lines = ["=== [SIGMA DETECTIONS] ==="]
+        for det in detections[:limit]:
+            if not isinstance(det, dict):
+                continue
+            techniques = []
+            for tech in ((det.get("attack") or {}).get("techniques") or []):
+                if isinstance(tech, dict):
+                    techniques.append(
+                        f"{tech.get('id') or '?'} {tech.get('name') or ''} "
+                        f"[{tech.get('provenance') or 'unresolved'}]".strip()
+                    )
+            evidence = []
+            for item in (det.get("matched_evidence") or [])[:3]:
+                if isinstance(item, dict):
+                    evidence.append(
+                        f"{item.get('field')} {item.get('operator')} "
+                        f"{item.get('expected')} (actual: {item.get('actual')})"
+                    )
+            source = det.get("rule_source") or "sigma"
+            lines.append(
+                f"Σ {det.get('rule_id') or '?'} — {det.get('title') or 'untitled'} "
+                f"({det.get('level') or 'unknown'}, {source})"
+            )
+            if techniques:
+                lines.append(f"  ATT&CK: {'; '.join(techniques)}"[: chars + 120])
+            if evidence:
+                lines.append(f"  Evidence: {'; '.join(evidence)}"[: chars + 200])
+        lines.append(
+            "Sigma detections are additional deterministic evidence; "
+            "do not invent further Sigma matches or techniques."
+        )
+        return "\n".join(lines)
+
+    @staticmethod
+    def _section_external_intel(
+        a: SecurityAssessment, limit: int = 3, chars: int = 160
+    ) -> str:
+        """Cache-backed MITRE/NVD/KEV context, bounded and labelled."""
+        intel = getattr(a, "external_intelligence", None) or {}
+        if not isinstance(intel, dict):
+            return ""
+        mitre = [m for m in (intel.get("mitre") or []) if isinstance(m, dict)][:limit]
+        vulns = [
+            v for v in (intel.get("vulnerabilities") or []) if isinstance(v, dict)
+        ][:limit]
+        kev = [k for k in (intel.get("known_exploited") or []) if isinstance(k, dict)][
+            :limit
+        ]
+        if not (mitre or vulns or kev):
+            return ""
+        lines = ["=== [EXTERNAL INTELLIGENCE] ==="]
+        for item in mitre:
+            lines.append(
+                f"MITRE {item.get('technique_id') or '?'} "
+                f"{item.get('name') or ''} [{item.get('provenance') or 'mitre_cache'}]"
+                + (
+                    f": {str(item.get('description') or '')[:chars]}"
+                    if item.get("description")
+                    else ""
+                )
+            )
+        for item in vulns:
+            lines.append(
+                f"NVD {item.get('cve_id') or '?'} "
+                f"CVSS {item.get('cvss_score')} ({item.get('cvss_severity') or 'unknown'})"
+                + (
+                    f": {str(item.get('description') or '')[:chars]}"
+                    if item.get("description")
+                    else ""
+                )
+            )
+        for item in kev:
+            lines.append(
+                f"KEV {item.get('cve_id') or '?'} known-exploited"
+                + (
+                    f"; required action: {str(item.get('required_action') or '')[:chars]}"
+                    if item.get("required_action")
+                    else ""
+                )
+                + (f"; due {item.get('due_date')}" if item.get("due_date") else "")
+            )
+        lines.append(
+            "External intelligence is context only — cite only identifiers "
+            "listed here; do not invent CVEs, scores, or techniques."
         )
         return "\n".join(lines)
 
@@ -192,7 +288,7 @@ class PromptBuilder:
             "- Your summary must be 1–2 sentences.\n"
             "- Your reasoning must cite specific evidence items by their label (e.g., [E-1]).\n"
             "- supporting_evidence must list verbatim field values from the evidence.\n"
-            "- mitre_interpretation must only reference the technique_id from [MITRE MAPPING].\n"
+            "- mitre_interpretation must only reference technique_ids from [MITRE MAPPING] or [SIGMA DETECTIONS].\n"
             "- If a field above shows 'not available', do not assume a value for it.\n"
             "- Return ONLY the JSON object. No preamble, no trailing text.\n"
         )

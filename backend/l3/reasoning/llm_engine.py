@@ -147,27 +147,41 @@ class LLMEngine:
             reasons=_ensure_str_list(uncertainty_data.get("reasons", [])),
         )
 
-        # Build MITRE interpretation list — only from supplied mapping
+        # Build MITRE interpretation list — only from supplied mappings:
+        # the Part 2 mapping plus techniques on Sigma detections.
         supplied_technique_id = assessment.mitre.technique_id
         supplied_technique_name = assessment.mitre.technique_name
+        allowed_techniques: dict[str, str] = {}
+        if supplied_technique_id:
+            allowed_techniques[supplied_technique_id] = supplied_technique_name
+        for det in getattr(assessment, "sigma_detections", []) or []:
+            if isinstance(det, dict):
+                for tech in ((det.get("attack") or {}).get("techniques") or []):
+                    if isinstance(tech, dict) and tech.get("id"):
+                        allowed_techniques[str(tech["id"])] = str(
+                            tech.get("name") or ""
+                        )
         raw_mitre = data.get("mitre_interpretation", [])
         mitre_interps: list[MitreInterpretation] = []
         for item in raw_mitre if isinstance(raw_mitre, list) else []:
             if not isinstance(item, dict):
                 continue
             tech_id = item.get("technique_id", "")
-            # Only accept technique IDs that match the supplied mapping
-            if tech_id and tech_id != supplied_technique_id:
+            # Only accept technique IDs present in the supplied evidence
+            if tech_id and tech_id not in allowed_techniques:
                 logger.warning(
-                    "LLM returned unsupported technique_id=%s (expected %s) — discarding",
+                    "LLM returned unsupported technique_id=%s (allowed %s) — discarding",
                     tech_id,
-                    supplied_technique_id,
+                    sorted(allowed_techniques),
                 )
                 continue
             mitre_interps.append(
                 MitreInterpretation(
                     technique_id=tech_id or supplied_technique_id,
-                    technique_name=item.get("technique_name", supplied_technique_name),
+                    technique_name=item.get(
+                        "technique_name",
+                        allowed_techniques.get(tech_id, supplied_technique_name),
+                    ),
                     relevance=str(item.get("relevance", "")),
                     evidence_basis=str(item.get("evidence_basis", "")),
                 )

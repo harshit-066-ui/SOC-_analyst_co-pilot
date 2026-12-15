@@ -142,6 +142,48 @@
       </div>
     </section>
 
+    <!-- ── Threat Intelligence & Detection Content (admin) ─────────── -->
+    <section class="card" id="content-section">
+      <h2>Threat Intelligence &amp; Detection Content</h2>
+      <p class="muted-text">
+        External SigmaHQ rules are validated on sync and are <strong>never activated
+        automatically</strong> — review each rule, then Approve → Activate.
+        MITRE/NVD/KEV intelligence synchronises in the background (see status below).
+      </p>
+      <div class="config-actions">
+        <button type="button" class="btn btn-secondary" id="content-sync-btn">Sync SigmaHQ Rules</button>
+        <button type="button" class="btn btn-secondary" id="content-index-btn">Index Intelligence into RAG</button>
+        <button type="button" class="btn btn-secondary" id="content-refresh-btn">Refresh</button>
+      </div>
+      <div id="content-status" class="experiment-meta">Loading content status…</div>
+      <div class="cases-filter-row">
+        <label for="content-filter">Status</label>
+        <select id="content-filter" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option>PENDING</option>
+          <option>VALIDATED</option>
+          <option>APPROVED</option>
+          <option>ACTIVE</option>
+          <option>DISABLED</option>
+          <option>UNSUPPORTED</option>
+          <option>REJECTED</option>
+        </select>
+        <input type="text" id="content-search" class="form-input" placeholder="Search title / ID / path…" style="max-width:280px">
+      </div>
+      <div class="table-wrap">
+        <table class="cases-table" id="content-rules-table">
+          <thead>
+            <tr><th>Rule</th><th>Status</th><th>Level</th><th>Tags</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="content-rules-tbody"></tbody>
+        </table>
+      </div>
+      <div class="config-actions">
+        <button type="button" class="btn btn-secondary" id="content-more-btn" hidden>Load More</button>
+        <span id="content-count" class="muted-text"></span>
+      </div>
+    </section>
+
     <!-- ── Run Actions ───────────────────────────────────────────────── -->
     <div class="run-actions card">
       <button type="button" class="btn btn-primary btn-lg" id="run-btn" disabled>

@@ -365,6 +365,49 @@ class OperationalPerformance(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Detection-content metrics (additive; separate from Sections A/B and C)
+# ---------------------------------------------------------------------------
+
+
+class DetectionContentMetrics(BaseModel):
+    """Sigma/intelligence content metrics for one configuration run.
+
+    Additive only — pre-existing metrics and formulas are unchanged, and
+    historical experiment records load with all-``None`` defaults.  Sigma
+    detections are split by provenance (``rule_source``): project-local
+    rules vs activated external (SigmaHQ) rules.  E2/E3 never execute
+    Sigma, so their counts remain zero.
+    """
+
+    local_sigma_detections: int = 0
+    external_sigma_detections: int = 0
+    external_unique_events: int = 0
+    """Cases with at least one external Sigma detection."""
+    overlap_existing_external: int = 0
+    """Cases where a deterministic rule fired (alert_fired) AND an
+    external Sigma rule also matched — counted per case."""
+    additional_evidence_items: int = 0
+    """Total matched-evidence items from external Sigma detections."""
+    unsupported_rule_count: int | None = None
+    """Sigma engine unsupported-rule count at measurement time."""
+    intelligence_cache_hits: int | None = None
+    intelligence_cache_lookups: int | None = None
+    external_api_requests: int | None = None
+    """Live+background external requests during this configuration
+    (intel counter delta; cache lookups excluded)."""
+    sync_failures: int | None = None
+    retrieval_hits_per_alerted_case: float | None = None
+    """Mean RAG retrieved_evidence count on alerted cases — a retrieval
+    volume proxy, NOT a measured relevance/accuracy score."""
+    sigma_evaluation_time_ms: int | float | None = None
+    """Measured Sigma rule-evaluation time during this configuration."""
+    processing_overhead_ms: float | None = None
+    """Config wall-clock minus summed per-case latencies (unattributed
+    overhead proxy; semantics vary by configuration — see Section C C1
+    total_time_source).  Negative values are reported as measured."""
+
+
+# ---------------------------------------------------------------------------
 # Aggregate metrics for a configuration
 # ---------------------------------------------------------------------------
 
@@ -423,6 +466,11 @@ class ConfigMetrics(BaseModel):
     # Benchmark Section C — Operational Performance (additive block,
     # appended last so all pre-existing fields keep their name/order).
     section_c: OperationalPerformance = Field(default_factory=OperationalPerformance)
+
+    # Detection-content metrics (additive; appended after Section C).
+    detection_content: DetectionContentMetrics = Field(
+        default_factory=DetectionContentMetrics
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -250,6 +250,29 @@ class KnowledgeStore:
                         len(docs),
                         self.collection,
                     )
+                    # Synchronized intelligence (MITRE/KEV/NVD/Sigma),
+                    # embedded in chunks so first-search seeding stays
+                    # bounded.  No-op when nothing has been synchronized.
+                    try:
+                        from vectorstore.documents import intel_documents
+
+                        intel_docs = intel_documents()
+                        written = 0
+                        for start in range(0, len(intel_docs), 64):
+                            written += self.upsert_documents(
+                                intel_docs[start : start + 64]
+                            )
+                        if written:
+                            logger.info(
+                                "Auto-seeded %d synchronized-intelligence documents into %s",
+                                written,
+                                self.collection,
+                            )
+                    except Exception as intel_exc:
+                        logger.warning(
+                            "Could not seed synchronized-intelligence documents: %s",
+                            intel_exc,
+                        )
             except Exception as exc:
                 logger.warning("Could not auto-seed knowledge collection: %s", exc)
             self._seeded = True

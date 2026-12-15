@@ -18,7 +18,7 @@ from typing import Any
 
 from sigma_engine import conditions as cond
 from sigma_engine import loader
-from sigma_engine.config import SIGMA_ENABLED, SIGMA_RULES_DIR
+from sigma_engine.config import SIGMA_ENABLED, SIGMA_EXTERNAL_RULES_DIR, SIGMA_RULES_DIR
 from sigma_engine.field_mapper import FieldResolver, build_event_fields
 from sigma_engine.mitre import resolve_attack_tags
 
@@ -222,15 +222,53 @@ class SigmaEngine:
         self._rules_dir = rules_dir or SIGMA_RULES_DIR
         self._store: dict[str, Any] | None = None
         self._lock = threading.RLock()
-        self._stats = {"evaluated_events": 0, "matched_rules": 0, "rule_errors": 0}
+        self._stats = {
+            "evaluated_events": 0,
+            "matched_rules": 0,
+            "rule_errors": 0,
+            "evaluate_time_total_ms": 0.0,
+            "last_evaluate_ms": 0.0,
+        }
         self.loaded_at: str | None = None
 
     # -- lifecycle -------------------------------------------------------
 
+    def _load_all(self) -> dict[str, Any]:
+        """Load local rules plus approved/active external rules (merged).
+
+        External rules come only from the content manager's active
+        directory (validated + analyst-activated); local project rules
+        are never overwritten by external content.
+        """
+        local = loader.load_rules(self._rules_dir, source_kind="local")
+        external_dir = SIGMA_EXTERNAL_RULES_DIR
+        if external_dir.exists():
+            external = loader.load_rules(external_dir, source_kind="external")
+        else:
+            external = {
+                "rules_dir": str(external_dir),
+                "rules": [],
+                "index": {"always": []},
+                "errors": [],
+                "yaml_available": local.get("yaml_available", False),
+            }
+        index: dict[str, list[dict[str, Any]]] = {"always": []}
+        for source in (local, external):
+            for key, rules in (source.get("index") or {}).items():
+                index.setdefault(key, []).extend(rules)
+        return {
+            "rules_dir": local.get("rules_dir", str(self._rules_dir)),
+            "external_rules_dir": str(external_dir),
+            "rules": list(local.get("rules", [])) + list(external.get("rules", [])),
+            "index": index,
+            "errors": list(local.get("errors", [])) + list(external.get("errors", [])),
+            "yaml_available": local.get("yaml_available", False),
+        }
+
     def ensure_loaded(self) -> dict[str, Any]:
         with self._lock:
             if self._store is None:
-                self._store = loader.load_rules(self._rules_dir)
+                self._store = self._load_all()
                 from intel.cache import now_iso
 
                 self.loaded_at = now_iso()
@@ -238,7 +276,7 @@ class SigmaEngine:
 
     def reload(self) -> dict[str, Any]:
         with self._lock:
-            self._store = loader.load_rules(self._rules_dir)
+            self._store = self._load_all()
             from intel.cache import now_iso
 
             self.loaded_at = now_iso()
@@ -252,6 +290,10 @@ class SigmaEngine:
             "yaml_available": store.get("yaml_available", False),
             "rules_dir": store.get("rules_dir", str(self._rules_dir)),
             "rules_loaded": len(rules),
+            "rules_local": sum(1 for r in rules if r.get("source_kind") == "local"),
+            "rules_external_active": sum(
+                1 for r in rules if r.get("source_kind") == "external"
+            ),
             "rules_supported": sum(1 for r in rules if r.get("supported")),
             "rules_unsupported": sum(1 for r in rules if not r.get("supported")),
             "load_errors": store.get("errors", []),
@@ -271,6 +313,7 @@ class SigmaEngine:
         """
         if not SIGMA_ENABLED:
             return []
+        eval_started = time.perf_counter()
         try:
             store = self.ensure_loaded()
             if not store.get("rules"):
@@ -282,12 +325,16 @@ class SigmaEngine:
             source_platform = (
                 str(platform_value).lower() if found_platform and platform_value else None
             )
+            found_type, type_value, _ = resolver.resolve("event_type")
+            event_type = (
+                str(type_value).lower() if found_type and type_value else None
+            )
 
             detections: list[dict[str, Any]] = []
             with self._lock:
                 self._stats["evaluated_events"] += 1
 
-            for rule in loader.candidate_rules(store, source_platform):
+            for rule in loader.candidate_rules(store, source_platform, event_type):
                 if not rule.get("supported", True):
                     continue
                 try:
@@ -303,8 +350,16 @@ class SigmaEngine:
                     detections.append(detection)
                     with self._lock:
                         self._stats["matched_rules"] += 1
+            elapsed_ms = (time.perf_counter() - eval_started) * 1000.0
+            with self._lock:
+                self._stats["evaluate_time_total_ms"] += elapsed_ms
+                self._stats["last_evaluate_ms"] = elapsed_ms
             return detections
         except Exception as exc:
+            elapsed_ms = (time.perf_counter() - eval_started) * 1000.0
+            with self._lock:
+                self._stats["evaluate_time_total_ms"] += elapsed_ms
+                self._stats["last_evaluate_ms"] = elapsed_ms
             logger.warning("Sigma evaluation unavailable for event: %s", exc)
             return []
 
@@ -343,7 +398,10 @@ class SigmaEngine:
             "description": rule.get("description"),
             "author": rule.get("author"),
             "status": "matched",
-            "rule_source": f"sigma_local:{rule.get('source_path', '')}",
+            "rule_source": (
+                f"sigma_{rule.get('source_kind', 'local')}:"
+                f"{rule.get('source_path', '')}"
+            ),
             "tags": rule.get("tags", []),
             "references": rule.get("references", []),
             "falsepositives": rule.get("falsepositives", []),

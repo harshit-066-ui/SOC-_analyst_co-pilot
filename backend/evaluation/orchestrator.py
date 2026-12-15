@@ -32,7 +32,12 @@ from evaluation.models import (
     ExperimentStatus,
     GroundTruthDataset,
 )
-from evaluation.metrics import apply_ground_truth, build_section_c, compute_metrics
+from evaluation.metrics import (
+    apply_ground_truth,
+    build_detection_content_metrics,
+    build_section_c,
+    compute_metrics,
+)
 from evaluation.persistence import load_ground_truth, save_experiment
 
 logger = logging.getLogger(__name__)
@@ -144,6 +149,21 @@ def _intel_delta(
         if isinstance(b, (int, float)) and isinstance(a, (int, float)):
             delta[key] = max(0, a - b)
     return delta
+
+
+def _sigma_snapshot() -> dict[str, Any]:
+    """Snapshot Sigma engine unsupported count + cumulative eval time."""
+    try:
+        from sigma_engine.engine import get_sigma_engine
+
+        status = get_sigma_engine().status()
+        stats = status.get("stats") or {}
+        return {
+            "unsupported": _int_or_none(status.get("rules_unsupported")),
+            "evaluate_ms": stats.get("evaluate_time_total_ms"),
+        }
+    except Exception:
+        return {}
 
 
 def _section_c_llm_values(
@@ -452,6 +472,7 @@ def run_experiment(
         # Section C operational snapshots (before this configuration runs).
         llm_before = _llm_client_snapshot(_eval_llm_client)
         intel_before = _intel_snapshot()
+        sigma_before = _sigma_snapshot()
 
         case_results, run_errors = _run_single_config(
             config_id, normalized_events, timing=config_timing,
@@ -551,6 +572,7 @@ def run_experiment(
         _req, _tok_in, _tok_out, _tok_note = _section_c_llm_values(
             config_id, llm_before, _llm_client_snapshot(_eval_llm_client)
         )
+        _intel_delta_run = _intel_delta(intel_before, _intel_snapshot())
         metrics.section_c = build_section_c(
             config_id,
             case_results,
@@ -559,7 +581,26 @@ def run_experiment(
             llm_input_tokens=_tok_in,
             llm_output_tokens=_tok_out,
             token_usage_note=_tok_note,
-            intel_delta=_intel_delta(intel_before, _intel_snapshot()),
+            intel_delta=_intel_delta_run,
+        )
+
+        # Detection-content metrics (additive): measured Sigma/intel
+        # deltas for this configuration only.
+        _sigma_after = _sigma_snapshot()
+        _eval_before = sigma_before.get("evaluate_ms")
+        _eval_after = _sigma_after.get("evaluate_ms")
+        _sigma_eval_ms = (
+            round(float(_eval_after) - float(_eval_before), 2)
+            if isinstance(_eval_before, (int, float))
+            and isinstance(_eval_after, (int, float))
+            else None
+        )
+        metrics.detection_content = build_detection_content_metrics(
+            case_results,
+            intel_delta=_intel_delta_run,
+            unsupported_rule_count=_sigma_after.get("unsupported"),
+            sigma_evaluation_time_ms=_sigma_eval_ms,
+            total_processing_time_ms=round(config_wall * 1000.0, 2),
         )
 
         # Persist into experiment record

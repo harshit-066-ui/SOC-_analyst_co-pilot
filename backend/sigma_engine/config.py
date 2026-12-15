@@ -37,3 +37,12 @@ SIGMA_RULES_DIR: Path = (
     Path(_rules_env) if _rules_env else _BACKEND_DIR / "sigma_rules"
 )
 """Local Sigma rule repository (YAML files, organised by category)."""
+
+_external_env = os.getenv("SIGMA_EXTERNAL_RULES_DIR", "").strip()
+SIGMA_EXTERNAL_RULES_DIR: Path = (
+    Path(_external_env)
+    if _external_env
+    else _BACKEND_DIR / "sigma_rules_external" / "active"
+)
+"""Approved+activated external Sigma rules (written only by the content
+manager after validation and analyst activation; never hand-edited)."""

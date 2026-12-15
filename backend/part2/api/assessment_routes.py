@@ -59,25 +59,49 @@ def _attach_sigma_detections(
     if not assessments or not events_by_id:
         return
     try:
+        from concurrent.futures import ThreadPoolExecutor
+
         from sigma_engine.engine import evaluate_event_sigma
 
+        # Evaluate each distinct alerted event once.  Per-event Sigma
+        # evaluations are independent and thread-safe (cached rules,
+        # local resolver state, locked stats), so they run concurrently
+        # with a bounded pool; attachment order remains deterministic.
+        alerted_ids: list[str] = []
+        seen_ids: set[str] = set()
+        for assessment in assessments:
+            for eid in assessment.alert.event_ids:
+                key = str(eid)
+                if key in events_by_id and key not in seen_ids:
+                    seen_ids.add(key)
+                    alerted_ids.append(key)
+
         cache: dict[str, list[dict[str, Any]]] = {}
+        if len(alerted_ids) <= 1:
+            for key in alerted_ids:
+                try:
+                    cache[key] = evaluate_event_sigma(events_by_id[key])
+                except Exception as exc:  # engine should not raise
+                    logger.warning("Sigma evaluation failed for event %s: %s", key, exc)
+                    cache[key] = []
+        else:
+            def _evaluate(key: str) -> tuple[str, list[dict[str, Any]]]:
+                try:
+                    return key, evaluate_event_sigma(events_by_id[key])
+                except Exception as exc:  # engine should not raise
+                    logger.warning("Sigma evaluation failed for event %s: %s", key, exc)
+                    return key, []
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for key, detections in pool.map(_evaluate, alerted_ids):
+                    cache[key] = detections
+
         for assessment in assessments:
             merged: list[dict[str, Any]] = []
             seen: set[str] = set()
             for eid in assessment.alert.event_ids:
                 key = str(eid)
-                if key not in cache:
-                    enriched = events_by_id.get(key)
-                    if enriched is None:
-                        cache[key] = []
-                    else:
-                        try:
-                            cache[key] = evaluate_event_sigma(enriched)
-                        except Exception as exc:  # engine should not raise
-                            logger.warning("Sigma evaluation failed for event %s: %s", key, exc)
-                            cache[key] = []
-                for detection in cache[key]:
+                for detection in cache.get(key, []):
                     rule_id = str(detection.get("rule_id", ""))
                     if rule_id and rule_id not in seen:
                         seen.add(rule_id)

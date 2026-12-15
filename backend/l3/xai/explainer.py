@@ -131,6 +131,26 @@ class Explainer:
             factors.append(
                 f"{len(a.evidence)} structured evidence item(s) attached to this assessment."
             )
+        for det in getattr(a, "sigma_detections", []) or []:
+            if isinstance(det, dict):
+                factors.append(
+                    f"Sigma rule matched: {det.get('rule_id')} "
+                    f"({det.get('title')}, {det.get('rule_source')})"
+                )
+        intel = getattr(a, "external_intelligence", None) or {}
+        if isinstance(intel, dict):
+            for item in intel.get("known_exploited") or []:
+                if isinstance(item, dict):
+                    factors.append(
+                        f"CISA KEV known-exploited CVE: {item.get('cve_id')}"
+                    )
+            for item in intel.get("vulnerabilities") or []:
+                if isinstance(item, dict):
+                    factors.append(
+                        f"NVD record: {item.get('cve_id')} "
+                        f"CVSS {item.get('cvss_score')} "
+                        f"({item.get('cvss_severity') or 'unknown'})"
+                    )
         if not factors:
             factors.append(
                 "No structured supporting factors were available in the assessment."
@@ -154,6 +174,15 @@ class Explainer:
         if ctx.message:
             preview = ctx.message[:120] + ("…" if len(ctx.message) > 120 else "")
             influences.append(f"Raw log message preview: \"{preview}\"")
+
+        intel = getattr(a, "external_intelligence", None) or {}
+        intel_sources = intel.get("sources_used") if isinstance(intel, dict) else None
+        if intel_sources:
+            influences.append(
+                "External intelligence sources used: "
+                + ", ".join(str(s) for s in intel_sources)
+                + "."
+            )
 
         if a.retrieved_cti:
             influences.append(
@@ -248,5 +277,11 @@ class Explainer:
         if cti_count > 0:
             parts.append(
                 f"{cti_count} threat intelligence snippet(s) were provided for context."
+            )
+        sigma_count = len(getattr(a, "sigma_detections", []) or [])
+        if sigma_count:
+            parts.append(
+                f"{sigma_count} Sigma detection(s) matched as additional "
+                "deterministic evidence (separate from the triggering rule)."
             )
         return " ".join(parts)

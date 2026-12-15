@@ -244,6 +244,13 @@ class Judge:
             return True, ""
 
         allowed = {assessment.mitre.technique_id} - {""}
+        # Techniques supplied via Sigma detections are equally grounded
+        # evidence — referencing them is consistent, inventing others is not.
+        for det in getattr(assessment, "sigma_detections", []) or []:
+            if isinstance(det, dict):
+                for tech in ((det.get("attack") or {}).get("techniques") or []):
+                    if isinstance(tech, dict) and tech.get("id"):
+                        allowed.add(str(tech["id"]))
         for interp in analysis.mitre_interpretation:
             if interp.technique_id and interp.technique_id not in allowed:
                 return (

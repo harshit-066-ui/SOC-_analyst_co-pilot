@@ -247,6 +247,15 @@ def to_l3_assessment(
     matched = [lookup[eid] for eid in alert.event_ids if eid in lookup]
     normalized_event = matched[0].event if matched else {}
 
+    # External intelligence (MITRE/NVD/KEV cache records) from the first
+    # contributing enriched event — already bounded by the intel service.
+    external_intelligence: dict[str, Any] = {}
+    for event in matched:
+        candidate = getattr(event, "external_intelligence", None) or {}
+        if candidate.get("mitre") or candidate.get("vulnerabilities") or candidate.get("known_exploited"):
+            external_intelligence = candidate
+            break
+
     # 1. Retrieve semantically grounded knowledge from vector store (BGE-M3 + Qdrant)
     vector_cti = _retrieve_vector_cti(assessment, limit=MAX_CTI_ITEMS)
     keyword_cti = _collect_cti(matched)
@@ -293,8 +302,9 @@ def to_l3_assessment(
         risk=_build_risk(assessment.risk),
         retrieved_cti=combined_cti,
         timestamp=alert.timestamp,
-        # Carried through unchanged as separate provenance-tagged evidence;
-        # Sigma detections are not added to prompts or evidence lists.
+        # Carried through unchanged as separate provenance-tagged evidence
+        # sections (prompt builder presents them bounded and labelled).
         sigma_detections=list(getattr(assessment, "sigma_detections", []) or []),
+        external_intelligence=external_intelligence,
     )
 

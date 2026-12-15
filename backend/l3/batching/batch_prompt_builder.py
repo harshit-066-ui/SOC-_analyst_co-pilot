@@ -122,6 +122,8 @@ class BatchPromptBuilder:
             self._single._section_context(assessment),
             self._single._section_mitre(assessment),
             self._single._section_rule(assessment),
+            self._single._section_sigma(assessment, limit=2, chars=100),
+            self._single._section_external_intel(assessment, limit=2, chars=100),
             self._single._section_risk_factors(assessment),
             self._section_cti_compact(assessment),
             self._section_evidence_compact(assessment),
@@ -179,8 +181,8 @@ class BatchPromptBuilder:
             "must cite each alert's own evidence items by label (e.g., [E-1]).\n"
             "- supporting_evidence must list verbatim field values from that "
             "alert's evidence.\n"
-            "- mitre_interpretation must only reference the technique_id from "
-            "that alert's [MITRE MAPPING].\n"
+            "- mitre_interpretation must only reference technique_ids from "
+            "that alert's [MITRE MAPPING] or [SIGMA DETECTIONS].\n"
             "- If a field shows 'not available', do not assume a value for it.\n"
             "- Return ONLY the JSON object keyed by alert_id. No preamble, no "
             "trailing text.\n"

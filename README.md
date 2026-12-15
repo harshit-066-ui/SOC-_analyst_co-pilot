@@ -108,6 +108,7 @@ Security Operations Centre (SOC) analysts face alert fatigue, siloed telemetry f
 | **NIST NVD** | Implemented (selective, cache-first) | CVE IDs explicitly present in events are checked in the local cache first (30-day TTL, including cached not-found results); live API 2.0 lookup only on miss/stale, with optional `NVD_API_KEY`. |
 | **CISA KEV** | Implemented (background sync) | Official KEV catalog synchronised into the local cache; fast local CVE membership lookups during enrichment. Never queried live per event. |
 | **Sigma Detection** | Implemented (subset) | Independent YAML Sigma layer (`backend/sigma_engine/`, rules in `backend/sigma_rules/`) attached as separate evidence in E1/E4/E5 and the main pipeline only — E2/E3 unchanged. ATT&CK tags resolve cache → hardcoded fallback → unresolved. See `docs/sigma-integration.md`. |
+| **Detection Content Manager** | Implemented | SigmaHQ sync + validation/approval workflow (`backend/contentmgr/`): downloaded rules are parsed, compatibility-checked, deduplicated, and **never auto-activated** — analyst Approve → Activate promotes them into `backend/sigma_rules_external/active/` for the Sigma engine. Synchronized MITRE/KEV/NVD/Sigma content is also indexed into the existing RAG store (bounded, provenance-tagged). See `docs/threat-intelligence-content-manager.md`. |
 | **Knowledge Graph / GraphRAG** | Not Implemented | No graph database or graph traversal logic. |
 | **Autonomous Multi-Agent** | Not Implemented | No multi-agent framework (LangGraph, CrewAI, etc.). Sequential deterministic pipeline only. |
 
@@ -589,6 +590,16 @@ If `OPENROUTER_API_KEY` is not set:
 |---|---|---|
 | `GET` | `/api/sigma/status` | Loaded/supported/unsupported rule counts, load errors, rules directory, engine stats. |
 | `POST` | `/api/sigma/reload` | Reload Sigma rules from the local repository (controlled reload; no restart needed). |
+
+### Detection Content Manager
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/content/status` | Aggregated status: SigmaHQ manifest counts + last sync, intel cache counts/counters, Sigma engine counts, RAG-indexable document count. |
+| `GET` | `/api/content/rules?status=&q=&limit=&offset=` | Paginated external-rule manifest (status filter + search). |
+| `POST` | `/api/content/sync/sigmahq` | Start background SigmaHQ synchronisation (validate + stage candidates; never auto-activates). |
+| `POST` | `/api/content/rules/action?key=&action=` | Analyst workflow: `approve` / `activate` / `disable` / `reject` a rule (activation reloads the Sigma engine). |
+| `POST` | `/api/content/index-rag` | Index synchronized MITRE/KEV/NVD/Sigma documents into the RAG vector store. |
 
 ### Application Health
 

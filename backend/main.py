@@ -16,6 +16,7 @@ from pipeline.routes import router as pipeline_router
 from evaluation.routes import router as eval_router
 from intel.routes import router as intel_router
 from sigma_engine.routes import router as sigma_router
+from contentmgr.routes import router as content_router
 
 
 @asynccontextmanager
@@ -44,6 +45,21 @@ async def lifespan(app: FastAPI):
         from intel.sync import start_background_sync
 
         start_background_sync(interval_seconds=INTEL_SYNC_INTERVAL_SECONDS)
+
+    # Optional (default off): kick off a SigmaHQ content sync in the
+    # background at startup.  Manual sync remains available anytime via
+    # POST /api/content/sync/sigmahq — downloads never block startup.
+    import os as _os
+
+    if _os.getenv("CONTENT_SIGMAHQ_SYNC_ON_STARTUP", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        from contentmgr.manager import start_sigmahq_sync_once
+
+        start_sigmahq_sync_once()
     yield
 
 
@@ -73,6 +89,7 @@ app.include_router(pipeline_router)
 app.include_router(eval_router)
 app.include_router(intel_router)
 app.include_router(sigma_router)
+app.include_router(content_router)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 if FRONTEND_DIR.exists():
