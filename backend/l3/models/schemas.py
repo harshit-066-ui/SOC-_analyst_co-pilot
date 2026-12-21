@@ -169,7 +169,7 @@ class MitreInterpretation(BaseModel):
 class ModelMetadata(BaseModel):
     """Provenance metadata for the LLM call."""
 
-    provider: str = "OpenRouter"
+    provider: str = "ai_provider"
     model: str
     timestamp: str
     response_id: str | None = None

@@ -1,5 +1,6 @@
 """L2 Enrichment Orchestrator."""
 
+import time
 from typing import Any
 from l2.models import ContextEnrichedEvent, EnrichmentMetadata
 from l2.extractors.entity_extractor import extract_entities
@@ -7,12 +8,30 @@ from l2.context.resolvers import resolve_asset_context, resolve_user_context, re
 from l2.mapper.mitre_mapper import map_to_mitre
 from l2.kb.cti_knowledge_base import retrieve_context
 
+# Execution-time measurement for entity extraction (per event, accumulated).
+ENTITY_TIMINGS: list[float] = []
+
+
+def reset_entity_timings() -> None:
+    """Clear accumulated entity-extraction timings (start of measurement)."""
+    ENTITY_TIMINGS.clear()
+
+
+def consume_entity_timings() -> float:
+    """Return the sum of entity-extraction timings, then clear."""
+    total = sum(ENTITY_TIMINGS)
+    ENTITY_TIMINGS.clear()
+    return total
+
+
 def enrich_event(normalized_event: dict[str, Any]) -> ContextEnrichedEvent:
     """
     Take a normalized L1 event and produce a ContextEnrichedEvent.
     """
-    # 1. Extract Entities
+    # 1. Extract Entities (timed for the performance report)
+    t0 = time.perf_counter()
     entities = extract_entities(normalized_event)
+    ENTITY_TIMINGS.append(time.perf_counter() - t0)
     
     # 2. Resolve Context
     asset_ctx = resolve_asset_context(normalized_event)

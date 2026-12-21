@@ -12,11 +12,93 @@ The model is loaded lazily on first use and reused for every later call.
 from __future__ import annotations
 
 import logging
+import ssl
 import threading
 
-from sentence_transformers import SentenceTransformer
+import truststore
 
-from embeddings.config import (
+# ---------------------------------------------------------------------------
+# Hugging Face TLS configuration (Windows native certificate store)
+# ---------------------------------------------------------------------------
+# MUST run before ``sentence_transformers`` is imported — that import
+# triggers huggingface_hub initialization which creates the shared HTTP
+# client.  If the factory is not replaced first, the default certifi-backed
+# client is used and certificate verification fails on this machine.
+#
+# Integration point: huggingface_hub.set_client_factory /
+# set_async_client_factory (public API, hub 2.x).  The factories reproduce
+# the hub defaults (event hooks, follow_redirects, timeout) and add
+# ``verify=truststore.SSLContext(...)`` so every Hub HTTPS request is
+# validated against the Windows native certificate store.
+# Certificate verification remains fully ENABLED — verify=False is never
+# used anywhere in this file.
+
+
+def _configure_hf_tls() -> None:
+    """Route Hugging Face Hub HTTPS through the Windows native cert store.
+
+    Tries httpx2 (hub 2.x internal HTTP library) first, falls back to
+    plain httpx (hub 1.x) so the same code works in either venv.
+    """
+    try:
+        try:
+            import httpx2 as _httpx_lib
+        except ImportError:
+            import httpx as _httpx_lib  # type: ignore[no-redef]
+
+        from huggingface_hub import set_async_client_factory, set_client_factory
+        from huggingface_hub.utils._http import (
+            async_hf_request_event_hook,
+            async_hf_response_event_hook,
+            hf_request_event_hook,
+        )
+
+        _ssl_ctx = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+        def _truststore_client_factory():
+            return _httpx_lib.Client(
+                event_hooks={"request": [hf_request_event_hook]},
+                follow_redirects=True,
+                timeout=None,
+                verify=_ssl_ctx,
+            )
+
+        def _truststore_async_client_factory():
+            return _httpx_lib.AsyncClient(
+                event_hooks={
+                    "request": [async_hf_request_event_hook],
+                    "response": [async_hf_response_event_hook],
+                },
+                follow_redirects=True,
+                timeout=None,
+                verify=_ssl_ctx,
+            )
+
+        set_client_factory(_truststore_client_factory)
+        set_async_client_factory(_truststore_async_client_factory)
+        logging.getLogger(__name__).info(
+            "Hugging Face HTTP transport configured to validate TLS "
+            "against the Windows native certificate store (truststore); "
+            "certificate verification remains enabled."
+        )
+    except Exception as exc:  # noqa: BLE001
+        # Never block startup — fall back to hub defaults and surface the
+        # reason so the operator can diagnose if downloads still fail.
+        logging.getLogger(__name__).warning(
+            "Could not configure truststore-backed TLS for Hugging Face "
+            "downloads (falling back to hub defaults): %s",
+            exc,
+        )
+
+
+_configure_hf_tls()
+
+# sentence_transformers imported AFTER TLS is configured so the hub's
+# shared HTTP client is already using the truststore-backed factory by the
+# time any network call could be made.
+from sentence_transformers import SentenceTransformer  # noqa: E402
+
+from embeddings.config import (  # noqa: E402
     EMBEDDING_BATCH_SIZE,
     EMBEDDING_DEVICE,
     EMBEDDING_MAX_LENGTH,
@@ -25,10 +107,6 @@ from embeddings.config import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class EmbeddingError(RuntimeError):
-    """Raised when the model cannot be loaded or a text cannot be embedded."""
 
 
 def resolve_device(device: str = EMBEDDING_DEVICE) -> str:
@@ -144,6 +222,10 @@ class EmbeddingService:
             raise EmbeddingError(f"Embedding failed: {exc}") from exc
 
         return [vector.tolist() for vector in vectors]
+
+
+class EmbeddingError(RuntimeError):
+    """Raised when the model cannot be loaded or a text cannot be embedded."""
 
 
 _service: EmbeddingService | None = None

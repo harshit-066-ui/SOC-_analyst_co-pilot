@@ -1,0 +1,162 @@
+[
+  {
+    "id": "SEED-001-E01",
+    "timestamp": "2026-12-13T09:00:01Z",
+    "rule": {
+      "level": 7,
+      "description": "sshd: Failed login for user admin",
+      "groups": ["authentication"],
+      "mitre": {
+        "technique": ["T1110"],
+        "tactic": ["Credential Access"]
+      }
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "003"
+    },
+    "data": {
+      "srcip": "203.0.113.77",
+      "dstip": "10.0.0.10",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51001",
+      "dstport": "22",
+      "action": "failed"
+    },
+    "full_log": "Dec 13 09:00:01 db-prod-01 sshd[2201]: Failed password for admin from 203.0.113.77 port 51001 ssh2"
+  },
+  {
+    "id": "SEED-001-E02",
+    "timestamp": "2026-12-13T09:00:04Z",
+    "rule": {
+      "level": 7,
+      "description": "sshd: Failed login for user admin",
+      "groups": ["authentication"],
+      "mitre": {
+        "technique": ["T1110"],
+        "tactic": ["Credential Access"]
+      }
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "003"
+    },
+    "data": {
+      "srcip": "203.0.113.77",
+      "dstip": "10.0.0.10",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51002",
+      "dstport": "22",
+      "action": "failed"
+    },
+    "full_log": "Dec 13 09:00:04 db-prod-01 sshd[2202]: Failed password for admin from 203.0.113.77 port 51002 ssh2"
+  },
+  {
+    "id": "SEED-001-E03",
+    "timestamp": "2026-12-13T09:00:08Z",
+    "rule": {
+      "level": 7,
+      "description": "sshd: Failed login for user admin",
+      "groups": ["authentication"],
+      "mitre": {
+        "technique": ["T1110"],
+        "tactic": ["Credential Access"]
+      }
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "003"
+    },
+    "data": {
+      "srcip": "203.0.113.77",
+      "dstip": "10.0.0.10",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51003",
+      "dstport": "22",
+      "action": "failed"
+    },
+    "full_log": "Dec 13 09:00:08 db-prod-01 sshd[2203]: Failed password for admin from 203.0.113.77 port 51003 ssh2"
+  },
+  {
+    "id": "SEED-001-E04",
+    "timestamp": "2026-12-13T09:00:12Z",
+    "rule": {
+      "level": 7,
+      "description": "sshd: Failed login for user admin",
+      "groups": ["authentication"],
+      "mitre": {
+        "technique": ["T1110"],
+        "tactic": ["Credential Access"]
+      }
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "003"
+    },
+    "data": {
+      "srcip": "203.0.113.77",
+      "dstip": "10.0.0.10",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51004",
+      "dstport": "22",
+      "action": "failed"
+    },
+    "full_log": "Dec 13 09:00:12 db-prod-01 sshd[2204]: Failed password for admin from 203.0.113.77 port 51004 ssh2"
+  },
+  {
+    "id": "SEED-001-E05",
+    "timestamp": "2026-12-13T09:00:16Z",
+    "rule": {
+      "level": 7,
+      "description": "sshd: Failed login for user admin",
+      "groups": ["authentication"],
+      "mitre": {
+        "technique": ["T1110"],
+        "tactic": ["Credential Access"]
+      }
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "003"
+    },
+    "data": {
+      "srcip": "203.0.113.77",
+      "dstip": "10.0.0.10",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51005",
+      "dstport": "22",
+      "action": "failed"
+    },
+    "full_log": "Dec 13 09:00:16 db-prod-01 sshd[2205]: Failed password for admin from 203.0.113.77 port 51005 ssh2"
+  },
+  {
+    "id": "SEED-002-E01",
+    "timestamp": "2026-12-13T10:15:33Z",
+    "rule": {
+      "level": 10,
+      "description": "User executed command as root via sudo privilege escalation",
+      "groups": ["privilege_escalation", "sudo"],
+      "mitre": {
+        "technique": ["T1548"],
+        "tactic": ["Privilege Escalation"]
+      }
+    },
+    "agent": {
+      "name": "app-prod-02",
+      "id": "007"
+    },
+    "data": {
+      "srcip": "10.0.1.55",
+      "dstip": "10.0.0.10",
+      "user": "jdoe",
+      "protocol": "TCP",
+      "action": "escalate"
+    },
+    "full_log": "Dec 13 10:15:33 app-prod-02 sudo: jdoe : TTY=pts/1 ; PWD=/root ; USER=root ; COMMAND=/bin/bash"
+  }
+]

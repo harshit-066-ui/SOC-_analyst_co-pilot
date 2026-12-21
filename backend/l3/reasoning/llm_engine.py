@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from l3.config import OPENROUTER_MODEL, SCHEMA_VERSION
+from l3.config import SCHEMA_VERSION
 from l3.models.schemas import (
     LLMAnalysis,
     LLMStatus,
@@ -30,7 +30,7 @@ from l3.models.schemas import (
     UncertaintyBlock,
     UncertaintyLevel,
 )
-from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.reasoning.ai_client import AIClient, LLMUnavailableError
 from l3.reasoning.prompt_builder import SYSTEM_PROMPT, PromptBuilder
 
 logger = logging.getLogger(__name__)
@@ -42,12 +42,17 @@ class LLMEngine:
     Parameters
     ----------
     client:
-        Injected OpenRouterClient.  Defaults to a fresh instance using config.
+        Injected AIClient.  Defaults to a fresh instance using config.
     """
 
-    def __init__(self, client: OpenRouterClient | None = None) -> None:
-        self._client = client or OpenRouterClient()
+    def __init__(self, client: AIClient | None = None) -> None:
+        self._client = client or AIClient()
         self._prompt_builder = PromptBuilder()
+
+    @property
+    def client(self) -> AIClient:
+        """The underlying AI client (shared with the batch engine)."""
+        return self._client
 
     # ------------------------------------------------------------------
     # Public API
@@ -103,6 +108,20 @@ class LLMEngine:
             )
 
     # ------------------------------------------------------------------
+    # Public parsing helper (shared with the batch-aware engine)
+    # ------------------------------------------------------------------
+
+    def parse_analysis_dict(
+        self, data: dict[str, Any], assessment: SecurityAssessment
+    ) -> LLMAnalysis:
+        """Parse an already-extracted per-alert JSON dict into LLMAnalysis.
+
+        Shared by the single-alert path and the batch-aware engine so both
+        apply identical MITRE filtering and schema rules.
+        """
+        return self._build_analysis(data, assessment)
+
+    # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
 
@@ -111,6 +130,11 @@ class LLMEngine:
     ) -> LLMAnalysis:
         """Parse LLM JSON text into a validated LLMAnalysis model."""
         data = self._extract_json(raw_text)
+        return self._build_analysis(data, assessment)
+
+    def _build_analysis(
+        self, data: dict[str, Any], assessment: SecurityAssessment
+    ) -> LLMAnalysis:
 
         # Build uncertainty block
         uncertainty_data = data.get("uncertainty", {})
@@ -151,7 +175,7 @@ class LLMEngine:
 
         # Model metadata
         metadata = ModelMetadata(
-            provider="OpenRouter",
+            provider=getattr(self._client, "_base_url", "ai_provider"),
             model=self._client.model,
             timestamp=datetime.utcnow().isoformat() + "Z",
             response_id=str(uuid.uuid4()),
