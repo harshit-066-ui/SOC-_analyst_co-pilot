@@ -123,3 +123,8 @@ desktop.ini
 # =========================================================
 
 *.Modelfile
+# =========================================================
+# WITFOO PRECINCT6 100M DATASET (~8 GB raw download)
+# Local evaluation data — too large for the repository.
+# =========================================================
+test_data/witfoo_precinct6_100m/
