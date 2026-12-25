@@ -1,0 +1,22 @@
+{
+  "total_labels": 696,
+  "unique_event_ids": 696,
+  "duplicate_label_ids": 0,
+  "labels_matching_normalized_events": 696,
+  "orphaned_labels": 0,
+  "orphan_samples": [],
+  "evaluation_eligible_labels": 418,
+  "suspicious_excluded_labels": 278,
+  "attack_technique_reference_coverage": {
+    "labels_with_reference": 496,
+    "coverage_ratio": 0.7126,
+    "note": "WitFoo ATT&CK mappings are incident-level automated correlation output — NOT analyst-verified references."
+  },
+  "normalization": {
+    "input_records": 735,
+    "normalized_events": 696,
+    "failed_events": 0,
+    "duplicates_removed": 39
+  },
+  "events_dropped_before_ground_truth": 39
+}

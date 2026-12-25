@@ -258,6 +258,21 @@ def _make_case_result(
         xai_why_risk=raw.get("xai_why_risk"),
         xai_uncertainty=raw.get("xai_uncertainty"),
         sigma_detections=raw.get("sigma_detections", []) or [],
+        llm_invoked=(
+            bool(raw.get("llm_invoked"))
+            if raw.get("llm_invoked") is not None
+            else (
+                None
+                if raw.get("llm_status", "not_run") == "not_run"
+                else (
+                    False
+                    if raw.get("llm_status") == "skipped"
+                    else True
+                )
+            )
+        ),
+        llm_routing_category=raw.get("llm_routing_category", "") or "",
+        llm_routing_reason=raw.get("llm_routing_reason", "") or "",
         mitre_technique_id=raw.get("mitre_technique_id"),
         mitre_technique_name=raw.get("mitre_technique_name"),
         latency_ms=raw.get("latency_ms"),
@@ -597,6 +612,7 @@ def run_experiment(
         )
         metrics.detection_content = build_detection_content_metrics(
             case_results,
+            config_id=config_id,
             intel_delta=_intel_delta_run,
             unsupported_rule_count=_sigma_after.get("unsupported"),
             sigma_evaluation_time_ms=_sigma_eval_ms,

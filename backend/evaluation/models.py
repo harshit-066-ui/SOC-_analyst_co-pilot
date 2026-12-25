@@ -293,6 +293,16 @@ class CaseConfigResult(BaseModel):
     from deterministic rule IDs and LLM output.  Empty for E2/E3 and
     whenever no Sigma rule matched."""
 
+    # --- LLM routing observability (additive) ---
+    llm_invoked: bool | None = None
+    """Routing decision outcome: True = LLM invocation attempted for this
+    case, False = explicitly skipped by routing policy, None = no routing
+    decision applies (e.g. E1).  Distinct from provider request counts
+    (Section C C3) and from llm_status success/failure."""
+    llm_routing_category: str = ""
+    llm_routing_reason: str = ""
+    """Machine-readable routing category/reason (see l3/routing.py)."""
+
     # --- raw output (for inspection) ---
     raw_output: dict[str, Any] = Field(default_factory=dict)
 
@@ -405,6 +415,32 @@ class DetectionContentMetrics(BaseModel):
     """Config wall-clock minus summed per-case latencies (unattributed
     overhead proxy; semantics vary by configuration — see Section C C1
     total_time_source).  Negative values are reported as measured."""
+
+    # LLM orchestration observability (additive).  Provider-available,
+    # invoked, succeeded and included-in-final are distinct states:
+    # llm_invoked counts routing decisions to invoke; Section C C3
+    # counts actual provider requests; *_success counts available results.
+    unique_sigma_matched_events: int = 0
+    """Cases with at least one Sigma detection (local or external)."""
+    llm_eligible_events: int = 0
+    """Cases that reached a routing decision (invoked or skipped)."""
+    llm_invoked_events: int = 0
+    llm_skipped_events: int = 0
+    llm_skip_reasons: dict[str, int] = Field(default_factory=dict)
+    llm_success_count: int = 0
+    """Cases with llm_status == 'available' (analysis completed)."""
+    llm_failure_count: int = 0
+    """Cases with llm_status in unavailable/partial/failed."""
+    rag_retrievals: int = 0
+    """Cases where RAG retrieval produced evidence (rag_available)."""
+    rag_documents_passed_to_llm: int = 0
+    """Retrieved-evidence items on cases whose LLM analysis completed."""
+    judge_passed_count: int = 0
+    judge_failed_count: int = 0
+    judge_review_count: int = 0
+    judge_skipped_count: int = 0
+    ai_only_findings: int = 0
+    """Cases with no deterministic alert but a completed LLM analysis."""
 
 
 # ---------------------------------------------------------------------------

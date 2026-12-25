@@ -283,6 +283,10 @@ Implemented in the additive `backend/intel/` package and described in full in [`
 
 Implemented in `backend/sigma_engine/` with local YAML rules under `backend/sigma_rules/{windows,linux,network,cloud}/` (three clearly-labelled local examples shipped; no SigmaHQ rules are downloaded). Sigma runs **alongside** the Part 2 rules at the `assess_events()` integration point — used only by the main pipeline and E1/E4/E5 — and its matches are attached as a separate, provenance-tagged `sigma_detections` section. Sigma never creates alerts, changes risk/evidence, or invokes LLM/RAG; E2/E3 never execute it. Supported subset: selections, `contains/startswith/endswith/gt/lt/re/exists/all`, wildcards, `and/or/not`, `1 of`/`all of`/`them`; correlations, pipes, `near`, and base64-style modifiers are explicitly unsupported (never treated as matches). ATT&CK tags resolve via the synchronised MITRE cache first, then existing/completed hardcoded fallback mappings (`mitre_cache` / `hardcoded_fallback` / `unresolved`). Full details: [`docs/sigma-integration.md`](docs/sigma-integration.md).
 
+### 8. Hybrid LLM Routing (deterministic-first, evidence fusion)
+
+A centralized policy in `backend/l3/routing.py` makes exactly one LLM-invocation decision per analysis unit, identically for single-event, batched, main-pipeline, and E4/E5 paths. Sigma matches are evidence, never a skip reason by themselves: deterministic-only completion requires **all** of (existing rule + Sigma agreement, evidence ≥ `AI_ROUTE_SKIP_MIN_EVIDENCE`, low deterministic risk ≤ `AI_ROUTE_SKIP_MAX_RISK_SCORE`, no technique conflict, no external-intelligence correlation need) and is recorded with a machine-readable reason. Sigma-only matches and suspicious unmatched events (indicators ≥ `AI_ROUTE_UNMATCHED_MIN_INDICATORS`, or novel/uncertain context) also reach AI analysis as labelled AI-only units with no fabricated risk score. Every final payload carries `llm_routing` {analyze, category, reason}; Judge validation remains deterministic-only. See [`docs/hybrid-orchestration.md`](docs/hybrid-orchestration.md).
+
 ---
 
 ## Evaluation Lab

@@ -13,6 +13,7 @@ from typing import Any
 from evaluation.configs.common import sigma_detections_for
 from l2.enricher import enrich_event
 from part2.api.assessment_routes import assess_events
+from sigma_engine.engine import evaluate_event_sigma
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,7 @@ def run(
     per_event_ms = elapsed_total_ms / max(len(normalized_events), 1)
 
     # Build one result per normalized event
-    for event in normalized_events:
+    for idx, event in enumerate(normalized_events):
         event_id = str(event.get("event_id", ""))
         matched_assessments = alert_index.get(event_id, [])
 
@@ -90,6 +91,12 @@ def run(
                 }
             )
         else:
+            # No deterministic alert — Sigma evidence is still recorded
+            # (deterministic-only architecture: no LLM/RAG involvement).
+            try:
+                unmatched_sigma = evaluate_event_sigma(enriched[idx])
+            except Exception:
+                unmatched_sigma = []
             results.append(
                 {
                     "event_id": event_id,
@@ -101,6 +108,7 @@ def run(
                     "risk_score_source": "none",
                     "mitre_technique_id": None,
                     "mitre_technique_name": None,
+                    "sigma_detections": unmatched_sigma,
                     "latency_ms": per_event_ms,
                     "raw_output": {},
                 }
