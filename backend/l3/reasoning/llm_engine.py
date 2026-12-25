@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 import uuid
 from datetime import datetime
 from typing import Any
@@ -72,10 +73,13 @@ class LLMEngine:
         """
         user_prompt = self._prompt_builder.build(assessment)
 
+        llm_start = time.time()
         logger.info(
-            "Starting LLM analysis | alert_id=%s | model=%s",
+            "Starting LLM analysis | alert_id=%s | model=%s | "
+            "provider=%s",
             assessment.alert_id,
             self._client.model,
+            self._client.provider,
         )
 
         try:
@@ -86,21 +90,38 @@ class LLMEngine:
                 max_tokens=AI_MAX_TOKENS,
             )
         except LLMUnavailableError as exc:
-            logger.warning("LLM unavailable: %s", exc)
+            elapsed = time.time() - llm_start
+            logger.warning(
+                "LLM unavailable | alert_id=%s | model=%s | "
+                "elapsed=%.3fs | error=%s",
+                assessment.alert_id,
+                self._client.model,
+                elapsed,
+                str(exc)[:200],
+            )
             return None, LLMStatus.UNAVAILABLE, str(exc)
 
         # Parse and validate response
         try:
             llm_analysis = self._parse_response(raw_text, assessment)
+            elapsed = time.time() - llm_start
             logger.info(
-                "LLM analysis complete | alert_id=%s", assessment.alert_id
+                "LLM analysis complete | alert_id=%s | model=%s | "
+                "elapsed=%.3fs",
+                assessment.alert_id,
+                self._client.model,
+                elapsed,
             )
             return llm_analysis, LLMStatus.AVAILABLE, None
         except Exception as exc:  # noqa: BLE001
+            elapsed = time.time() - llm_start
             logger.error(
-                "Failed to parse LLM response for alert_id=%s: %s",
+                "Failed to parse LLM response | alert_id=%s | model=%s | "
+                "elapsed=%.3fs | error=%s",
                 assessment.alert_id,
-                exc,
+                self._client.model,
+                elapsed,
+                str(exc)[:200],
             )
             # Return partial status — we got a response but couldn't parse it
             return None, LLMStatus.PARTIAL, (

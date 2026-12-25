@@ -231,7 +231,9 @@ def compute_metrics(
     m.section_c = build_section_c(config_id, case_results)
 
     # Detection-content metrics (additive): Sigma provenance split etc.
-    m.detection_content = build_detection_content_metrics(case_results)
+    m.detection_content = build_detection_content_metrics(
+        case_results, config_id=config_id
+    )
 
     return m
 
@@ -239,6 +241,7 @@ def compute_metrics(
 def build_detection_content_metrics(
     case_results: list[CaseConfigResult],
     *,
+    config_id: ConfigurationID | None = None,
     intel_delta: dict[str, Any] | None = None,
     unsupported_rule_count: int | None = None,
     sigma_evaluation_time_ms: float | None = None,
@@ -252,27 +255,71 @@ def build_detection_content_metrics(
     local_count = 0
     external_count = 0
     external_unique_events = 0
+    unique_sigma_events = 0
     overlap = 0
     additional_evidence = 0
     rag_hits_on_alerted: list[float] = []
+    llm_eligible = 0
+    llm_invoked_count = 0
+    llm_skipped_count = 0
+    llm_skip_reasons: dict[str, int] = {}
+    llm_success = 0
+    llm_failure = 0
+    rag_retrievals = 0
+    rag_docs_passed = 0
+    judge_passed = judge_failed = judge_review = judge_skipped = 0
+    ai_only = 0
 
     for case in case_results:
         external_here = 0
+        sigma_here = 0
         for det in case.sigma_detections or []:
             if not isinstance(det, dict):
                 continue
+            sigma_here += 1
             if str(det.get("rule_source", "")).startswith("sigma_external"):
                 external_count += 1
                 external_here += 1
                 additional_evidence += len(det.get("matched_evidence") or [])
             else:
                 local_count += 1
+        if sigma_here:
+            unique_sigma_events += 1
         if external_here:
             external_unique_events += 1
             if case.alert_fired:
                 overlap += 1
         if case.alert_fired:
             rag_hits_on_alerted.append(float(len(case.retrieved_evidence or [])))
+
+        # Routing observability: invoked/skipped are only counted where
+        # a routing decision exists (llm_invoked is not None, set by the
+        # orchestrator mapping or the config runners).  E1 stays 0.
+        if case.llm_invoked is not None:
+            llm_eligible += 1
+            if case.llm_invoked:
+                llm_invoked_count += 1
+            else:
+                llm_skipped_count += 1
+                reason = case.llm_routing_reason or "skipped"
+                llm_skip_reasons[reason] = llm_skip_reasons.get(reason, 0) + 1
+        if case.llm_status == "available":
+            llm_success += 1
+            rag_docs_passed += len(case.retrieved_evidence or [])
+            if not case.alert_fired:
+                ai_only += 1
+        elif case.llm_status in ("unavailable", "partial", "failed"):
+            llm_failure += 1
+        if case.rag_available:
+            rag_retrievals += 1
+        if case.judge_status == "passed":
+            judge_passed += 1
+        elif case.judge_status == "failed":
+            judge_failed += 1
+        elif case.judge_status == "review":
+            judge_review += 1
+        elif case.judge_status == "skipped":
+            judge_skipped += 1
 
     cache_hits = cache_lookups = api_requests = sync_failures = None
     if intel_delta:
@@ -326,6 +373,20 @@ def build_detection_content_metrics(
             else None
         ),
         processing_overhead_ms=overhead,
+        unique_sigma_matched_events=unique_sigma_events,
+        llm_eligible_events=llm_eligible,
+        llm_invoked_events=llm_invoked_count,
+        llm_skipped_events=llm_skipped_count,
+        llm_skip_reasons=llm_skip_reasons,
+        llm_success_count=llm_success,
+        llm_failure_count=llm_failure,
+        rag_retrievals=rag_retrievals,
+        rag_documents_passed_to_llm=rag_docs_passed,
+        judge_passed_count=judge_passed,
+        judge_failed_count=judge_failed,
+        judge_review_count=judge_review,
+        judge_skipped_count=judge_skipped,
+        ai_only_findings=ai_only,
     )
 
 

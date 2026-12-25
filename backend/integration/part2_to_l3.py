@@ -239,8 +239,17 @@ def _retrieve_vector_cti(
 def to_l3_assessment(
     assessment: Part2SecurityAssessment,
     enriched_events: dict[str, ContextEnrichedEvent] | None = None,
+    graph_retriever: Any = None,
+    graph_config: Any = None,
 ) -> L3SecurityAssessment:
-    """Translate one Part 2 assessment into the L3 input contract."""
+    """Translate one Part 2 assessment into the L3 input contract.
+
+    ``graph_retriever`` is an optional :class:`knowledge_graph.retriever.GraphRetriever`.
+    When supplied, graph-derived context is fetched for this alert and
+    carried through as ``graph_context`` on the L3 assessment.  When
+    absent (or when graph support is disabled), ``graph_context`` is an
+    empty list — existing callers are unaffected.
+    """
 
     alert = assessment.alert
     lookup = enriched_events or {}
@@ -275,6 +284,34 @@ def to_l3_assessment(
         if len(combined_cti) >= MAX_CTI_ITEMS:
             break
 
+    # 3. Graph context — bounded retrieval from the Knowledge Graph.
+    #    Runs only when a retriever is supplied; failures degrade to
+    #    empty context and never block the pipeline.
+    graph_context: list[dict[str, Any]] = []
+    if graph_retriever is not None:
+        try:
+            graph_result = graph_retriever.retrieve(
+                alert_id=alert.alert_id,
+                enriched_events=matched,
+            )
+            if isinstance(graph_result, dict) and not graph_result.get("empty", True):
+                graph_context = list(graph_result.get("nodes", []))
+                # Also attach relationship descriptors under a separate
+                # key so the prompt builder can render them.
+                graph_context.append(
+                    {
+                        "_graph_relationships": list(
+                            graph_result.get("relationships", [])
+                        ),
+                        "_graph_source_events": list(
+                            graph_result.get("source_events", [])
+                        ),
+                    }
+                )
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.warning("Graph retrieval failed for alert %s: %s", alert.alert_id, exc)
+            graph_context = []
+
     return L3SecurityAssessment(
         alert_id=alert.alert_id,
         alert=AlertInfo(
@@ -306,5 +343,6 @@ def to_l3_assessment(
         # sections (prompt builder presents them bounded and labelled).
         sigma_detections=list(getattr(assessment, "sigma_detections", []) or []),
         external_intelligence=external_intelligence,
+        graph_context=graph_context,
     )
 

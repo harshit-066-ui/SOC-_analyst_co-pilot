@@ -77,6 +77,13 @@ class Explainer:
     @staticmethod
     def _why_risk(a: SecurityAssessment) -> str:
         """Explain the deterministic risk score from PART 2."""
+        if a.triggering_rule.id in ("SIGMA_ONLY", "UNMATCHED_SUSPICIOUS"):
+            return (
+                "No deterministic risk score was assigned: no Part 2 rule fired "
+                "for this event. This unit reached AI analysis via hybrid routing "
+                "(Sigma-only or unmatched-suspicious); any AI finding is "
+                "provisional and subject to Judge validation and analyst review."
+            )
         risk = a.risk
         parts: list[str] = [
             f"The deterministic risk score is {risk.score:.1f}/100 (level: {risk.level}), "

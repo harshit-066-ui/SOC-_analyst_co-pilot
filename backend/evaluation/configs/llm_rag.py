@@ -22,6 +22,7 @@ from evaluation.configs.common import (
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
 from l3.config import AI_MAX_TOKENS
+from l3.routing import decide_existing
 from l3.reasoning.ai_client import LLMUnavailableError, AIClient
 
 logger = logging.getLogger(__name__)
@@ -205,6 +206,9 @@ def run(
                     "llm_summary": parsed.get("summary", ""),
                     "llm_reasoning": parsed.get("reasoning", ""),
                     "llm_status": "available",
+                    "llm_invoked": True,
+                    "llm_routing_category": "ai_contextual",
+                    "llm_routing_reason": "llm_rag_architecture",
                     "llm_model": client.model,
                     "llm_recommendation": parsed.get("recommendations", []),
                     "mitre_technique_id": (
@@ -232,6 +236,9 @@ def run(
                     "risk_level": None,
                     "risk_score_source": "none",
                     "llm_status": "unavailable",
+                    "llm_invoked": True,
+                    "llm_routing_category": "ai_contextual",
+                    "llm_routing_reason": "llm_rag_architecture",
                     "llm_model": client.model,
                     "latency_ms": latency_ms,
                     "error": str(exc),
@@ -254,6 +261,9 @@ def run(
                     "risk_level": None,
                     "risk_score_source": "none",
                     "llm_status": "failed",
+                    "llm_invoked": True,
+                    "llm_routing_category": "ai_contextual",
+                    "llm_routing_reason": "llm_rag_architecture",
                     "llm_model": getattr(client, "model", None),
                     "latency_ms": latency_ms,
                     "error": str(exc),

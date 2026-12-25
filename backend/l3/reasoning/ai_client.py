@@ -30,7 +30,9 @@ import ssl
 from typing import Any, Callable
 
 import httpx
+import time
 import truststore
+import uuid
 
 from l3.config import (
     AI_API_KEY,
@@ -298,12 +300,27 @@ class AIClient:
         unrecoverable error occurs.
         """
         if not self._api_key:
+            elapsed = time.time() - request_start
+            logger.error(
+                "LLM request failed | request_id=%s | provider=%s | "
+                "model=%s | status=failed | elapsed=%.3fs | "
+                "error=API_KEY_NOT_CONFIGURED",
+                request_id, self.provider, self.primary_model, elapsed,
+            )
             raise LLMUnavailableError(
                 "AI_API_KEY is not set. "
                 "Export the variable in your shell or .env file."
             )
 
         if self.connection_failure is not None:
+            elapsed = time.time() - request_start
+            logger.error(
+                "LLM request failed | request_id=%s | provider=%s | "
+                "model=%s | status=failed | elapsed=%.3fs | "
+                "error=connection_failure: %s",
+                request_id, self.provider, self.primary_model, elapsed,
+                self.connection_failure,
+            )
             raise LLMUnavailableError(
                 "AI provider is unreachable due to a connection/infrastructure "
                 "failure; no further requests will be attempted in this "
@@ -311,6 +328,10 @@ class AIClient:
             )
 
         self.request_count += 1
+
+        # Generate a request ID for tracing this LLM call through logs
+        request_id = f"req_{int(time.time()*1000)}_{self.request_count}"
+        request_start = time.time()
 
         # Configured completion-token budget for this call (the value the
         # caller/env asked for).  The *effective* per-model budget is
@@ -326,6 +347,13 @@ class AIClient:
                 if self.default_max_tokens is not None
                 else AI_MAX_TOKENS
             )
+        )
+
+        logger.info(
+            "LLM request started | request_id=%s | provider=%s | model=%s | "
+            "configured_max_tokens=%d",
+            request_id, self.provider, self.primary_model,
+            configured_max_tokens,
         )
         self.last_configured_max_tokens = configured_max_tokens
         self.last_truncated = False
@@ -343,6 +371,16 @@ class AIClient:
         )
         if primary_content is not None:
             self.last_used_model = self.primary_model
+            elapsed = time.time() - request_start
+            usage = self.last_usage if isinstance(self.last_usage, dict) else {}
+            logger.info(
+                "LLM request completed | request_id=%s | provider=%s | "
+                "model=%s | status=success | "
+                "elapsed=%.3fs | completion_tokens=%s | "
+                "finish_reason=%s",
+                request_id, self.provider, self.primary_model, elapsed,
+                usage.get("completion_tokens"), self.last_finish_reason,
+            )
             return primary_content
 
         # 2. Attempt Fallback Model
@@ -365,7 +403,16 @@ class AIClient:
             )
             if fallback_content is not None:
                 self.last_used_model = self.fallback_model
-                logger.info("Fallback model %s succeeded", self.fallback_model)
+                elapsed = time.time() - request_start
+                usage = self.last_usage if isinstance(self.last_usage, dict) else {}
+                logger.info(
+                    "LLM request completed | request_id=%s | provider=%s | "
+                    "model=%s | status=success | "
+                    "elapsed=%.3fs | completion_tokens=%s | "
+                    "finish_reason=%s (fallback)",
+                    request_id, self.provider, self.fallback_model, elapsed,
+                    usage.get("completion_tokens"), self.last_finish_reason,
+                )
                 return fallback_content
 
             logger.error(
@@ -376,12 +423,28 @@ class AIClient:
                 primary_err,
                 fallback_err,
             )
+            elapsed = time.time() - request_start
+            logger.error(
+                "LLM request failed | request_id=%s | provider=%s | "
+                "models=[%s, %s] | status=failed | elapsed=%.3fs | "
+                "primary_error=%s | fallback_error=%s",
+                request_id, self.provider, self.primary_model,
+                self.fallback_model, elapsed,
+                str(primary_err)[:200], str(fallback_err)[:200],
+            )
             raise LLMUnavailableError(
                 f"Both primary model ({self.primary_model}) and fallback model "
                 f"({self.fallback_model}) failed. "
                 f"Primary: {primary_err}; Fallback: {fallback_err}"
             ) from fallback_err
 
+        elapsed = time.time() - request_start
+        logger.error(
+            "LLM request failed | request_id=%s | provider=%s | "
+            "model=%s | status=failed | elapsed=%.3fs | error=%s",
+            request_id, self.provider, self.primary_model, elapsed,
+            str(primary_err)[:200],
+        )
         raise (
             primary_err
             if isinstance(primary_err, LLMUnavailableError)

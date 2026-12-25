@@ -58,6 +58,7 @@ class PromptBuilder:
             self._section_rule(assessment),
             self._section_sigma(assessment),
             self._section_external_intel(assessment),
+            self._section_graph(assessment),
             self._section_risk_factors(assessment),
             self._section_cti(assessment),
             self._section_evidence(assessment),
@@ -219,6 +220,69 @@ class PromptBuilder:
         return "\n".join(lines)
 
     @staticmethod
+    def _section_graph(
+        a: SecurityAssessment, max_nodes: int = 10, max_rels: int = 15, chars: int = 120
+    ) -> str:
+        """Graph-derived context from the lightweight Knowledge Graph.
+
+        Lists connected entities, relationship types, supporting event IDs,
+        and provenance.  Clearly labelled as graph-derived so the LLM does
+        not confuse it with vector retrieval or external intelligence.
+        """
+        graph_context = list(getattr(a, "graph_context", []) or [])
+        if not graph_context:
+            return ""
+        lines = ["=== [GRAPH-RETRIEVED CONTEXT] ==="]
+        relationship_nodes = []
+        for item in graph_context[:max_nodes]:
+            if not isinstance(item, dict):
+                continue
+            # Special marker entry carrying relationships + source events.
+            if "_graph_relationships" in item:
+                relationship_nodes = list(item.get("_graph_relationships", []))
+                source_events = list(item.get("_graph_source_events", []))
+                lines.append(
+                    f"Source events: {', '.join(source_events[:10])}"
+                )
+                continue
+            node_id = item.get("node_id", "?")
+            node_type = item.get("node_type", "?")
+            value = item.get("value", "?")
+            props = item.get("properties", {}) or {}
+            src_events = item.get("source_event_ids", []) or []
+            # Build a compact, human-readable line.
+            extra = ""
+            if props:
+                prop_str = "; ".join(
+                    f"{k}={v}" for k, v in list(props.items())[:3]
+                )
+                extra = f" [{prop_str}]"
+            lines.append(
+                f"  {node_type.upper()}: {value}{extra}"
+                f" (evidence: {', '.join(src_events[:5])})"
+            )
+        if relationship_nodes:
+            lines.append("Relationships:")
+            for rel in relationship_nodes[:max_rels]:
+                if not isinstance(rel, dict):
+                    continue
+                src = rel.get("source_id", "?")
+                tgt = rel.get("target_id", "?")
+                rtype = rel.get("relationship_type", "?")
+                src_events = rel.get("source_event_ids", []) or []
+                lines.append(
+                    f"  {src} --{rtype}--> {tgt}"
+                    f" (evidence: {', '.join(src_events[:5])})"
+                )
+        lines.append(
+            "Graph relationships are recorded associations supported by "
+            "event evidence — they do not prove malicious activity by "
+            "themselves.  Do not invent relationships or techniques not "
+            "listed here."
+        )
+        return "\n".join(lines)
+
+    @staticmethod
     def _section_rule(a: SecurityAssessment) -> str:
         r = a.triggering_rule
         lines = [
@@ -234,6 +298,13 @@ class PromptBuilder:
     @staticmethod
     def _section_risk_factors(a: SecurityAssessment) -> str:
         risk = a.risk
+        if a.triggering_rule.id in ("SIGMA_ONLY", "UNMATCHED_SUSPICIOUS"):
+            return (
+                "=== [RISK FACTORS] ===\n"
+                "No deterministic risk score exists for this unit (no Part 2 rule fired).\n"
+                "Do NOT assign, quote, or invent a risk score. "
+                "Analyse the evidence only; any AI-only finding is provisional."
+            )
         lines = [
             "=== [RISK FACTORS] ===",
             f"Risk Score : {risk.score:.1f} / 100  (AUTHORITATIVE — do not change)",
@@ -290,6 +361,8 @@ class PromptBuilder:
             "- supporting_evidence must list verbatim field values from the evidence.\n"
             "- mitre_interpretation must only reference technique_ids from [MITRE MAPPING] or [SIGMA DETECTIONS].\n"
             "- If a field above shows 'not available', do not assume a value for it.\n"
+            "- [GRAPH-RETRIEVED CONTEXT] lists recorded entity relationships from event evidence.  "
+            "A relationship does not prove malicious activity; do not invent relationships.\n"
             "- Return ONLY the JSON object. No preamble, no trailing text.\n"
         )
 

@@ -601,6 +601,15 @@ const SECTION_C_ROWS = [
   { label: "DET · Retrieval Hits / Alerted Case", get: m => m.detection_content?.retrieval_hits_per_alerted_case, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : parseFloat(v).toFixed(2) },
   { label: "DET · Sigma Evaluation Time", get: m => m.detection_content?.sigma_evaluation_time_ms, fmt: v => fmtMs(v) },
   { label: "DET · Processing Overhead", get: m => m.detection_content?.processing_overhead_ms, fmt: v => fmtMs(v) },
+  { label: "DET · Unique Sigma-Matched Events", get: m => m.detection_content?.unique_sigma_matched_events, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · LLM Eligible Events", get: m => m.detection_content?.llm_eligible_events, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · LLM Invoked Events", get: m => m.detection_content?.llm_invoked_events, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · LLM Skipped (Routing)", get: m => m.detection_content?.llm_skipped_events, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · LLM Success / Failure", get: m => (m.detection_content?.llm_success_count == null && m.detection_content?.llm_failure_count == null) ? null : `${m.detection_content?.llm_success_count ?? 0} / ${m.detection_content?.llm_failure_count ?? 0}`, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · RAG Retrievals", get: m => m.detection_content?.rag_retrievals, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · RAG Docs Passed to LLM", get: m => m.detection_content?.rag_documents_passed_to_llm, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · Judge Passed/Failed/Skipped", get: m => (m.detection_content?.judge_passed_count == null && m.detection_content?.judge_failed_count == null && m.detection_content?.judge_skipped_count == null) ? null : `${m.detection_content?.judge_passed_count ?? 0} / ${m.detection_content?.judge_failed_count ?? 0} / ${m.detection_content?.judge_skipped_count ?? 0}`, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
+  { label: "DET · AI-Only Findings", get: m => m.detection_content?.ai_only_findings, fmt: v => v == null ? '<span class="metric-na">N/A</span>' : v },
 ];
 
 function renderSectionC(configIds, metrics) {

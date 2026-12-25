@@ -36,7 +36,13 @@ from l3.batching import (
     CorrelationEngine,
     form_batches,
 )
+from l3.models.schemas import LLMStatus
 from l3.orchestrator import Part3Orchestrator
+from l3.routing import plan_units
+from knowledge_graph.builder import GraphBuilder
+from knowledge_graph.config import KGConfig
+from knowledge_graph.graph import KnowledgeGraph
+from knowledge_graph.retriever import GraphRetriever
 from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment
 from performance import TimingCollector
@@ -85,6 +91,7 @@ def analyze_assessments(
     enriched_index: dict[str, ContextEnrichedEvent],
     max_alerts: int = DEFAULT_MAX_LLM_ALERTS,
     timing: TimingCollector | None = None,
+    graph_retriever: GraphRetriever | None = None,
 ) -> list[dict[str, Any]]:
     """Part 2 assessments -> L3 FinalSecurityAssessment payloads.
 
@@ -100,32 +107,45 @@ def analyze_assessments(
 
     The returned list keeps the ORIGINAL assessment order, so the
     existing output contract (order and per-alert payload) is preserved.
+
+    ``graph_retriever`` is an optional :class:`GraphRetriever` built once
+    for the whole pipeline run.  When supplied, graph-derived context is
+    attached to each L3 assessment; when absent, ``graph_context`` is an
+    empty list and behaviour is unchanged.
     """
     timing = timing or TimingCollector()
 
     selected = assessments[:max_alerts]
     skipped = len(assessments) - len(selected)
 
-    # -- 1. L3 input conversion (RAG retrieval executes inside) ---------
-    l3_inputs: dict[str, Any] = {}
+    # -- 1. Hybrid routing plan + L3 conversion (RAG inside conversion) --
+    # Centralized policy (l3/routing.py): existing-rule units, plus
+    # Sigma-only / unmatched-suspicious units for events no Part 2 rule
+    # covered.  Deterministic-only skips are explicit and reason-coded;
+    # Sigma matches alone never suppress analysis.
     rag_time_per_alert: dict[str, float] = {}
-    rag_total = 0.0
-    correlation_start = time.perf_counter()
+    rag_total_holder = [0.0]
 
-    for assessment in selected:
+    def _convert(assessment):
         reset_rag_timings()
-        l3_input = to_l3_assessment(assessment, enriched_index)
+        l3_input = to_l3_assessment(
+            assessment, enriched_index, graph_retriever=graph_retriever
+        )
         rag_elapsed = consume_rag_timings()
         rag_time_per_alert[assessment.alert.alert_id] = rag_elapsed
-        rag_total += rag_elapsed
-        l3_inputs[assessment.alert.alert_id] = l3_input
+        rag_total_holder[0] += rag_elapsed
+        return l3_input
 
-    if rag_total > 0:
-        timing.accumulate("rag_vector_retrieval", rag_total)
-    else:
-        # RAG executed (inside conversion) even when it returned nothing
-        # measurable above zero — it did run.
-        timing.accumulate("rag_vector_retrieval", rag_total)
+    correlation_start = time.perf_counter()
+    existing_units, extra_units, decisions, skipped_units = plan_units(
+        assessments, enriched_index, max_alerts, _convert
+    )
+    analyze_units = [
+        u for u in existing_units + extra_units if decisions[u.alert_id].analyze
+    ]
+    l3_inputs: dict[str, Any] = {u.alert_id: u for u in analyze_units}
+
+    timing.accumulate("rag_vector_retrieval", rag_total_holder[0])
 
     # -- 2. Deterministic correlation ------------------------------------
     correlation = _correlation.correlate(list(l3_inputs.values()))
@@ -190,7 +210,9 @@ def analyze_assessments(
             final = _part3.analyze_from_llm(
                 assessment, analysis, status, error, timing=timing
             )
-            final_by_id[aid] = final.model_dump(mode="json")
+            payload = final.model_dump(mode="json")
+            payload["llm_routing"] = decisions[aid].as_dict()
+            final_by_id[aid] = payload
             timing.accumulate("result_assembly", time.perf_counter() - t_assemble)
 
             if analysis is not None:
@@ -217,6 +239,30 @@ def analyze_assessments(
         # collector — snapshot deltas taken around the alert loop).
         timing.add_batch_record(batch_record)
 
+    # Deterministic-only routed units: assembled without any LLM call,
+    # labelled skipped (never passed/available) with the policy reason.
+    for unit in skipped_units:
+        decision = decisions[unit.alert_id]
+        final = _part3.analyze_from_llm(
+            unit,
+            None,
+            LLMStatus.UNAVAILABLE,
+            f"LLM skipped by hybrid routing policy: {decision.reason}",
+            timing=timing,
+        )
+        payload = final.model_dump(mode="json")
+        payload["llm_routing"] = decision.as_dict()
+        payload["llm_status"] = "skipped"
+        payload["llm_invoked"] = False
+        payload["final_status"] = "deterministic_only"
+        final_by_id[unit.alert_id] = payload
+
+    routing_reasons: dict[str, int] = {}
+    for decision in decisions.values():
+        routing_reasons[decision.reason] = routing_reasons.get(decision.reason, 0) + 1
+    timing.set_overall("llm_skipped_by_routing", len(skipped_units))
+    timing.set_overall("llm_routed_extra_units", len(extra_units))
+    timing.set_overall("llm_routing_reasons", routing_reasons)
     timing.set_overall("successful_alerts", successful)
     timing.set_overall("failed_alerts", failed)
     # Actual request/retry totals — measured client deltas, fail-fast
@@ -240,12 +286,19 @@ def analyze_assessments(
             "entered a connection-failure (fail-fast) state.",
         )
 
-    # Preserve ORIGINAL assessment order in the returned list.
-    return [
-        final_by_id[assessment.alert.alert_id]
-        for assessment in selected
-        if assessment.alert.alert_id in final_by_id
+    # Preserve ORIGINAL assessment order, then routed extra units
+    # (Sigma-only / unmatched-suspicious) in event order.
+    ordered = [
+        final_by_id[unit.alert_id]
+        for unit in existing_units
+        if unit.alert_id in final_by_id
     ]
+    ordered.extend(
+        final_by_id[unit.alert_id]
+        for unit in extra_units
+        if unit.alert_id in final_by_id
+    )
+    return ordered
 
 
 # ---------------------------------------------------------------------------
@@ -295,13 +348,42 @@ def run_pipeline(
     with timing.measure("part2_rules_and_risk"):
         assessments = assess_events(enriched_events)
 
+    # -- Graph construction (once per pipeline execution) ----------------
+    # Built after Part 2 so it can use the enriched events' entities,
+    # MITRE mappings, and external intelligence.  Built regardless of
+    # run_llm so the graph exists for any downstream consumer; retrieval
+    # itself is gated by the graph_retriever being passed to L3 only when
+    # LLM analysis runs.
+    graph: KnowledgeGraph | None = None
+    graph_retriever: GraphRetriever | None = None
+    if KGConfig().enabled and enriched_events:
+        t_graph = time.perf_counter()
+        try:
+            builder = GraphBuilder(config=KGConfig())
+            graph = builder.build(enriched_events)
+            graph_retriever = GraphRetriever(config=KGConfig())
+            timing.accumulate(
+                "graph_construction", time.perf_counter() - t_graph
+            )
+            timing.set_overall("graph_node_count", graph.node_count())
+            timing.set_overall(
+                "graph_relationship_count", graph.relationship_count()
+            )
+        except Exception as exc:  # graph build must never fail the pipeline
+            logger.warning("Graph construction failed: %s", exc)
+            graph = None
+            graph_retriever = None
+
     final_assessments: list[dict[str, Any]] = []
-    if run_llm and assessments:
+    # Routed extras (Sigma-only / unmatched-suspicious) must reach L3
+    # even when zero Part 2 alerts fired — assessments may be empty here.
+    if run_llm and (assessments or enriched_events):
         final_assessments = analyze_assessments(
             assessments,
             index_by_event_id(enriched_events),
             max_alerts=max_alerts,
             timing=timing,
+            graph_retriever=graph_retriever,
         )
     else:
         timing.mark_not_executed(

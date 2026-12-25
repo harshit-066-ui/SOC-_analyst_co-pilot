@@ -154,6 +154,39 @@ LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 """Logging level for the application."""
 
 # ---------------------------------------------------------------------------
+# Hybrid LLM routing policy (centralized in l3/routing.py)
+# Deterministic-only completion is allowed ONLY when every skip criterion
+# is met; defaults are conservative against missed attacks.
+# ---------------------------------------------------------------------------
+
+AI_ROUTING_ENABLED: bool = os.getenv("AI_ROUTING_ENABLED", "true").strip().lower() in (
+    "1", "true", "yes", "on",
+)
+"""Master switch for selective LLM invocation.  False = analyse every
+eligible unit (legacy behaviour for existing-rule assessments)."""
+
+AI_ROUTE_SKIP_MIN_EVIDENCE: int = _int_env("AI_ROUTE_SKIP_MIN_EVIDENCE", default=5)
+"""Minimum structured-evidence items required for deterministic-only skip."""
+
+AI_ROUTE_SKIP_MAX_RISK_SCORE: float = float(
+    os.getenv("AI_ROUTE_SKIP_MAX_RISK_SCORE") or 25
+)
+"""Maximum deterministic risk score eligible for deterministic-only skip."""
+
+AI_ROUTE_UNMATCHED_MIN_INDICATORS: int = _int_env(
+    "AI_ROUTE_UNMATCHED_MIN_INDICATORS", default=2
+)
+"""Suspicious-indicator count at which an unmatched event reaches AI review."""
+
+AI_ROUTE_SUSPICIOUS_EVENT_TYPES: str = os.getenv(
+    "AI_ROUTE_SUSPICIOUS_EVENT_TYPES",
+    "authentication_failure,privilege_escalation,process_execution",
+)
+"""Comma-separated normalized event_type values counted as suspicious
+indicators for unmatched-event routing (substring matches for
+malware/c2/intrusion/exploit are always counted)."""
+
+# ---------------------------------------------------------------------------
 # Backward-compatibility aliases (used by existing code that still imports
 # the old OPENROUTER_* names directly — no other file needs to change).
 # ---------------------------------------------------------------------------

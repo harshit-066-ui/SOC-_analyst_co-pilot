@@ -1,0 +1,4399 @@
+{
+  "dataset_name": "witfoo_precinct6_cybersecurity",
+  "version": "1.0.0",
+  "huggingface_repo": "witfoo/precinct6-cybersecurity",
+  "huggingface_revision": "main",
+  "license": "apache-2.0",
+  "extraction_date": "2026-12-14T15:06:37.662575Z",
+  "seed": 20261214,
+  "target_categories": [
+    "wazuh",
+    "suricata",
+    "firewall"
+  ],
+  "target_scenarios_per_category": 50,
+  "max_events_per_scenario": 8,
+  "scenario_counts": {
+    "wazuh": {
+      "scenarios": 50,
+      "events_emitted": 209,
+      "labels": {
+        "malicious": 20,
+        "suspicious": 10,
+        "benign": 20
+      }
+    },
+    "suricata": {
+      "scenarios": 50,
+      "events_emitted": 286,
+      "labels": {
+        "malicious": 20,
+        "suspicious": 15,
+        "benign": 15
+      }
+    },
+    "firewall": {
+      "scenarios": 50,
+      "events_emitted": 240,
+      "labels": {
+        "malicious": 25,
+        "suspicious": 15,
+        "benign": 10
+      }
+    }
+  },
+  "source_stream_distribution": [
+    {
+      "category": "firewall",
+      "stream": "cisco_asa",
+      "parquet_table": "signals",
+      "events": 138
+    },
+    {
+      "category": "firewall",
+      "stream": "meraki",
+      "parquet_table": "incident_signals",
+      "events": 101
+    },
+    {
+      "category": "firewall",
+      "stream": "meraki_l7_firewall",
+      "parquet_table": "incident_signals",
+      "events": 1
+    },
+    {
+      "category": "suricata",
+      "stream": "aws_vpc_flow_log",
+      "parquet_table": "incident_signals",
+      "events": 107
+    },
+    {
+      "category": "suricata",
+      "stream": "aws_vpc_flow_log",
+      "parquet_table": "signals",
+      "events": 120
+    },
+    {
+      "category": "suricata",
+      "stream": "barracuda_waf",
+      "parquet_table": "incident_signals",
+      "events": 14
+    },
+    {
+      "category": "suricata",
+      "stream": "barracuda_waf",
+      "parquet_table": "signals",
+      "events": 19
+    },
+    {
+      "category": "suricata",
+      "stream": "dnsmasq",
+      "parquet_table": "signals",
+      "events": 16
+    },
+    {
+      "category": "suricata",
+      "stream": "network_communication",
+      "parquet_table": "signals",
+      "events": 10
+    },
+    {
+      "category": "wazuh",
+      "stream": "crond",
+      "parquet_table": "signals",
+      "events": 8
+    },
+    {
+      "category": "wazuh",
+      "stream": "linux_audit",
+      "parquet_table": "signals",
+      "events": 2
+    },
+    {
+      "category": "wazuh",
+      "stream": "microsoft-windows-security-auditing",
+      "parquet_table": "incident_signals",
+      "events": 29
+    },
+    {
+      "category": "wazuh",
+      "stream": "microsoft-windows-security-auditing",
+      "parquet_table": "signals",
+      "events": 149
+    },
+    {
+      "category": "wazuh",
+      "stream": "pam",
+      "parquet_table": "signals",
+      "events": 2
+    },
+    {
+      "category": "wazuh",
+      "stream": "service control manager",
+      "parquet_table": "signals",
+      "events": 8
+    },
+    {
+      "category": "wazuh",
+      "stream": "sshd",
+      "parquet_table": "signals",
+      "events": 3
+    },
+    {
+      "category": "wazuh",
+      "stream": "systemd_logind",
+      "parquet_table": "signals",
+      "events": 8
+    }
+  ],
+  "provenance_distribution": {
+    "adapter_compatible_transformation": 735
+  },
+  "native_source_count": 0,
+  "adapter_compatible_transformation_count": 735,
+  "supplemental_source_count": 0,
+  "synthetic_count": 0,
+  "dataset_fingerprint": "5089fa7f8109f5135c422cfbfdf5e663f46348e79e87494b96c8496d19d371e2",
+  "shortages": [],
+  "scenarios": [
+    {
+      "scenario_id": "WAZ-0001",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "privilege_escalation"
+      ],
+      "incident_ids": [
+        "f10c7270-1228-11ed-99ed-adca11e4059c"
+      ],
+      "original_artifact_ids": [
+        "b784b491-1165-11ed-ad5e-9b7c40b93c4a",
+        "f844f031-1165-11ed-ad5e-9b7c40b93c4a"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0002",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "e86031b0-5c88-11ee-8e0e-93298c809ccb"
+      ],
+      "original_artifact_ids": [
+        "71d61115-5c88-11ee-943c-02c153059a64",
+        "71d610fd-5c88-11ee-943b-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0003",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "17405fb0-74ed-11ee-b305-2f705667762b"
+      ],
+      "original_artifact_ids": [
+        "ed5abaf1-74ec-11ee-b439-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0004",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "7d10a180-37cd-11ef-8a7c-c19d66951d9d"
+      ],
+      "original_artifact_ids": [
+        "55fb0e9d-37cd-11ef-a2d7-02c153059a64",
+        "55625bf0-37cd-11ef-8f66-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0005",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "deb73990-37db-11ef-8920-7b0131c8dacd"
+      ],
+      "original_artifact_ids": [
+        "c0419511-37db-11ef-9ad2-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0006",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "b6a64540-3894-11ef-9886-6d7b69074124"
+      ],
+      "original_artifact_ids": [
+        "031a1566-3881-11ef-9aee-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0007",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "144a2220-3895-11ef-a303-cbfdff6cb41c"
+      ],
+      "original_artifact_ids": [
+        "1e589c67-388d-11ef-af4c-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0008",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 3,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "d109ef30-3890-11ef-9f59-ebb33e77127a"
+      ],
+      "original_artifact_ids": [
+        "4a38afab-388d-11ef-b613-02c153059a64",
+        "4906d7f8-388d-11ef-a78e-02c153059a64",
+        "4906d7c0-388d-11ef-a78b-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0009",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "1c02fcf0-38a2-11ef-9886-6d7b69074124"
+      ],
+      "original_artifact_ids": [
+        "ead7cf6d-38a1-11ef-948f-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0010",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "d3f4d520-38c7-11ef-a303-cbfdff6cb41c"
+      ],
+      "original_artifact_ids": [
+        "a6e2e83e-38c7-11ef-a731-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0011",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "49f14940-393e-11ef-8ee6-cbf56dece0f0"
+      ],
+      "original_artifact_ids": [
+        "237c902c-393e-11ef-99cd-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0012",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 5,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "1618b5a0-395b-11ef-a275-970186e22baf"
+      ],
+      "original_artifact_ids": [
+        "edd2ccc9-395a-11ef-be08-02c153059a64",
+        "edd2ccb3-395a-11ef-be06-02c153059a64",
+        "edd2cc64-395a-11ef-be02-02c153059a64",
+        "edd2cc01-395a-11ef-be00-02c153059a64",
+        "ed3a0930-395a-11ef-9c28-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0013",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "10235780-3a24-11ef-b7a9-f75826131ec4"
+      ],
+      "original_artifact_ids": [
+        "b9b04a45-3a15-11ef-b238-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0014",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "58f2c4f0-3a29-11ef-bb29-bfcf501c62b2"
+      ],
+      "original_artifact_ids": [
+        "816c3ce8-3a25-11ef-87a9-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0015",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "a4566410-3a29-11ef-bb29-bfcf501c62b2"
+      ],
+      "original_artifact_ids": [
+        "78462804-3a28-11ef-8de7-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0016",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "a460d970-3a2b-11ef-abd6-2b5c7eec40ca"
+      ],
+      "original_artifact_ids": [
+        "8d99e873-3a2b-11ef-b46e-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0017",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "f0317e50-3a43-11ef-abd6-2b5c7eec40ca"
+      ],
+      "original_artifact_ids": [
+        "c6a61892-3a43-11ef-aad3-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0018",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "f3151190-3b88-11ef-ace4-eda89703af98"
+      ],
+      "original_artifact_ids": [
+        "d3423445-3b88-11ef-877f-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0019",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "a6f35c50-3bb9-11ef-8312-f36fe2661d33"
+      ],
+      "original_artifact_ids": [
+        "2b076941-3bab-11ef-a938-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0020",
+      "category": "wazuh",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [
+        "e3a765e0-3bb6-11ef-9b87-3d2360610d77"
+      ],
+      "original_artifact_ids": [
+        "b8f85e94-3bb6-11ef-8174-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0021",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "25586c4f-4b45-11ef-8341-02c153059a64",
+        "1e59119b-4b45-11ef-a71c-02c153059a64",
+        "1aa19618-4b45-11ef-9dbc-02c153059a64",
+        "27b358bd-4b45-11ef-b7c1-02c153059a64",
+        "427f4409-4b45-11ef-9b53-02c153059a64",
+        "393970b8-4b45-11ef-86d2-02c153059a64",
+        "88da3ff4-4b45-11ef-ad62-02c153059a64",
+        "c0e294eb-4b45-11ef-9811-02c153059a64",
+        "bb235397-4b45-11ef-bb91-02c153059a64",
+        "c0eae646-4b45-11ef-9a3c-02c153059a64",
+        "d5a6fff8-4b45-11ef-8d9c-02c153059a64",
+        "e0edce77-4b45-11ef-b946-02c153059a64",
+        "df234186-4b45-11ef-8fb4-02c153059a64",
+        "f88388ff-4b45-11ef-831c-02c153059a64",
+        "1ac58bb5-4b46-11ef-881f-02c153059a64",
+        "18fae3df-4b46-11ef-8002-02c153059a64",
+        "4f8718e2-4b46-11ef-914a-02c153059a64",
+        "6a182468-4b46-11ef-9f33-02c153059a64",
+        "6c9e1025-4b46-11ef-b702-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0022",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 7,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "9568e69d-4b45-11ef-80a4-02c153059a64",
+        "9ac252e5-4b45-11ef-bf21-02c153059a64",
+        "a44ff58e-4b45-11ef-8d80-02c153059a64",
+        "a3ccdf78-4b45-11ef-ac82-02c153059a64",
+        "a33404e8-4b45-11ef-8849-02c153059a64",
+        "1a2cad19-4b46-11ef-af54-02c153059a64",
+        "372e8bac-4b46-11ef-9809-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0023",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4cf60746-4b71-11ef-abb4-02c153059a64",
+        "4cf60537-4b71-11ef-abae-02c153059a64",
+        "a11aa1fb-4b71-11ef-a802-02c153059a64",
+        "ad55e4e3-4b71-11ef-92ea-02c153059a64",
+        "a76cc609-4b71-11ef-b2e9-02c153059a64",
+        "a6d40455-4b71-11ef-a1cf-02c153059a64",
+        "4175518f-4b72-11ef-9037-02c153059a64",
+        "4195aee8-4b72-11ef-95d7-02c153059a64",
+        "73f504cc-4b72-11ef-8600-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0024",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 7,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4f141db2-4b71-11ef-9792-02c153059a64",
+        "4e7b5a3e-4b71-11ef-88b9-02c153059a64",
+        "7b5eab3a-4b71-11ef-8e5f-02c153059a64",
+        "e3a1b448-4b71-11ef-b615-02c153059a64",
+        "0adcc252-4b72-11ef-aafc-02c153059a64",
+        "528ba9ad-4b72-11ef-95f2-02c153059a64",
+        "51f2d4ec-4b72-11ef-b92e-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0025",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 7,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "92834032-4b77-11ef-b505-02c153059a64",
+        "b29f480a-4b77-11ef-8616-02c153059a64",
+        "acbaa20f-4b77-11ef-b338-02c153059a64",
+        "ab8913a8-4b77-11ef-8721-02c153059a64",
+        "3d1bd5db-4b78-11ef-847e-02c153059a64",
+        "75abc207-4b78-11ef-8e6c-02c153059a64",
+        "a9dea588-4b78-11ef-9f07-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0026",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "af8d14b2-4b77-11ef-af7e-02c153059a64",
+        "e0df387f-4b77-11ef-a04d-02c153059a64",
+        "fcd765bd-4b77-11ef-9938-02c153059a64",
+        "fb271e0b-4b77-11ef-928c-02c153059a64",
+        "fb271a42-4b77-11ef-928a-02c153059a64",
+        "1f1e61b3-4b78-11ef-8904-02c153059a64",
+        "3c79b278-4b78-11ef-ab4c-02c153059a64",
+        "601dc0da-4b78-11ef-b11d-02c153059a64",
+        "9b33bf18-4b78-11ef-b00a-02c153059a64",
+        "da2fb610-4b78-11ef-8c39-02c153059a64",
+        "d903d833-4b78-11ef-894d-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0027",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 5,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f6b6eb5f-4b78-11ef-babe-02c153059a64",
+        "f93de730-4b78-11ef-b871-02c153059a64",
+        "f8a51bf1-4b78-11ef-9b9d-02c153059a64",
+        "0a52a432-4b79-11ef-897b-02c153059a64",
+        "0776102b-4b79-11ef-a3ef-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0028",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4ef6dc3b-4b7d-11ef-a743-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0029",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 3,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "c00c04d3-4b7d-11ef-ba74-02c153059a64",
+        "38d80246-4b7f-11ef-8a78-02c153059a64",
+        "6301f306-4b80-11ef-a30e-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0030",
+      "category": "wazuh",
+      "label": "suspicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "authentication_failures"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "2565ac48-4b85-11ef-99a0-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0031",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "host_audit_telemetry"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "a7912dfe-4b3f-11ef-9b97-02c153059a64",
+        "0a9b7dfb-4b41-11ef-9cf9-02c153059a64"
+      ],
+      "streams": [
+        "pam"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0032",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "host_audit_telemetry"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "a784c006-4b3f-11ef-9942-02c153059a64",
+        "d29edb13-4b3f-11ef-92a6-02c153059a64",
+        "007a0d87-4b40-11ef-bccd-02c153059a64",
+        "9a6d1d70-4b40-11ef-9638-02c153059a64",
+        "afbeb068-4b40-11ef-ba95-02c153059a64",
+        "42406618-4b41-11ef-9b09-02c153059a64",
+        "6694e238-4b41-11ef-a6f1-02c153059a64",
+        "c74bac41-4b41-11ef-b2c8-02c153059a64",
+        "f57d4fae-4b41-11ef-b06b-02c153059a64",
+        "0dd11ce2-4b42-11ef-821f-02c153059a64",
+        "44e48d74-4b42-11ef-bbca-02c153059a64",
+        "61c17e95-4b42-11ef-a888-02c153059a64"
+      ],
+      "streams": [
+        "systemd_logind"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0033",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ab59f287-4b3f-11ef-99c2-02c153059a64",
+        "ba22b834-4b3f-11ef-89ce-02c153059a64",
+        "be2bb1b9-4b3f-11ef-b732-02c153059a64",
+        "bb80b99a-4b3f-11ef-8313-02c153059a64",
+        "a832213c-4b3f-11ef-b103-02c153059a64",
+        "a7995d2a-4b3f-11ef-9d1c-02c153059a64",
+        "b9ec6a71-4b3f-11ef-8288-02c153059a64",
+        "b3575c88-4b3f-11ef-9ef1-02c153059a64",
+        "bd131bf6-4b3f-11ef-82fb-02c153059a64",
+        "aa00d204-4b3f-11ef-ada9-02c153059a64",
+        "b91d0c39-4b3f-11ef-a2f1-02c153059a64",
+        "bb7831df-4b3f-11ef-81a7-02c153059a64",
+        "ba46a2bd-4b3f-11ef-8fa4-02c153059a64",
+        "c04b0602-4b3f-11ef-a028-02c153059a64",
+        "baec29fd-4b3f-11ef-ab56-02c153059a64",
+        "b73a7eb4-4b3f-11ef-9610-02c153059a64",
+        "bc9fd460-4b3f-11ef-b009-02c153059a64",
+        "b9bca51e-4b3f-11ef-ba91-02c153059a64",
+        "b923ee1e-4b3f-11ef-a461-02c153059a64",
+        "b700f48d-4b3f-11ef-8b2a-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0034",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 3,
+      "coverage_tags": [
+        "normal_authentication"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ca8fea51-4b3f-11ef-9bc6-02c153059a64",
+        "f91e02ac-4b3f-11ef-9cc6-02c153059a64",
+        "358a74e1-4b41-11ef-90f7-02c153059a64"
+      ],
+      "streams": [
+        "sshd"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0035",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "benign_administrative_operations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ab8acf98-4b3f-11ef-9f23-02c153059a64",
+        "a927e89b-4b3f-11ef-8e29-02c153059a64",
+        "e318b083-4b3f-11ef-bf94-02c153059a64",
+        "ad13731b-4b3f-11ef-99c3-02c153059a64",
+        "da0c6b80-4b3f-11ef-aacc-02c153059a64",
+        "c64eede0-4b3f-11ef-8d4c-02c153059a64",
+        "dcd4cfe6-4b3f-11ef-8d34-02c153059a64",
+        "f9c89a31-4b3f-11ef-b80d-02c153059a64",
+        "2465e821-4b40-11ef-8c25-02c153059a64",
+        "2f089a61-4b40-11ef-bf91-02c153059a64",
+        "4b755e50-4b40-11ef-a5cf-02c153059a64",
+        "54635e90-4b40-11ef-b657-02c153059a64",
+        "5d8d21e2-4b40-11ef-a6c5-02c153059a64",
+        "71ecce8e-4b40-11ef-a925-02c153059a64",
+        "766cb45a-4b40-11ef-b2a3-02c153059a64",
+        "975d75f1-4b40-11ef-b9d2-02c153059a64",
+        "9f7a6dee-4b40-11ef-8a3a-02c153059a64",
+        "a49b4c72-4b40-11ef-aac2-02c153059a64",
+        "da7359fa-4b40-11ef-9456-02c153059a64",
+        "d5ce58c1-4b40-11ef-843f-02c153059a64"
+      ],
+      "streams": [
+        "crond"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0036",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "benign_administrative_operations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ae7c3c7b-4b3f-11ef-96ae-02c153059a64",
+        "f5506b39-4b3f-11ef-b233-02c153059a64",
+        "40cb7a9c-4b40-11ef-822b-02c153059a64",
+        "63d4cba1-4b40-11ef-b993-02c153059a64",
+        "a5ff99c0-4b40-11ef-bd45-02c153059a64",
+        "b5dc30b4-4b40-11ef-821d-02c153059a64",
+        "acdb2079-4b40-11ef-a15b-02c153059a64",
+        "9dc1aceb-4b40-11ef-b649-02c153059a64",
+        "f9dcfc99-4b40-11ef-813a-02c153059a64",
+        "04591c37-4b41-11ef-9781-02c153059a64",
+        "1294fa68-4b41-11ef-835e-02c153059a64",
+        "354d8f91-4b41-11ef-8f01-02c153059a64",
+        "33e91584-4b41-11ef-b0e3-02c153059a64",
+        "33503f81-4b41-11ef-a31c-02c153059a64",
+        "32b773c5-4b41-11ef-9542-02c153059a64",
+        "2f2221fa-4b41-11ef-8774-02c153059a64",
+        "44e212a7-4b41-11ef-8e90-02c153059a64",
+        "46b45942-4b41-11ef-b716-02c153059a64",
+        "46380a70-4b41-11ef-aca8-02c153059a64",
+        "335e3ad7-4b41-11ef-a4eb-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0037",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "aef2f6eb-4b3f-11ef-aa07-02c153059a64",
+        "d1aa4bef-4b3f-11ef-b366-02c153059a64",
+        "ca42cd48-4b3f-11ef-8e57-02c153059a64",
+        "fae663f8-4b3f-11ef-a5c4-02c153059a64",
+        "fa69d7a0-4b3f-11ef-9244-02c153059a64",
+        "feba859e-4b3f-11ef-b53a-02c153059a64",
+        "2343aad0-4b40-11ef-9874-02c153059a64",
+        "3bceffb2-4b40-11ef-af05-02c153059a64",
+        "3b3610c1-4b40-11ef-abc9-02c153059a64",
+        "44a407dd-4b40-11ef-96ff-02c153059a64",
+        "56f54271-4b40-11ef-b5e5-02c153059a64",
+        "89086119-4b40-11ef-9bdb-02c153059a64",
+        "fb88468c-4b40-11ef-a3a9-02c153059a64",
+        "046a3d62-4b41-11ef-9a47-02c153059a64",
+        "1e1c2862-4b41-11ef-b05d-02c153059a64",
+        "2122ddcd-4b41-11ef-a7e9-02c153059a64",
+        "17c34726-4b41-11ef-a9d7-02c153059a64",
+        "7358e141-4b41-11ef-ac9a-02c153059a64",
+        "d5990e65-4b41-11ef-93bc-02c153059a64",
+        "eddbbceb-4b41-11ef-91cc-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0038",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b024869f-4b3f-11ef-97e4-02c153059a64",
+        "cd0f119a-4b3f-11ef-9701-02c153059a64",
+        "d8257da4-4b3f-11ef-a9bc-02c153059a64",
+        "f721a83d-4b3f-11ef-84c1-02c153059a64",
+        "24756829-4b40-11ef-8f8f-02c153059a64",
+        "252de14c-4b40-11ef-b0d3-02c153059a64",
+        "2d610c11-4b40-11ef-8f79-02c153059a64",
+        "710d7f3a-4b40-11ef-84f7-02c153059a64",
+        "5c6e7636-4b40-11ef-a248-02c153059a64",
+        "865d182a-4b40-11ef-823f-02c153059a64",
+        "b11462fb-4b40-11ef-818b-02c153059a64",
+        "96bc9f9f-4b40-11ef-98af-02c153059a64",
+        "0562a3f2-4b41-11ef-ab89-02c153059a64",
+        "4ad2a9b2-4b41-11ef-907e-02c153059a64",
+        "4f74f1a2-4b41-11ef-b1fe-02c153059a64",
+        "e89b2132-4b41-11ef-b76e-02c153059a64",
+        "ef9dd911-4b41-11ef-b00d-02c153059a64",
+        "d926c775-4b41-11ef-a5d0-02c153059a64",
+        "e8ba6b99-4b41-11ef-ba5b-02c153059a64",
+        "ffde0a90-4b41-11ef-ae18-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0039",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b14d1d6e-4b3f-11ef-835d-02c153059a64",
+        "cf3c37cc-4b3f-11ef-ab32-02c153059a64",
+        "e3cb8520-4b3f-11ef-9ada-02c153059a64",
+        "03a7c505-4b40-11ef-848a-02c153059a64",
+        "4e0483c3-4b40-11ef-9842-02c153059a64",
+        "4b9230c9-4b40-11ef-acd0-02c153059a64",
+        "4b8d4cd0-4b40-11ef-abdd-02c153059a64",
+        "56b85f87-4b40-11ef-a56c-02c153059a64",
+        "583baa32-4b40-11ef-9ae0-02c153059a64",
+        "4aba59a5-4b40-11ef-bf9d-02c153059a64",
+        "4f8b690a-4b40-11ef-9533-02c153059a64",
+        "4da83b36-4b40-11ef-848c-02c153059a64",
+        "4a8da335-4b40-11ef-b696-02c153059a64",
+        "512b6bf9-4b40-11ef-9ddc-02c153059a64",
+        "6c273892-4b40-11ef-ae15-02c153059a64",
+        "57ca35dc-4b40-11ef-b29d-02c153059a64",
+        "532f51c9-4b40-11ef-801e-02c153059a64",
+        "55b92cda-4b40-11ef-b4b5-02c153059a64",
+        "50a529e4-4b40-11ef-8710-02c153059a64",
+        "6473c656-4b40-11ef-989f-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0040",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b1f733a3-4b3f-11ef-a0a7-02c153059a64",
+        "b1ef6171-4b3f-11ef-9ec9-02c153059a64",
+        "b2942c4b-4b3f-11ef-bb5a-02c153059a64",
+        "d0f044fa-4b3f-11ef-9ff0-02c153059a64",
+        "d489ee8b-4b3f-11ef-9774-02c153059a64",
+        "ebb04f6e-4b3f-11ef-a533-02c153059a64",
+        "07077fa2-4b40-11ef-bb14-02c153059a64",
+        "04a4708f-4b40-11ef-aafb-02c153059a64",
+        "0703c471-4b40-11ef-ba21-02c153059a64",
+        "022a8803-4b40-11ef-8989-02c153059a64",
+        "f970a3a1-4b3f-11ef-aa08-02c153059a64",
+        "033b706d-4b40-11ef-b4d8-02c153059a64",
+        "f725b495-4b3f-11ef-85a3-02c153059a64",
+        "fbfbdd63-4b3f-11ef-9018-02c153059a64",
+        "fa9c272e-4b3f-11ef-99fb-02c153059a64",
+        "fa0361cf-4b3f-11ef-825d-02c153059a64",
+        "fc052664-4b3f-11ef-912f-02c153059a64",
+        "eb00d4a8-4b3f-11ef-8745-02c153059a64",
+        "e9e19b4f-4b3f-11ef-98d4-02c153059a64",
+        "eba732b2-4b3f-11ef-a36f-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0041",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b2218f1a-4b3f-11ef-aaba-02c153059a64",
+        "28375b70-4b40-11ef-b820-02c153059a64",
+        "2996cb94-4b40-11ef-b622-02c153059a64",
+        "a774e948-4b40-11ef-8bfe-02c153059a64",
+        "c01073b5-4b40-11ef-ba8e-02c153059a64",
+        "15ebb2d3-4b41-11ef-8229-02c153059a64",
+        "21ce6cb8-4b41-11ef-b757-02c153059a64",
+        "4c31c9e8-4b41-11ef-ac7b-02c153059a64",
+        "5b0634fe-4b41-11ef-a8ba-02c153059a64",
+        "7fb85aa5-4b41-11ef-ac2c-02c153059a64",
+        "fc8d8a0e-4b41-11ef-8b6d-02c153059a64",
+        "06d85c23-4b42-11ef-b794-02c153059a64",
+        "4495a0b9-4b42-11ef-bab2-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0042",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "host_audit_telemetry"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bb8e034a-4b3f-11ef-8607-02c153059a64",
+        "e047a4c7-4b3f-11ef-b801-02c153059a64",
+        "06c759ac-4b40-11ef-b2a8-02c153059a64",
+        "06c75a91-4b40-11ef-b2a9-02c153059a64",
+        "6ede3992-4b40-11ef-a9f5-02c153059a64",
+        "a5d4937b-4b40-11ef-b199-02c153059a64",
+        "b91adc38-4b40-11ef-ad3d-02c153059a64",
+        "19135faa-4b41-11ef-8361-02c153059a64",
+        "04b52092-4b41-11ef-9e40-02c153059a64",
+        "4d7b10db-4b41-11ef-8728-02c153059a64",
+        "62ba338e-4b41-11ef-920a-02c153059a64",
+        "870d49f1-4b41-11ef-9309-02c153059a64",
+        "9cd245d7-4b41-11ef-a7fc-02c153059a64",
+        "c2235501-4b41-11ef-bfa3-02c153059a64",
+        "d61c61c0-4b41-11ef-a71a-02c153059a64",
+        "c223820b-4b41-11ef-bfad-02c153059a64",
+        "e9580a6c-4b41-11ef-9bf1-02c153059a64",
+        "1f48f00b-4b42-11ef-ab58-02c153059a64",
+        "6353fd3a-4b42-11ef-bcd4-02c153059a64"
+      ],
+      "streams": [
+        "service control manager"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0043",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "benign_administrative_operations",
+        "normal_authentication"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bc5fdcb7-4b3f-11ef-a868-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0044",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bedd8320-4b3f-11ef-98f6-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0045",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "c64e54c9-4b3f-11ef-8d2c-02c153059a64",
+        "4d162eae-4b40-11ef-a799-02c153059a64",
+        "5d137a43-4b40-11ef-87f8-02c153059a64",
+        "79a3a758-4b40-11ef-847b-02c153059a64",
+        "b13abe94-4b40-11ef-8d01-02c153059a64",
+        "5c8f11a4-4b41-11ef-88bf-02c153059a64",
+        "903f0854-4b41-11ef-9589-02c153059a64",
+        "31b6f193-4b42-11ef-a07b-02c153059a64",
+        "2f397bf2-4b42-11ef-9530-02c153059a64",
+        "522fda78-4b42-11ef-82dd-02c153059a64",
+        "4f7cc3e0-4b42-11ef-b6c4-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0046",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "host_audit_telemetry"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ee4291b2-4b3f-11ef-9827-02c153059a64",
+        "6c10e3f1-4b40-11ef-aa6c-02c153059a64"
+      ],
+      "streams": [
+        "linux_audit"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0047",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "c6e2629e-4b3f-11ef-a6ce-02c153059a64",
+        "07056828-4b40-11ef-ba80-02c153059a64",
+        "45811be9-4b40-11ef-8646-02c153059a64",
+        "62a94b83-4b40-11ef-bdf5-02c153059a64",
+        "66da86ad-4b40-11ef-9569-02c153059a64",
+        "ba2b216c-4b40-11ef-a672-02c153059a64",
+        "f4d3e1ec-4b40-11ef-9e76-02c153059a64",
+        "f26030e8-4b40-11ef-bb6f-02c153059a64",
+        "040deabf-4b41-11ef-9295-02c153059a64",
+        "43713f50-4b41-11ef-b369-02c153059a64",
+        "3d4c166b-4b41-11ef-b2f8-02c153059a64",
+        "4b78fb0f-4b41-11ef-9ebe-02c153059a64",
+        "6bb59148-4b41-11ef-8b83-02c153059a64",
+        "073d8341-4b42-11ef-9035-02c153059a64",
+        "0c99f97d-4b42-11ef-b1f2-02c153059a64",
+        "0f1dd7f2-4b42-11ef-8455-02c153059a64",
+        "5438254e-4b42-11ef-8c9c-02c153059a64",
+        "4e1273b0-4b42-11ef-b093-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0048",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 4,
+      "coverage_tags": [
+        "benign_administrative_operations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "c6fd6fad-4b3f-11ef-a954-02c153059a64",
+        "2d41b875-4b40-11ef-8c9b-02c153059a64",
+        "81859186-4b40-11ef-afc3-02c153059a64",
+        "25adaed4-4b41-11ef-8a9f-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0049",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "c7fe5c7c-4b3f-11ef-9c8a-02c153059a64",
+        "ca6abbe1-4b3f-11ef-9469-02c153059a64",
+        "c76eb2fe-4b3f-11ef-809a-02c153059a64",
+        "c9235705-4b3f-11ef-9641-02c153059a64",
+        "c758f60a-4b3f-11ef-bc85-02c153059a64",
+        "c92ba8c0-4b3f-11ef-9761-02c153059a64",
+        "e6252370-4b3f-11ef-9ec2-02c153059a64",
+        "e4f381ec-4b3f-11ef-811d-02c153059a64",
+        "e7da41f7-4b3f-11ef-8e94-02c153059a64",
+        "f502c7e5-4b3f-11ef-a193-02c153059a64",
+        "f13b2229-4b3f-11ef-84d5-02c153059a64",
+        "f09df20f-4b3f-11ef-ae5b-02c153059a64",
+        "f2a442f2-4b3f-11ef-ba26-02c153059a64",
+        "000ab31f-4b40-11ef-a632-02c153059a64",
+        "fc75e32e-4b3f-11ef-a366-02c153059a64",
+        "f4f55e94-4b3f-11ef-a07f-02c153059a64",
+        "00066218-4b40-11ef-a5f2-02c153059a64",
+        "f1eb2d56-4b3f-11ef-9f93-02c153059a64",
+        "248dbfbf-4b40-11ef-9490-02c153059a64",
+        "0e8d7cff-4b40-11ef-be02-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "WAZ-0050",
+      "category": "wazuh",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cb9b31c3-4b3f-11ef-90df-02c153059a64",
+        "1f17e730-4b40-11ef-a41a-02c153059a64",
+        "602a6bf1-4b40-11ef-bc11-02c153059a64",
+        "7e1b117b-4b40-11ef-abcf-02c153059a64",
+        "bedeb2cd-4b40-11ef-b48a-02c153059a64",
+        "e7757745-4b40-11ef-8a2d-02c153059a64",
+        "0cadb2bb-4b41-11ef-8aa7-02c153059a64",
+        "205b7a03-4b41-11ef-9c15-02c153059a64",
+        "2900a356-4b41-11ef-889e-02c153059a64",
+        "612c3dab-4b41-11ef-ae79-02c153059a64",
+        "7fc8f4a9-4b41-11ef-ad07-02c153059a64",
+        "8268e251-4b41-11ef-ad57-02c153059a64",
+        "8565a035-4b41-11ef-afac-02c153059a64",
+        "85659d24-4b41-11ef-afaa-02c153059a64",
+        "78404acb-4b41-11ef-93eb-02c153059a64",
+        "81f53638-4b41-11ef-a1c6-02c153059a64",
+        "86665d6d-4b41-11ef-8703-02c153059a64",
+        "89311ddc-4b41-11ef-bdf3-02c153059a64",
+        "863494a4-4b41-11ef-8202-02c153059a64",
+        "87211fc2-4b41-11ef-9386-02c153059a64"
+      ],
+      "streams": [
+        "microsoft-windows-security-auditing"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0001",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "de938c00-0a26-11ed-b29d-2dda83e1d0a4"
+      ],
+      "original_artifact_ids": [
+        "6e6645d1-08e6-11ed-8c27-830fa2f49d13",
+        "9f966f93-08e6-11ed-8c27-830fa2f49d13"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0002",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "0465fb50-1be0-11ed-a54c-ef9c6482c8d3"
+      ],
+      "original_artifact_ids": [
+        "eee21dd1-1b3b-11ed-8871-19fe98c4e586"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0003",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "04599f40-1be0-11ed-a54c-ef9c6482c8d3",
+        "0465fb50-1be0-11ed-a54c-ef9c6482c8d3"
+      ],
+      "original_artifact_ids": [
+        "287d51d0-1b3d-11ed-8871-19fe98c4e586"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0004",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "e11a79d0-3dbf-11ed-af1b-23b3512944ca"
+      ],
+      "original_artifact_ids": [
+        "1d9e1071-3db0-11ed-87dc-9f1e27be8ed5"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0005",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "1a2a4090-462e-11ed-a448-f1aa6feffd38"
+      ],
+      "original_artifact_ids": [
+        "21d0dc70-45fa-11ed-8ff7-a14d564cc01d",
+        "08d65c40-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08da53e0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08dc28a0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08dff930-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08ed66b0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08ef6280-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08f13740-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "08fe56a0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "0912a1f4-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "0916c0a0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "091c65f0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "091e3ab0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "09203680-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "0925dbd0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "0927d7a0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "0929ac61-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "092ba830-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "092f51b0-45fa-11ed-9f38-fd0e8d2d1c4d",
+        "09312671-45fa-11ed-9f38-fd0e8d2d1c4d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0006",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "7101f410-533c-11ed-82ec-e7a72760a0c9"
+      ],
+      "original_artifact_ids": [
+        "b4b7c070-5325-11ed-a779-437e8d1a2042"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0007",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "6beb7610-60af-11ed-b89f-63d9e540cc26"
+      ],
+      "original_artifact_ids": [
+        "f173f720-60a6-11ed-b224-1537c35d7b9e",
+        "f18d2470-60a6-11ed-b224-1537c35d7b9e",
+        "f18ef930-60a6-11ed-b224-1537c35d7b9e",
+        "f190f500-60a6-11ed-b224-1537c35d7b9e",
+        "f192c9c0-60a6-11ed-b224-1537c35d7b9e",
+        "f1949e80-60a6-11ed-b224-1537c35d7b9e",
+        "f2745020-60a6-11ed-b224-1537c35d7b9e",
+        "f277f9a0-60a6-11ed-b224-1537c35d7b9e",
+        "f27bca30-60a6-11ed-b224-1537c35d7b9e",
+        "f27f9ac0-60a6-11ed-b224-1537c35d7b9e",
+        "f28cba20-60a6-11ed-b224-1537c35d7b9e",
+        "f2908ab0-60a6-11ed-b224-1537c35d7b9e",
+        "107966f0-60a7-11ed-a668-9147ab87aaa3",
+        "11794ac0-60a7-11ed-a668-9147ab87aaa3",
+        "117d9080-60a7-11ed-a668-9147ab87aaa3",
+        "11813a00-60a7-11ed-a668-9147ab87aaa3",
+        "11850a90-60a7-11ed-a668-9147ab87aaa3",
+        "1188db20-60a7-11ed-a668-9147ab87aaa3",
+        "118ad6f0-60a7-11ed-a668-9147ab87aaa3",
+        "118cabb0-60a7-11ed-a668-9147ab87aaa3"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0008",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "645342b0-624f-11ed-93f8-4552f33ca5e0"
+      ],
+      "original_artifact_ids": [
+        "ba4e9a70-622c-11ed-b224-1537c35d7b9e",
+        "ba506f30-622c-11ed-b224-1537c35d7b9e",
+        "ba526b00-622c-11ed-b224-1537c35d7b9e",
+        "ba543fc0-622c-11ed-b224-1537c35d7b9e",
+        "ba563b90-622c-11ed-b224-1537c35d7b9e",
+        "ba581050-622c-11ed-b224-1537c35d7b9e",
+        "ba5a0c20-622c-11ed-b224-1537c35d7b9e",
+        "ba5be0e0-622c-11ed-b224-1537c35d7b9e",
+        "ba6aadf0-622c-11ed-b224-1537c35d7b9e",
+        "dcffd430-622c-11ed-a668-9147ab87aaa3",
+        "dd01a8f0-622c-11ed-a668-9147ab87aaa3",
+        "dd037db1-622c-11ed-a668-9147ab87aaa3",
+        "dd055270-622c-11ed-a668-9147ab87aaa3",
+        "dd072731-622c-11ed-a668-9147ab87aaa3",
+        "dd08fbf0-622c-11ed-a668-9147ab87aaa3",
+        "dd0ad0b0-622c-11ed-a668-9147ab87aaa3",
+        "dd0ea140-622c-11ed-a668-9147ab87aaa3",
+        "be919b50-622c-11ed-b224-1537c35d7b9e",
+        "be700991-622c-11ed-b224-1537c35d7b9e",
+        "be720560-622c-11ed-b224-1537c35d7b9e"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0009",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "645342b0-624f-11ed-93f8-4552f33ca5e0",
+        "f8482710-624f-11ed-93f8-4552f33ca5e0"
+      ],
+      "original_artifact_ids": [
+        "c6b11310-622c-11ed-b224-1537c35d7b9e",
+        "c6b4e3a0-622c-11ed-b224-1537c35d7b9e",
+        "c6b6b860-622c-11ed-b224-1537c35d7b9e",
+        "c6ba3ad1-622c-11ed-b224-1537c35d7b9e",
+        "c6c00730-622c-11ed-b224-1537c35d7b9e",
+        "c74c41a0-622c-11ed-b224-1537c35d7b9e",
+        "c7af9750-622c-11ed-b224-1537c35d7b9e",
+        "c7b1ba30-622c-11ed-b224-1537c35d7b9e",
+        "c7b38ef0-622c-11ed-b224-1537c35d7b9e",
+        "c8730e60-622c-11ed-b224-1537c35d7b9e",
+        "c8750a30-622c-11ed-b224-1537c35d7b9e",
+        "c876def0-622c-11ed-b224-1537c35d7b9e",
+        "c87928e0-622c-11ed-b224-1537c35d7b9e",
+        "c87b24b0-622c-11ed-b224-1537c35d7b9e",
+        "c87cf970-622c-11ed-b224-1537c35d7b9e",
+        "c87ef540-622c-11ed-b224-1537c35d7b9e",
+        "c880ca00-622c-11ed-b224-1537c35d7b9e",
+        "c8829ec0-622c-11ed-b224-1537c35d7b9e",
+        "c8849a90-622c-11ed-b224-1537c35d7b9e",
+        "c8897c90-622c-11ed-b224-1537c35d7b9e"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0010",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "c50e48a0-8704-11ed-bb4c-dd95bc70531e"
+      ],
+      "original_artifact_ids": [
+        "1bf85d7a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c00e968-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c02e4c0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c166cc0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c1a6460-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c1c6030-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1c2030d4-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cb5ba00-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cb7b5d0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cb98a9a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cbd5b2a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cc12bb0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cc4fc40-86f3-11ed-a3c9-bdbbc302bf7b",
+        "1cc8ccd0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "28da3f7c-86f3-11ed-9811-d10fd3c34f04",
+        "28e42a5a-86f3-11ed-9811-d10fd3c34f04",
+        "28e62620-86f3-11ed-9811-d10fd3c34f04",
+        "28e7fae0-86f3-11ed-9811-d10fd3c34f04",
+        "28e9f6b0-86f3-11ed-9811-d10fd3c34f04",
+        "28ebcb7a-86f3-11ed-9811-d10fd3c34f04"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0011",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "d07a2c40-8704-11ed-bb4c-dd95bc70531e"
+      ],
+      "original_artifact_ids": [
+        "03d97030-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04c64130-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04cc82ca-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04ce7e9a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04d0535a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04d24f2a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04d44b04-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04d61fba-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04dc3a3a-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04e031d0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04e20690-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04e7d2f0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "04e9cec0-86f3-11ed-a3c9-bdbbc302bf7b",
+        "10ba67a0-86f3-11ed-9811-d10fd3c34f04",
+        "11a75fb0-86f3-11ed-9811-d10fd3c34f04",
+        "11a9a9a0-86f3-11ed-9811-d10fd3c34f04",
+        "11b7172a-86f3-11ed-9811-d10fd3c34f04",
+        "11b96156-86f3-11ed-9811-d10fd3c34f04",
+        "11bd58b0-86f3-11ed-9811-d10fd3c34f04",
+        "11c2fe00-86f3-11ed-9811-d10fd3c34f04"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0012",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "26d31840-872d-11ed-bb4c-dd95bc70531e"
+      ],
+      "original_artifact_ids": [
+        "8984fd5e-8724-11ed-a3c9-bdbbc302bf7b",
+        "8988f4ea-8724-11ed-a3c9-bdbbc302bf7b",
+        "898cec80-8724-11ed-a3c9-bdbbc302bf7b",
+        "8994dbca-8724-11ed-a3c9-bdbbc302bf7b",
+        "966ad6b0-8724-11ed-9811-d10fd3c34f04",
+        "966cd29e-8724-11ed-9811-d10fd3c34f04",
+        "966ece50-8724-11ed-9811-d10fd3c34f04",
+        "9676e4b4-8724-11ed-9811-d10fd3c34f04",
+        "967adc40-8724-11ed-9811-d10fd3c34f04",
+        "967eacd0-8724-11ed-9811-d10fd3c34f04",
+        "9686ea30-8724-11ed-9811-d10fd3c34f04"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0013",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [
+        "f029ff20-9cf8-11ed-8fd7-753be03cabc2"
+      ],
+      "original_artifact_ids": [
+        "dd5b6510-9ced-11ed-9fcb-7fa67ca9584a",
+        "ddace070-9ced-11ed-9fcb-7fa67ca9584a",
+        "df5930e0-9ced-11ed-9fcb-7fa67ca9584a",
+        "ebc03d60-9ced-11ed-9d41-25ec0fb15822",
+        "ed1c9910-9ced-11ed-9d41-25ec0fb15822",
+        "e5943130-9ced-11ed-9fcb-7fa67ca9584a",
+        "f268cc90-9ced-11ed-9d41-25ec0fb15822",
+        "f5294c20-9ced-11ed-9d41-25ec0fb15822",
+        "eca59450-9ced-11ed-9d41-25ec0fb15822",
+        "ed5694d0-9ced-11ed-9d41-25ec0fb15822",
+        "ef9bf0f0-9ced-11ed-9d41-25ec0fb15822",
+        "e1bb15b0-9ced-11ed-9fcb-7fa67ca9584a",
+        "e78c0990-9ced-11ed-9fcb-7fa67ca9584a",
+        "e8adf450-9ced-11ed-9fcb-7fa67ca9584a"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0014",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "4af06a90-ad8c-11ed-a9cd-bdbbd3b810c7"
+      ],
+      "original_artifact_ids": [
+        "851b7c20-ad85-11ed-b2f1-8b8c31a64e1d",
+        "851d9f00-ad85-11ed-b2f1-8b8c31a64e1d",
+        "851f73c0-ad85-11ed-b2f1-8b8c31a64e1d",
+        "85216f90-ad85-11ed-b2f1-8b8c31a64e1d",
+        "85234450-ad85-11ed-b2f1-8b8c31a64e1d",
+        "85251910-ad85-11ed-b2f1-8b8c31a64e1d",
+        "852714e0-ad85-11ed-b2f1-8b8c31a64e1d",
+        "8528e9a0-ad85-11ed-b2f1-8b8c31a64e1d",
+        "852abe60-ad85-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0015",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "684eba10-ad8c-11ed-a9cd-bdbbd3b810c7"
+      ],
+      "original_artifact_ids": [
+        "920a7d50-ad85-11ed-b2f1-8b8c31a64e1d",
+        "91dd52d0-ad85-11ed-b2f1-8b8c31a64e1d",
+        "91df4eaa-ad85-11ed-b2f1-8b8c31a64e1d",
+        "91e1236a-ad85-11ed-b2f1-8b8c31a64e1d",
+        "91e31f30-ad85-11ed-b2f1-8b8c31a64e1d",
+        "9206acca-ad85-11ed-b2f1-8b8c31a64e1d",
+        "9208818a-ad85-11ed-b2f1-8b8c31a64e1d",
+        "920c5210-ad85-11ed-b2f1-8b8c31a64e1d",
+        "920e26d0-ad85-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0016",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 3,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "60b56240-ad8c-11ed-a9cd-bdbbd3b810c7"
+      ],
+      "original_artifact_ids": [
+        "8e8af394-ad85-11ed-b2f1-8b8c31a64e1d",
+        "8e8cef5a-ad85-11ed-b2f1-8b8c31a64e1d",
+        "8e8ec410-ad85-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0017",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "51f3dfa0-adbb-11ed-a9cd-bdbbd3b810c7"
+      ],
+      "original_artifact_ids": [
+        "4656d380-adb3-11ed-b2f1-8b8c31a64e1d",
+        "4658a840-adb3-11ed-b2f1-8b8c31a64e1d",
+        "465a7d00-adb3-11ed-b2f1-8b8c31a64e1d",
+        "465c78d0-adb3-11ed-b2f1-8b8c31a64e1d",
+        "465e4d90-adb3-11ed-b2f1-8b8c31a64e1d",
+        "47736710-adb3-11ed-b2f1-8b8c31a64e1d",
+        "47753bd0-adb3-11ed-b2f1-8b8c31a64e1d",
+        "47771090-adb3-11ed-b2f1-8b8c31a64e1d",
+        "4778e550-adb3-11ed-b2f1-8b8c31a64e1d",
+        "477aba1a-adb3-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0018",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "b7339da0-adc1-11ed-a9cd-bdbbd3b810c7"
+      ],
+      "original_artifact_ids": [
+        "ad1ef450-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad20c910-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad229dd0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad2499a0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad266e60-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad284320-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad2a3ef0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad2c13b0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad2de870-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad2fe440-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad31b900-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad338dc0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad358990-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad375e50-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad393310-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad3b07d0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad3d03a0-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad3ed860-adbb-11ed-b2f1-8b8c31a64e1d",
+        "ad40ad20-adbb-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0019",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "88258520-b125-11ed-8c7d-65e7f37a4d8d"
+      ],
+      "original_artifact_ids": [
+        "0e130990-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0ea3fef0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e150560-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e170130-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e18d5f0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e1ad1c0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e1ca680-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e1ea250-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e209e20-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e2272e0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e246eb0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e264370-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e283f40-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e2a1400-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e2c0fd0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e2de490-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e2fe060-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e31b520-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e33b0f0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "0e3585b0-b11d-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0020",
+      "category": "suricata",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "c2_communication"
+      ],
+      "incident_ids": [
+        "88258520-b125-11ed-8c7d-65e7f37a4d8d",
+        "8c4e9560-b125-11ed-8c7d-65e7f37a4d8d"
+      ],
+      "original_artifact_ids": [
+        "13dbc010-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13dd94d0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13df6990-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13e16560-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13e33a20-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13e50eea-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13e6e3a0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13e8df70-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13eab430-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13ec88f0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13ee84c0-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f05980-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f22e40-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f4030a-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f5d7ca-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f7d39a-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13f9cf60-b11d-11ed-b2f1-8b8c31a64e1d",
+        "13fba42a-b11d-11ed-b2f1-8b8c31a64e1d",
+        "1477d900-b11d-11ed-b2f1-8b8c31a64e1d",
+        "1479adc0-b11d-11ed-b2f1-8b8c31a64e1d"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0021",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cf9863e9-4b41-11ef-92e5-02c153059a64",
+        "cf40c3ef-4b41-11ef-839f-02c153059a64",
+        "cab54e98-4b41-11ef-bd33-02c153059a64",
+        "d20f2b1f-4b41-11ef-b71d-02c153059a64",
+        "d29857ee-4b41-11ef-8f31-02c153059a64",
+        "fa7ef390-4b41-11ef-ad45-02c153059a64",
+        "e350f28c-4b41-11ef-a6d1-02c153059a64",
+        "e03163bf-4b41-11ef-83c6-02c153059a64",
+        "f949dff3-4b41-11ef-b0f9-02c153059a64",
+        "ee4bb856-4b41-11ef-aafd-02c153059a64",
+        "eb4ff89c-4b41-11ef-8ba0-02c153059a64",
+        "f3b470d1-4b41-11ef-8f3b-02c153059a64",
+        "fc3cc8ba-4b41-11ef-80c4-02c153059a64",
+        "f20cc07f-4b41-11ef-b655-02c153059a64",
+        "efa9cdbb-4b41-11ef-b362-02c153059a64",
+        "ec58ac36-4b41-11ef-83bf-02c153059a64",
+        "f45b9b69-4b41-11ef-b3e5-02c153059a64",
+        "ec63f9cf-4b41-11ef-8671-02c153059a64",
+        "e79dc204-4b41-11ef-bedb-02c153059a64",
+        "ec5c8fcc-4b41-11ef-84de-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0022",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d1fb960d-4b41-11ef-b4b6-02c153059a64",
+        "cf985fd1-4b41-11ef-92df-02c153059a64",
+        "d03cad13-4b41-11ef-aa3a-02c153059a64",
+        "d1e7ad48-4b41-11ef-b253-02c153059a64",
+        "d1a3da5c-4b41-11ef-a5ac-02c153059a64",
+        "cab551b4-4b41-11ef-bd3a-02c153059a64",
+        "cd57ef19-4b41-11ef-80a5-02c153059a64",
+        "cb6967ca-4b41-11ef-8efd-02c153059a64",
+        "e6a39398-4b41-11ef-8ffb-02c153059a64",
+        "fb17b15a-4b41-11ef-8a5b-02c153059a64",
+        "ed7894f7-4b41-11ef-8013-02c153059a64",
+        "f3c1d55a-4b41-11ef-92e6-02c153059a64",
+        "ee62e3a5-4b41-11ef-ae24-02c153059a64",
+        "e4487e12-4b41-11ef-97d6-02c153059a64",
+        "e72baee0-4b41-11ef-aa16-02c153059a64",
+        "f7b20aaa-4b41-11ef-a07f-02c153059a64",
+        "f96be2b3-4b41-11ef-b9e0-02c153059a64",
+        "ef22ef62-4b41-11ef-9794-02c153059a64",
+        "e444f74e-4b41-11ef-96ae-02c153059a64",
+        "f03f6976-4b41-11ef-93d5-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0023",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cf986133-4b41-11ef-92e1-02c153059a64",
+        "d4e34320-4b41-11ef-b52b-02c153059a64",
+        "d1a3d8be-4b41-11ef-a5aa-02c153059a64",
+        "cab55264-4b41-11ef-bd3c-02c153059a64",
+        "d298537c-4b41-11ef-8f2c-02c153059a64",
+        "d035736c-4b41-11ef-a9fb-02c153059a64",
+        "f04d6ea9-4b41-11ef-9870-02c153059a64",
+        "edea8b9a-4b41-11ef-9519-02c153059a64",
+        "f6e6c2c1-4b41-11ef-b5d5-02c153059a64",
+        "f0c5f9a1-4b41-11ef-b076-02c153059a64",
+        "f0bc59c9-4b41-11ef-add4-02c153059a64",
+        "e74999dc-4b41-11ef-b41a-02c153059a64",
+        "e1df8196-4b41-11ef-97b9-02c153059a64",
+        "f7685875-4b41-11ef-9295-02c153059a64",
+        "f7b209b2-4b41-11ef-a07c-02c153059a64",
+        "f03f67f6-4b41-11ef-93d1-02c153059a64",
+        "f31bacdd-4b41-11ef-aea6-02c153059a64",
+        "f9d9dc95-4b41-11ef-8cc0-02c153059a64",
+        "e5934ff8-4b41-11ef-9bea-02c153059a64",
+        "e343b48a-4b41-11ef-a398-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0024",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ce8f2093-4b41-11ef-a953-02c153059a64",
+        "d32d3658-4b41-11ef-a93c-02c153059a64",
+        "d32d35b0-4b41-11ef-a93b-02c153059a64",
+        "cf98608d-4b41-11ef-92e0-02c153059a64",
+        "ceff96d5-4b41-11ef-bd57-02c153059a64",
+        "d206d1d4-4b41-11ef-b613-02c153059a64",
+        "d0d55db2-4b41-11ef-835a-02c153059a64",
+        "d44a8ef8-4b41-11ef-9b2c-02c153059a64",
+        "d44a8c89-4b41-11ef-9b28-02c153059a64",
+        "d3191d5e-4b41-11ef-a60e-02c153059a64",
+        "ce42e066-4b41-11ef-9fa0-02c153059a64",
+        "d450554c-4b41-11ef-9bf8-02c153059a64",
+        "d36e1a4c-4b41-11ef-b7cd-02c153059a64",
+        "d2d55cdd-4b41-11ef-9b8c-02c153059a64",
+        "d1a3d7d8-4b41-11ef-a5a9-02c153059a64",
+        "d1a3d6e4-4b41-11ef-a5a8-02c153059a64",
+        "d1a3d3ce-4b41-11ef-a5a5-02c153059a64",
+        "cfd98796-4b41-11ef-9aa1-02c153059a64",
+        "d573f356-4b41-11ef-8d12-02c153059a64",
+        "ce422d99-4b41-11ef-9f8a-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0025",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cfbb20ff-4b41-11ef-94de-02c153059a64",
+        "cad0adc8-4b41-11ef-8087-02c153059a64",
+        "cf23bea4-4b41-11ef-bf28-02c153059a64",
+        "f59f1d00-4b41-11ef-b60a-02c153059a64",
+        "efb4b8e7-4b41-11ef-b6e7-02c153059a64",
+        "df98a538-4b41-11ef-a69b-02c153059a64",
+        "f3291b97-4b41-11ef-b267-02c153059a64",
+        "f38d0377-4b41-11ef-8464-02c153059a64",
+        "f7685403-4b41-11ef-928b-02c153059a64",
+        "ed7d9c18-4b41-11ef-817b-02c153059a64",
+        "e171a057-4b41-11ef-80d5-02c153059a64",
+        "e04fca50-4b41-11ef-893c-02c153059a64",
+        "f3943df7-4b41-11ef-860e-02c153059a64",
+        "ed1a3ff4-4b41-11ef-ac64-02c153059a64",
+        "fba4060b-4b41-11ef-a478-02c153059a64",
+        "f45b9a28-4b41-11ef-b3e3-02c153059a64",
+        "fc42bf99-4b41-11ef-8266-02c153059a64",
+        "e8ea55d6-4b41-11ef-8631-02c153059a64",
+        "ed4d382c-4b41-11ef-b44e-02c153059a64",
+        "e3a98603-4b41-11ef-b733-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0026",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cfa3d430-4b41-11ef-9341-02c153059a64",
+        "d10b1ddd-4b41-11ef-8c71-02c153059a64",
+        "d053df1b-4b41-11ef-ac35-02c153059a64",
+        "cad0b16f-4b41-11ef-808a-02c153059a64",
+        "fa7ef7b6-4b41-11ef-ad48-02c153059a64",
+        "e1df823e-4b41-11ef-97ba-02c153059a64",
+        "f688b86e-4b41-11ef-a4aa-02c153059a64",
+        "f38d0619-4b41-11ef-8468-02c153059a64",
+        "f8c51d41-4b41-11ef-97cd-02c153059a64",
+        "e46d6de5-4b41-11ef-a0f5-02c153059a64",
+        "f03f6b95-4b41-11ef-93de-02c153059a64",
+        "eab73fd9-4b41-11ef-aa4f-02c153059a64",
+        "f3303ffc-4b41-11ef-b41c-02c153059a64",
+        "e977e53d-4b41-11ef-a344-02c153059a64",
+        "f20cc12d-4b41-11ef-b657-02c153059a64",
+        "e95d1218-4b41-11ef-9c96-02c153059a64",
+        "e8ea57f2-4b41-11ef-8637-02c153059a64",
+        "ede5ec3d-4b41-11ef-93df-02c153059a64",
+        "e3a9877f-4b41-11ef-b735-02c153059a64",
+        "ebcb4095-4b41-11ef-a5af-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0027",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d162ce10-4b41-11ef-9a4b-02c153059a64",
+        "ceff958f-4b41-11ef-bd55-02c153059a64",
+        "cf0b1fb8-4b41-11ef-bde5-02c153059a64",
+        "d3b1d9ce-4b41-11ef-809e-02c153059a64",
+        "d14ef137-4b41-11ef-988e-02c153059a64",
+        "d450548d-4b41-11ef-9bf5-02c153059a64",
+        "d10b1e83-4b41-11ef-8c72-02c153059a64",
+        "d310d552-4b41-11ef-a4ca-02c153059a64",
+        "cb4e1e0f-4b41-11ef-8b0a-02c153059a64",
+        "cf1341e0-4b41-11ef-be5a-02c153059a64",
+        "d1ff9847-4b41-11ef-b524-02c153059a64",
+        "f5063c33-4b41-11ef-96f0-02c153059a64",
+        "ed51c6c9-4b41-11ef-b565-02c153059a64",
+        "f9e634ff-4b41-11ef-900a-02c153059a64",
+        "e21f6ba3-4b41-11ef-a52e-02c153059a64",
+        "f3291717-4b41-11ef-b263-02c153059a64",
+        "f0239288-4b41-11ef-8c99-02c153059a64",
+        "e146c341-4b41-11ef-ba88-02c153059a64",
+        "f2f44469-4b41-11ef-a4f6-02c153059a64",
+        "f6cf7a7d-4b41-11ef-b365-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0028",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d1fb9280-4b41-11ef-b4b1-02c153059a64",
+        "d310d408-4b41-11ef-a4c9-02c153059a64",
+        "cb4e1f5c-4b41-11ef-8b0f-02c153059a64",
+        "e60ad916-4b41-11ef-b0f2-02c153059a64",
+        "e3a7c355-4b41-11ef-b6e7-02c153059a64",
+        "e9e3f931-4b41-11ef-b960-02c153059a64",
+        "e6ab6b8e-4b41-11ef-92b2-02c153059a64",
+        "e8f5cb48-4b41-11ef-89e5-02c153059a64",
+        "efc81ce4-4b41-11ef-bd40-02c153059a64",
+        "e0d8e2cf-4b41-11ef-a3cd-02c153059a64",
+        "ef22ec22-4b41-11ef-978c-02c153059a64",
+        "dfb70e92-4b41-11ef-ab88-02c153059a64",
+        "f79aa938-4b41-11ef-9a80-02c153059a64",
+        "f8c6b63e-4b41-11ef-9827-02c153059a64",
+        "e8fb499e-4b41-11ef-8ba2-02c153059a64",
+        "fbaa0942-4b41-11ef-a623-02c153059a64",
+        "ed74cf8d-4b41-11ef-beb9-02c153059a64",
+        "1141aca2-4b42-11ef-ad86-02c153059a64",
+        "200d936d-4b42-11ef-9da5-02c153059a64",
+        "1ce75172-4b42-11ef-8715-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0029",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cb4e220f-4b41-11ef-8b19-02c153059a64",
+        "ccbf1b6b-4b41-11ef-b130-02c153059a64",
+        "d0dda185-4b41-11ef-8410-02c153059a64",
+        "d1ff9e3a-4b41-11ef-b52a-02c153059a64",
+        "efb4b9a3-4b41-11ef-b6e8-02c153059a64",
+        "ecb9166f-4b41-11ef-9604-02c153059a64",
+        "f8b114a7-4b41-11ef-9265-02c153059a64",
+        "e3afc194-4b41-11ef-b8d1-02c153059a64",
+        "e1df7bc5-4b41-11ef-97b4-02c153059a64",
+        "efc820c7-4b41-11ef-bd42-02c153059a64",
+        "f6cf79ad-4b41-11ef-b364-02c153059a64",
+        "f8d3121b-4b41-11ef-9b66-02c153059a64",
+        "e04fc4f2-4b41-11ef-8935-02c153059a64",
+        "f4347aab-4b41-11ef-a820-02c153059a64",
+        "efa6a794-4b41-11ef-b263-02c153059a64",
+        "f1944dda-4b41-11ef-9f28-02c153059a64",
+        "f3303b43-4b41-11ef-b416-02c153059a64",
+        "f8a87bbf-4b41-11ef-90e7-02c153059a64",
+        "f8c6b7ee-4b41-11ef-9829-02c153059a64",
+        "f174053e-4b41-11ef-9701-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0030",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "cfd98c12-4b41-11ef-9aa4-02c153059a64",
+        "cda96998-4b41-11ef-8ace-02c153059a64",
+        "cbe7091d-4b41-11ef-9a17-02c153059a64",
+        "d0ecb4f6-4b41-11ef-8608-02c153059a64",
+        "e5720919-4b41-11ef-9299-02c153059a64",
+        "ec311618-4b41-11ef-ba00-02c153059a64",
+        "e9357e21-4b41-11ef-9738-02c153059a64",
+        "f6e6c805-4b41-11ef-b5df-02c153059a64",
+        "e5616363-4b41-11ef-8eae-02c153059a64",
+        "ef8abee8-4b41-11ef-abe3-02c153059a64",
+        "e31107e1-4b41-11ef-974a-02c153059a64",
+        "f7ba33a5-4b41-11ef-a280-02c153059a64",
+        "f84ae12a-4b41-11ef-8000-02c153059a64",
+        "eb69fead-4b41-11ef-90c8-02c153059a64",
+        "e2a32703-4b41-11ef-8027-02c153059a64",
+        "e1813fef-4b41-11ef-84fb-02c153059a64",
+        "f5fed748-4b41-11ef-8974-02c153059a64",
+        "f170f1fb-4b41-11ef-960e-02c153059a64",
+        "f44d2d7d-4b41-11ef-b023-02c153059a64",
+        "e7ada008-4b41-11ef-8291-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0031",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d0313949-4b41-11ef-a9ed-02c153059a64",
+        "d0d5651a-4b41-11ef-8361-02c153059a64",
+        "cfd9832c-4b41-11ef-9a9e-02c153059a64",
+        "ce422808-4b41-11ef-9f83-02c153059a64",
+        "cbe70bf0-4b41-11ef-9a1b-02c153059a64",
+        "cc264aaf-4b41-11ef-a163-02c153059a64",
+        "d166de77-4b41-11ef-9a90-02c153059a64",
+        "f17f00c6-4b41-11ef-99d5-02c153059a64",
+        "ee834e5a-4b41-11ef-b522-02c153059a64",
+        "fa7b5f5a-4b41-11ef-ac20-02c153059a64",
+        "f8184f50-4b41-11ef-b3c7-02c153059a64",
+        "f1f798ad-4b41-11ef-b158-02c153059a64",
+        "e7dcead1-4b41-11ef-91c1-02c153059a64",
+        "e561625b-4b41-11ef-8ead-02c153059a64",
+        "f1ede7f6-4b41-11ef-aea8-02c153059a64",
+        "ef8ac2dd-4b41-11ef-abea-02c153059a64",
+        "f9f6b48c-4b41-11ef-947a-02c153059a64",
+        "e33be4c8-4b41-11ef-a17d-02c153059a64",
+        "f18a435c-4b41-11ef-9d0a-02c153059a64",
+        "f964f05c-4b41-11ef-b83e-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0032",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d4db1f64-4b41-11ef-b3f7-02c153059a64",
+        "cbe70ca3-4b41-11ef-9a1c-02c153059a64",
+        "d0ecbdd7-4b41-11ef-8616-02c153059a64",
+        "d0dd9cea-4b41-11ef-840c-02c153059a64",
+        "cd72329a-4b41-11ef-829e-02c153059a64",
+        "ee834efd-4b41-11ef-b523-02c153059a64",
+        "e9ce354a-4b41-11ef-b655-02c153059a64",
+        "f77f9247-4b41-11ef-9509-02c153059a64",
+        "ef945771-4b41-11ef-ade8-02c153059a64",
+        "e4e1387a-4b41-11ef-b628-02c153059a64",
+        "e4c8b8a3-4b41-11ef-b04b-02c153059a64",
+        "e01530af-4b41-11ef-8062-02c153059a64",
+        "e33be08a-4b41-11ef-a179-02c153059a64",
+        "e4ddb286-4b41-11ef-b4f0-02c153059a64",
+        "e219f94a-4b41-11ef-a37c-02c153059a64",
+        "f55e89d1-4b41-11ef-a72c-02c153059a64",
+        "eee48329-4b41-11ef-8a28-02c153059a64",
+        "fb0b4bbd-4b41-11ef-869c-02c153059a64",
+        "fa910583-4b41-11ef-b215-02c153059a64",
+        "e8465cd4-4b41-11ef-a1f6-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0033",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d3c5f165-4b41-11ef-83eb-02c153059a64",
+        "d16e1c0c-4b41-11ef-9b4d-02c153059a64",
+        "cfd98a8e-4b41-11ef-9aa3-02c153059a64",
+        "cc7fcb82-4b41-11ef-aa75-02c153059a64",
+        "cd723729-4b41-11ef-82a2-02c153059a64",
+        "ef1bfeb1-4b41-11ef-9547-02c153059a64",
+        "fbb08bac-4b41-11ef-a7ef-02c153059a64",
+        "ef945b21-4b41-11ef-aded-02c153059a64",
+        "e579f453-4b41-11ef-9520-02c153059a64",
+        "f286b07e-4b41-11ef-8f2f-02c153059a64",
+        "ef8ac803-4b41-11ef-abfb-02c153059a64",
+        "e3a9cb5b-4b41-11ef-b746-02c153059a64",
+        "f5574489-4b41-11ef-a4cf-02c153059a64",
+        "eb6a0558-4b41-11ef-90ce-02c153059a64",
+        "ec1ad418-4b41-11ef-b5d3-02c153059a64",
+        "ebe8c033-4b41-11ef-acf1-02c153059a64",
+        "f35e8d67-4b41-11ef-bc27-02c153059a64",
+        "f44d3661-4b41-11ef-b02a-02c153059a64",
+        "f0db499d-4b41-11ef-b673-02c153059a64",
+        "ea8e891c-4b41-11ef-9e9f-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0034",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ce42dfcb-4b41-11ef-9f9f-02c153059a64",
+        "cc7fd265-4b41-11ef-aa7f-02c153059a64",
+        "cd723a6e-4b41-11ef-82a5-02c153059a64",
+        "f769961e-4b41-11ef-92ac-02c153059a64",
+        "eeaa18c7-4b41-11ef-811b-02c153059a64",
+        "ec470d3d-4b41-11ef-bf10-02c153059a64",
+        "e61820b6-4b41-11ef-b55b-02c153059a64",
+        "e146bf6f-4b41-11ef-ba83-02c153059a64",
+        "e2b2d39e-4b41-11ef-8439-02c153059a64",
+        "f6979b05-4b41-11ef-a994-02c153059a64",
+        "efa6a173-4b41-11ef-b258-02c153059a64",
+        "f5f74d77-4b41-11ef-870d-02c153059a64",
+        "ec817bb2-4b41-11ef-8cbf-02c153059a64",
+        "f3f74d1f-4b41-11ef-9bb3-02c153059a64",
+        "fb0b52ec-4b41-11ef-86a3-02c153059a64",
+        "f80fc51c-4b41-11ef-b292-02c153059a64",
+        "e9c0dfb0-4b41-11ef-b4c3-02c153059a64",
+        "ed8a2955-4b41-11ef-84e1-02c153059a64",
+        "e50e339a-4b41-11ef-81d5-02c153059a64",
+        "e2aaebc7-4b41-11ef-8214-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0035",
+      "category": "suricata",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d162cc17-4b41-11ef-9a49-02c153059a64",
+        "d3a99e85-4b41-11ef-bf6e-02c153059a64",
+        "ccc055fd-4b41-11ef-b14e-02c153059a64",
+        "cf9c9937-4b41-11ef-92f6-02c153059a64",
+        "f5063ad6-4b41-11ef-96ee-02c153059a64",
+        "e3a7c1f5-4b41-11ef-b6e5-02c153059a64",
+        "fa7eedb7-4b41-11ef-ad41-02c153059a64",
+        "e21f689e-4b41-11ef-a52c-02c153059a64",
+        "fbacdbd0-4b41-11ef-a6e9-02c153059a64",
+        "f02d19d9-4b41-11ef-8eda-02c153059a64",
+        "e612ad59-4b41-11ef-b3bd-02c153059a64",
+        "e6b0df4b-4b41-11ef-9471-02c153059a64",
+        "e1719d25-4b41-11ef-80d1-02c153059a64",
+        "f8d3109b-4b41-11ef-9b65-02c153059a64",
+        "efa6aaf6-4b41-11ef-b26a-02c153059a64",
+        "f5f75027-4b41-11ef-8711-02c153059a64",
+        "ed1a3ea1-4b41-11ef-ac60-02c153059a64",
+        "f17404a1-4b41-11ef-9700-02c153059a64",
+        "ebbff4b9-4b41-11ef-a297-02c153059a64",
+        "e310c67f-4b41-11ef-9743-02c153059a64"
+      ],
+      "streams": [
+        "aws_vpc_flow_log"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0036",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "beeaa73d-4b3f-11ef-9bd3-02c153059a64",
+        "bdb9365a-4b3f-11ef-a074-02c153059a64",
+        "bd207ab8-4b3f-11ef-84c4-02c153059a64",
+        "bd206dda-4b3f-11ef-84b8-02c153059a64",
+        "baf5600a-4b3f-11ef-adad-02c153059a64",
+        "ba5c9412-4b3f-11ef-9472-02c153059a64",
+        "ba5c92ca-4b3f-11ef-946f-02c153059a64",
+        "cec4ce00-4b3f-11ef-9ae8-02c153059a64",
+        "e3435ab4-4b3f-11ef-876f-02c153059a64",
+        "e2aa9e03-4b3f-11ef-af13-02c153059a64",
+        "c488b47e-4b3f-11ef-8a40-02c153059a64",
+        "cad255a8-4b3f-11ef-ac24-02c153059a64",
+        "cad25494-4b3f-11ef-ac1f-02c153059a64",
+        "d24173b4-4b3f-11ef-8454-02c153059a64",
+        "d2416ff7-4b3f-11ef-844e-02c153059a64",
+        "d6a856d4-4b3f-11ef-af07-02c153059a64",
+        "e343528a-4b3f-11ef-8765-02c153059a64",
+        "e3434eed-4b3f-11ef-8761-02c153059a64",
+        "dd17b399-4b3f-11ef-93b1-02c153059a64",
+        "d7b8b00c-4b3f-11ef-9958-02c153059a64"
+      ],
+      "streams": [
+        "dnsmasq"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0037",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bd206ff1-4b3f-11ef-84bc-02c153059a64",
+        "cd7b3fe0-4b3f-11ef-a80c-02c153059a64",
+        "deae3550-4b3f-11ef-a2d9-02c153059a64",
+        "c670c2aa-4b3f-11ef-9123-02c153059a64",
+        "cec4f1ee-4b3f-11ef-9b16-02c153059a64",
+        "cec4f058-4b3f-11ef-9b14-02c153059a64",
+        "ff77d4ed-4b3f-11ef-8e67-02c153059a64",
+        "e45187a9-4b3f-11ef-ad19-02c153059a64",
+        "f84f66fb-4b3f-11ef-bb25-02c153059a64",
+        "f8355820-4b3f-11ef-b52a-02c153059a64",
+        "f8352def-4b3f-11ef-b516-02c153059a64",
+        "fc1c210a-4b3f-11ef-94e9-02c153059a64",
+        "f5ebb6b0-4b3f-11ef-8df9-02c153059a64",
+        "042f2fd8-4b40-11ef-9a0e-02c153059a64",
+        "ff77da9b-4b3f-11ef-8e6b-02c153059a64",
+        "015439c2-4b40-11ef-a017-02c153059a64",
+        "28653702-4b40-11ef-beab-02c153059a64",
+        "28653112-4b40-11ef-bea3-02c153059a64",
+        "0dec0a16-4b40-11ef-9fc7-02c153059a64",
+        "21b3a73e-4b40-11ef-930c-02c153059a64"
+      ],
+      "streams": [
+        "dnsmasq"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0038",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "2a2fbe22-4b40-11ef-9034-02c153059a64"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0039",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "421e9bf3-4b40-11ef-b2a1-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0040",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4582c18c-4b40-11ef-87d1-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0041",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4679220c-4b40-11ef-b8af-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0042",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "dab4d970-4b40-11ef-955e-02c153059a64",
+        "e1836747-4b40-11ef-ae8a-02c153059a64"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0043",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "dd7f7ec9-4b40-11ef-9f28-02c153059a64",
+        "dd7f7d08-4b40-11ef-9f23-02c153059a64"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0044",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f5016c47-4b40-11ef-a248-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0045",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f5f446ab-4b40-11ef-b69f-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0046",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f869a8cb-4b40-11ef-a9a0-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0047",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 3,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f91db6d2-4b40-11ef-b734-02c153059a64",
+        "59e5b35e-4b42-11ef-b6fe-02c153059a64",
+        "548faa27-4b42-11ef-8e47-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0048",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "normal_traffic"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "f921a5cc-4b40-11ef-b7a3-02c153059a64"
+      ],
+      "streams": [
+        "network_communication"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0049",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 6,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "401d7cc5-4b41-11ef-afbf-02c153059a64",
+        "401d7a40-4b41-11ef-afb9-02c153059a64",
+        "401d77c0-4b41-11ef-afb6-02c153059a64",
+        "401d84c0-4b41-11ef-afd1-02c153059a64",
+        "401d82d8-4b41-11ef-afcd-02c153059a64",
+        "401d7ad3-4b41-11ef-afba-02c153059a64"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "SUR-0050",
+      "category": "suricata",
+      "label": "benign",
+      "event_count": 8,
+      "coverage_tags": [
+        "http_anomalies"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "78e39fa5-4b41-11ef-9f5f-02c153059a64",
+        "78e39ceb-4b41-11ef-9f5b-02c153059a64",
+        "78e394e4-4b41-11ef-9f51-02c153059a64",
+        "7bf2c4d1-4b41-11ef-9c15-02c153059a64",
+        "7bf2b8f6-4b41-11ef-9c0f-02c153059a64",
+        "7b59d8d2-4b41-11ef-8f1f-02c153059a64",
+        "7b59d53d-4b41-11ef-8f1b-02c153059a64",
+        "7ac0e7ef-4b41-11ef-82e1-02c153059a64",
+        "7a281996-4b41-11ef-b7b5-02c153059a64",
+        "7a281869-4b41-11ef-b7b4-02c153059a64",
+        "7bf2b1dc-4b41-11ef-9c0a-02c153059a64",
+        "7bf2ac40-4b41-11ef-9c00-02c153059a64",
+        "7bf2a735-4b41-11ef-9bfa-02c153059a64",
+        "7b59e179-4b41-11ef-8f29-02c153059a64",
+        "7b59dfb7-4b41-11ef-8f27-02c153059a64",
+        "7ac0ff95-4b41-11ef-82ed-02c153059a64",
+        "7ac0fd77-4b41-11ef-82eb-02c153059a64",
+        "7ac0fc65-4b41-11ef-82ea-02c153059a64",
+        "7a283cb7-4b41-11ef-b7bf-02c153059a64",
+        "7a283b89-4b41-11ef-b7be-02c153059a64"
+      ],
+      "streams": [
+        "barracuda_waf"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0001",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "a286daa0-ea9b-11ec-95db-b7dc1d72d813"
+      ],
+      "original_artifact_ids": [
+        "259bd591-ea91-11ec-ae44-791db907398c",
+        "294aacc2-ea91-11ec-ae44-791db907398c",
+        "2f4fa8f0-ea91-11ec-ae44-791db907398c",
+        "2de395d0-ea91-11ec-ae44-791db907398c",
+        "2e0bde52-ea91-11ec-ae44-791db907398c",
+        "2e815c71-ea91-11ec-ae44-791db907398c",
+        "2ea86c77-ea91-11ec-ae44-791db907398c",
+        "f6dafe22-ea90-11ec-ae44-791db907398c",
+        "3cf09502-ea91-11ec-ae44-791db907398c",
+        "daaddba3-ea90-11ec-ae44-791db907398c",
+        "42140ad2-ea91-11ec-ae44-791db907398c",
+        "4450b460-ea91-11ec-ae44-791db907398c",
+        "4488b450-ea91-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0002",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 6,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "82a38e20-eac0-11ec-8c37-c7d985997655"
+      ],
+      "original_artifact_ids": [
+        "10367f82-ea90-11ec-ae44-791db907398c",
+        "e7547ea2-ea8f-11ec-ae44-791db907398c",
+        "e758c460-ea8f-11ec-ae44-791db907398c",
+        "d89b44c2-ea8f-11ec-ae44-791db907398c",
+        "1d7a0951-ea90-11ec-ae44-791db907398c",
+        "e2d16780-ea8f-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0003",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "81c42aa0-eac0-11ec-8c37-c7d985997655"
+      ],
+      "original_artifact_ids": [
+        "0f417122-ea90-11ec-ae44-791db907398c",
+        "0f45ddf1-ea90-11ec-ae44-791db907398c",
+        "0f755268-ea90-11ec-ae44-791db907398c",
+        "0fa9cfe0-ea90-11ec-ae44-791db907398c",
+        "101d0410-ea90-11ec-ae44-791db907398c",
+        "10697661-ea90-11ec-ae44-791db907398c",
+        "106de330-ea90-11ec-ae44-791db907398c",
+        "10bfd3c0-ea90-11ec-ae44-791db907398c",
+        "10cccc10-ea90-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0004",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f4df1430-eaea-11ec-aec0-8378f7a1d324"
+      ],
+      "original_artifact_ids": [
+        "74126bf3-ea8f-11ec-ae44-791db907398c",
+        "739cc6c0-ea8f-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0005",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f5116ed0-eaea-11ec-aec0-8378f7a1d324"
+      ],
+      "original_artifact_ids": [
+        "746dab51-ea8f-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0006",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f5480f30-eaea-11ec-aec0-8378f7a1d324"
+      ],
+      "original_artifact_ids": [
+        "749c8381-ea8f-11ec-ae44-791db907398c",
+        "74ae0fb1-ea8f-11ec-ae44-791db907398c",
+        "74fb9371-ea8f-11ec-ae44-791db907398c",
+        "75220730-ea8f-11ec-ae44-791db907398c",
+        "753ba9b0-ea8f-11ec-ae44-791db907398c",
+        "756b4531-ea8f-11ec-ae44-791db907398c",
+        "756fb200-ea8f-11ec-ae44-791db907398c",
+        "760ab981-ea8f-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0007",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 6,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "08ad89b0-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "134425f3-ea96-11ec-ae44-791db907398c",
+        "e591ff61-ea95-11ec-ae44-791db907398c",
+        "e5a33d71-ea95-11ec-ae44-791db907398c",
+        "ee090d03-ea95-11ec-ae44-791db907398c",
+        "fc4b6931-ea95-11ec-ae44-791db907398c",
+        "1b75ed35-ea96-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0008",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "056b2ff0-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "ff312401-ea95-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0009",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "05d73830-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "0f871df3-ea96-11ec-ae44-791db907398c",
+        "107d3dc0-ea96-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0010",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "05eeb7d0-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "0fc893c3-ea96-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0011",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "06110ce0-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "0fdd0625-ea96-11ec-ae44-791db907398c",
+        "ffee3274-ea95-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0012",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "061e7a60-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "0fee6b43-ea96-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki_l7_firewall"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0013",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 5,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "07069070-eb04-11ec-ab19-e1eaa4a88f94"
+      ],
+      "original_artifact_ids": [
+        "1081d1a1-ea96-11ec-ae44-791db907398c",
+        "10ca9a73-ea96-11ec-ae44-791db907398c",
+        "10e46400-ea96-11ec-ae44-791db907398c",
+        "1173abb0-ea96-11ec-ae44-791db907398c",
+        "11e3ab93-ea96-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0014",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "4e016820-eb0d-11ec-bcf3-e1f20fd7057a"
+      ],
+      "original_artifact_ids": [
+        "2b69ce20-ea8f-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0015",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "23f63640-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "89986200-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0016",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "2582a2a0-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "8a17cb32-ea93-11ec-ae44-791db907398c",
+        "845b70c0-ea93-11ec-ae44-791db907398c",
+        "ab588502-ea93-11ec-ae44-791db907398c",
+        "ae1b0060-ea93-11ec-ae44-791db907398c",
+        "767fc5a0-ea93-11ec-ae44-791db907398c",
+        "76af1300-ea93-11ec-ae44-791db907398c",
+        "83e15ec2-ea93-11ec-ae44-791db907398c",
+        "8b8e3e91-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0017",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 3,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "259a4950-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "8ac410c3-ea93-11ec-ae44-791db907398c",
+        "77ce1790-ea93-11ec-ae44-791db907398c",
+        "9addec14-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0018",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "285ac8e0-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "8d1b4730-ea93-11ec-ae44-791db907398c",
+        "8d63e8f0-ea93-11ec-ae44-791db907398c",
+        "8e53ee42-ea93-11ec-ae44-791db907398c",
+        "8e6f6589-ea93-11ec-ae44-791db907398c",
+        "877b4e60-ea93-11ec-ae44-791db907398c",
+        "87ff4b70-ea93-11ec-ae44-791db907398c",
+        "88191500-ea93-11ec-ae44-791db907398c",
+        "881d5ac2-ea93-11ec-ae44-791db907398c",
+        "883305a1-ea93-11ec-ae44-791db907398c",
+        "88d97ed0-ea93-11ec-ae44-791db907398c",
+        "82f81032-ea93-11ec-ae44-791db907398c",
+        "825826b0-ea93-11ec-ae44-791db907398c",
+        "82bd5120-ea93-11ec-ae44-791db907398c",
+        "8385aa32-ea93-11ec-ae44-791db907398c",
+        "838a1701-ea93-11ec-ae44-791db907398c",
+        "83a2a812-ea93-11ec-ae44-791db907398c",
+        "954b12a0-ea93-11ec-ae44-791db907398c",
+        "957249b1-ea93-11ec-ae44-791db907398c",
+        "8d763871-ea93-11ec-ae44-791db907398c",
+        "8d9495e0-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0019",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 5,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "2875f200-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "8d23f9c1-ea93-11ec-ae44-791db907398c",
+        "a2d8c4d1-ea93-11ec-ae44-791db907398c",
+        "c8147a00-ea93-11ec-ae44-791db907398c",
+        "d1c54020-ea93-11ec-ae44-791db907398c",
+        "c6523092-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0020",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "28861ea0-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "8e238f70-ea93-11ec-ae44-791db907398c",
+        "8deb4160-ea93-11ec-ae44-791db907398c",
+        "8e09c5e0-ea93-11ec-ae44-791db907398c",
+        "8e1f49b0-ea93-11ec-ae44-791db907398c",
+        "8e583402-ea93-11ec-ae44-791db907398c",
+        "8e5ca0d0-ea93-11ec-ae44-791db907398c",
+        "8e89a441-ea93-11ec-ae44-791db907398c",
+        "8e8dea01-ea93-11ec-ae44-791db907398c",
+        "8e922fc1-ea93-11ec-ae44-791db907398c",
+        "8e9abb41-ea93-11ec-ae44-791db907398c",
+        "ac83be90-ea93-11ec-ae44-791db907398c",
+        "ac8c4a11-ea93-11ec-ae44-791db907398c",
+        "ac9d6110-ea93-11ec-ae44-791db907398c",
+        "aca1a6d0-ea93-11ec-ae44-791db907398c",
+        "aca5ec90-ea93-11ec-ae44-791db907398c",
+        "adafe282-ea93-11ec-ae44-791db907398c",
+        "adf48ca0-ea93-11ec-ae44-791db907398c",
+        "ad4efdd0-ea93-11ec-ae44-791db907398c",
+        "acef2a90-ea93-11ec-ae44-791db907398c",
+        "acf37051-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0021",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "2b349cd0-eb1d-11ec-80a1-dd24f7271411"
+      ],
+      "original_artifact_ids": [
+        "914e90a1-ea93-11ec-ae44-791db907398c",
+        "814975d2-ea93-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0022",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 7,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f28b5a60-eb51-11ec-8162-f7a03e680dde"
+      ],
+      "original_artifact_ids": [
+        "c1be4832-eaa1-11ec-ae44-791db907398c",
+        "c24811a1-eaa1-11ec-ae44-791db907398c",
+        "c2860506-eaa1-11ec-ae44-791db907398c",
+        "c2979130-eaa1-11ec-ae44-791db907398c",
+        "c2a48981-eaa1-11ec-ae44-791db907398c",
+        "c304aae2-eaa1-11ec-ae44-791db907398c",
+        "c3589740-eaa1-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0023",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 1,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f2d69430-eb51-11ec-8162-f7a03e680dde"
+      ],
+      "original_artifact_ids": [
+        "c26fe4f3-eaa1-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0024",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "f40ec610-eb51-11ec-8162-f7a03e680dde"
+      ],
+      "original_artifact_ids": [
+        "c2df96b0-eaa1-11ec-ae44-791db907398c",
+        "ad801791-eaa1-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0025",
+      "category": "firewall",
+      "label": "malicious",
+      "event_count": 5,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [
+        "144a1dd0-eb52-11ec-8162-f7a03e680dde"
+      ],
+      "original_artifact_ids": [
+        "b6738121-eaa1-11ec-ae44-791db907398c",
+        "b6ec5aa0-eaa1-11ec-ae44-791db907398c",
+        "b72c97f0-eaa1-11ec-ae44-791db907398c",
+        "b73152e1-eaa1-11ec-ae44-791db907398c",
+        "b76979e1-eaa1-11ec-ae44-791db907398c"
+      ],
+      "streams": [
+        "meraki"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0026",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b8aa3503-4b3f-11ef-9499-02c153059a64",
+        "b66e910a-4b3f-11ef-af80-02c153059a64",
+        "b66e9770-4b3f-11ef-af89-02c153059a64",
+        "bb8e0982-4b3f-11ef-860d-02c153059a64",
+        "0010a6a0-4b40-11ef-a6b5-02c153059a64",
+        "ecab357d-4b3f-11ef-94b0-02c153059a64",
+        "ede72987-4b3f-11ef-87c4-02c153059a64",
+        "0001e47d-4b40-11ef-a532-02c153059a64",
+        "0010b9b0-4b40-11ef-a6bf-02c153059a64",
+        "f8c3d2e4-4b3f-11ef-8c72-02c153059a64",
+        "1013f80d-4b40-11ef-86c4-02c153059a64",
+        "11b9d689-4b40-11ef-8c83-02c153059a64",
+        "0b83c9e4-4b40-11ef-a5ae-02c153059a64",
+        "480e06d6-4b40-11ef-8e8c-02c153059a64",
+        "5db25688-4b40-11ef-abba-02c153059a64",
+        "6d211140-4b40-11ef-9c87-02c153059a64",
+        "691c4181-4b40-11ef-9316-02c153059a64",
+        "591717d0-4b40-11ef-a000-02c153059a64",
+        "a1bbe03e-4b40-11ef-8802-02c153059a64",
+        "b6e57fb5-4b40-11ef-b7ab-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0027",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking",
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "babd7059-4b3f-11ef-a3ac-02c153059a64",
+        "b66e935f-4b3f-11ef-af84-02c153059a64",
+        "c5219949-4b3f-11ef-9f09-02c153059a64",
+        "ca398c88-4b3f-11ef-8c9e-02c153059a64",
+        "e3434fdb-4b3f-11ef-8762-02c153059a64",
+        "dd17b0cb-4b3f-11ef-93ae-02c153059a64",
+        "c133294e-4b3f-11ef-832f-02c153059a64",
+        "ca3991c7-4b3f-11ef-8cb3-02c153059a64",
+        "f82b0a17-4b3f-11ef-b2b6-02c153059a64",
+        "fcb4f071-4b3f-11ef-aae2-02c153059a64",
+        "f42226c3-4b3f-11ef-bef3-02c153059a64",
+        "05cf65c8-4b40-11ef-9245-02c153059a64",
+        "042f2e5e-4b40-11ef-9a0c-02c153059a64",
+        "ff691167-4b3f-11ef-8d3e-02c153059a64",
+        "f82b0683-4b3f-11ef-b2ad-02c153059a64",
+        "346ed052-4b40-11ef-8e57-02c153059a64",
+        "66e91f26-4b40-11ef-99e1-02c153059a64",
+        "5a02502a-4b40-11ef-b1b0-02c153059a64",
+        "53b8a8b3-4b40-11ef-99a6-02c153059a64",
+        "5cab7138-4b40-11ef-ae85-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0028",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b66e981e-4b3f-11ef-af8a-02c153059a64",
+        "cc81e80b-4b3f-11ef-be3e-02c153059a64",
+        "c670c11a-4b3f-11ef-911f-02c153059a64",
+        "c670bf76-4b3f-11ef-911c-02c153059a64",
+        "ff77dda4-4b3f-11ef-8e70-02c153059a64",
+        "ff77e04a-4b3f-11ef-8e74-02c153059a64",
+        "224c6972-4b40-11ef-af6f-02c153059a64",
+        "191a625f-4b40-11ef-b089-02c153059a64",
+        "224c5f83-4b40-11ef-af59-02c153059a64",
+        "26a298cb-4b40-11ef-b09f-02c153059a64",
+        "191a62a3-4b40-11ef-b08a-02c153059a64",
+        "16e2313d-4b40-11ef-b6d2-02c153059a64",
+        "1013d489-4b40-11ef-86aa-02c153059a64",
+        "6ede8783-4b40-11ef-aa2a-02c153059a64",
+        "56ed11ee-4b40-11ef-b398-02c153059a64",
+        "59697248-4b40-11ef-803f-02c153059a64",
+        "6ede3bcd-4b40-11ef-a9f8-02c153059a64",
+        "5fe2bbd0-4b40-11ef-ad13-02c153059a64",
+        "822e4dca-4b40-11ef-9700-02c153059a64",
+        "7ccf148b-4b40-11ef-a24e-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0029",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b6dffc9a-4b3f-11ef-8682-02c153059a64",
+        "babd752f-4b3f-11ef-a3b0-02c153059a64",
+        "ef2cd620-4b3f-11ef-b7f6-02c153059a64",
+        "f1715d40-4b3f-11ef-892f-02c153059a64",
+        "ef2cefb2-4b3f-11ef-b800-02c153059a64",
+        "1e31bc68-4b40-11ef-bab9-02c153059a64",
+        "1a4bfdaf-4b40-11ef-9c6e-02c153059a64",
+        "1ac6d5f7-4b40-11ef-ad40-02c153059a64",
+        "48a2fec2-4b40-11ef-a958-02c153059a64",
+        "304451f5-4b40-11ef-9c0f-02c153059a64",
+        "320ac68a-4b40-11ef-bb10-02c153059a64",
+        "4ae52c1d-4b40-11ef-8a55-02c153059a64",
+        "61b5b970-4b40-11ef-8c92-02c153059a64",
+        "6db9d68b-4b40-11ef-b7c5-02c153059a64",
+        "640fc22d-4b40-11ef-8693-02c153059a64",
+        "6410042f-4b40-11ef-86b1-02c153059a64",
+        "7bcaf071-4b40-11ef-abd6-02c153059a64",
+        "acb97f1f-4b40-11ef-9c71-02c153059a64",
+        "ab87f958-4b40-11ef-9f53-02c153059a64",
+        "acb95c37-4b40-11ef-9c5f-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0030",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b8aa3034-4b3f-11ef-9494-02c153059a64",
+        "bc87b949-4b3f-11ef-acfc-02c153059a64",
+        "bbeef6d0-4b3f-11ef-9567-02c153059a64",
+        "babd78c1-4b3f-11ef-a3b6-02c153059a64",
+        "bf8358f7-4b3f-11ef-b9d5-02c153059a64",
+        "bc87a1f8-4b3f-11ef-acde-02c153059a64",
+        "bc26dd42-4b3f-11ef-9dce-02c153059a64",
+        "d90b88c9-4b3f-11ef-8976-02c153059a64",
+        "cff64b42-4b3f-11ef-8345-02c153059a64",
+        "e3435e9b-4b3f-11ef-8773-02c153059a64",
+        "c1cbdeb6-4b3f-11ef-9cbe-02c153059a64",
+        "c09a63d9-4b3f-11ef-aa1c-02c153059a64",
+        "c09a62a7-4b3f-11ef-aa1b-02c153059a64",
+        "c5219ca7-4b3f-11ef-9f0e-02c153059a64",
+        "c35734bb-4b3f-11ef-9da4-02c153059a64",
+        "ca39901f-4b3f-11ef-8cae-02c153059a64",
+        "d90b91b4-4b3f-11ef-897f-02c153059a64",
+        "c09a76e5-4b3f-11ef-aa25-02c153059a64",
+        "c5219644-4b3f-11ef-9f04-02c153059a64",
+        "de15840f-4b3f-11ef-856c-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0031",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b942f370-4b3f-11ef-a996-02c153059a64",
+        "babd7a48-4b3f-11ef-a3b9-02c153059a64",
+        "cd7b3b9f-4b3f-11ef-a807-02c153059a64",
+        "00a97933-4b40-11ef-81cc-02c153059a64",
+        "22e52b20-4b40-11ef-8ab9-02c153059a64",
+        "16e23a8c-4b40-11ef-b6e8-02c153059a64",
+        "19b32d93-4b40-11ef-8527-02c153059a64",
+        "06c75965-4b40-11ef-b2a7-02c153059a64",
+        "19b32e42-4b40-11ef-8528-02c153059a64",
+        "581e9e58-4b40-11ef-9144-02c153059a64",
+        "581eb502-4b40-11ef-914e-02c153059a64",
+        "822ef250-4b40-11ef-972c-02c153059a64",
+        "7e009dde-4b40-11ef-a5f0-02c153059a64",
+        "842c78bc-4b40-11ef-85b5-02c153059a64",
+        "72a72d10-4b40-11ef-85f9-02c153059a64",
+        "7b322d75-4b40-11ef-8dde-02c153059a64",
+        "b9b38ee6-4b40-11ef-9037-02c153059a64",
+        "d58d1028-4b40-11ef-8365-02c153059a64",
+        "dbb51806-4b40-11ef-9895-02c153059a64",
+        "0d2a0d7f-4b41-11ef-963b-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0032",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bc87a0e9-4b3f-11ef-acdc-02c153059a64",
+        "b9c3d240-4b3f-11ef-bbe5-02c153059a64",
+        "01cc30b1-4b40-11ef-b5fd-02c153059a64",
+        "4caf544e-4b40-11ef-974d-02c153059a64",
+        "5cb9ca2f-4b40-11ef-b388-02c153059a64",
+        "6a2e2cf3-4b40-11ef-8b85-02c153059a64",
+        "59d74f17-4b40-11ef-a2e8-02c153059a64",
+        "b8171295-4b40-11ef-b72f-02c153059a64",
+        "a41ec5fc-4b40-11ef-9084-02c153059a64",
+        "a27c90fc-4b40-11ef-b565-02c153059a64",
+        "a66d2b57-4b40-11ef-943e-02c153059a64",
+        "c033c2a7-4b40-11ef-bb21-02c153059a64",
+        "cb55f097-4b40-11ef-9c1b-02c153059a64",
+        "fb9448e9-4b40-11ef-a45c-02c153059a64",
+        "f766b123-4b40-11ef-9765-02c153059a64",
+        "1eb72c5f-4b41-11ef-bbe2-02c153059a64",
+        "24680fc0-4b41-11ef-b133-02c153059a64",
+        "110d5a90-4b41-11ef-a6ea-02c153059a64",
+        "1eb7264c-4b41-11ef-bbd8-02c153059a64",
+        "52e77290-4b41-11ef-bff5-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0033",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b9dbbc06-4b3f-11ef-802d-02c153059a64",
+        "bf835f31-4b3f-11ef-b9dc-02c153059a64",
+        "e3435f64-4b3f-11ef-8774-02c153059a64",
+        "d7d9d0af-4b3f-11ef-9ec7-02c153059a64",
+        "da1bcc69-4b3f-11ef-ac37-02c153059a64",
+        "da1bd53d-4b3f-11ef-ac4b-02c153059a64",
+        "fe7f2898-4b3f-11ef-aa15-02c153059a64",
+        "0010bc4e-4b40-11ef-a6c3-02c153059a64",
+        "12eb761a-4b40-11ef-b93c-02c153059a64",
+        "320ee877-4b40-11ef-bb96-02c153059a64",
+        "3b9411d9-4b40-11ef-ae37-02c153059a64",
+        "3e0f9486-4b40-11ef-8259-02c153059a64",
+        "5a024f05-4b40-11ef-b1ad-02c153059a64",
+        "54516c9d-4b40-11ef-b360-02c153059a64",
+        "85045b66-4b40-11ef-b631-02c153059a64",
+        "8859b885-4b40-11ef-b2a9-02c153059a64",
+        "822e4c14-4b40-11ef-96ff-02c153059a64",
+        "8a1f6ae7-4b40-11ef-99b3-02c153059a64",
+        "b64cc8e1-4b40-11ef-97da-02c153059a64",
+        "a8375db9-4b40-11ef-b64a-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0034",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "b9dbbf0b-4b3f-11ef-802f-02c153059a64",
+        "ff17f0cb-4b3f-11ef-8126-02c153059a64",
+        "e4366c9b-4b3f-11ef-a93d-02c153059a64",
+        "0920a620-4b40-11ef-bfc7-02c153059a64",
+        "0ebde330-4b40-11ef-8851-02c153059a64",
+        "12b46df9-4b40-11ef-b21f-02c153059a64",
+        "45c0c6d9-4b40-11ef-91b6-02c153059a64",
+        "49d86e03-4b40-11ef-95f1-02c153059a64",
+        "6a4dc908-4b40-11ef-91ed-02c153059a64",
+        "562c1bfc-4b40-11ef-89c5-02c153059a64",
+        "57bae89f-4b40-11ef-aee7-02c153059a64",
+        "6a4de169-4b40-11ef-9201-02c153059a64",
+        "6620495c-4b40-11ef-af78-02c153059a64",
+        "575e1a7f-4b40-11ef-8f2b-02c153059a64",
+        "5c2164e4-4b40-11ef-8c44-02c153059a64",
+        "ad523b20-4b40-11ef-ba54-02c153059a64",
+        "9ea5bb9b-4b40-11ef-a627-02c153059a64",
+        "ad520b7c-4b40-11ef-ba3a-02c153059a64",
+        "bda48ab9-4b40-11ef-a1ea-02c153059a64",
+        "c7569fe8-4b40-11ef-8ed3-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0035",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 2,
+      "coverage_tags": [
+        "inbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "babd7ddc-4b3f-11ef-a3bf-02c153059a64",
+        "babd79c2-4b3f-11ef-a3b8-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0036",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bf835529-4b3f-11ef-b9cb-02c153059a64",
+        "babd7ae5-4b3f-11ef-a3ba-02c153059a64",
+        "d0770a6b-4b3f-11ef-92f1-02c153059a64",
+        "2865349e-4b40-11ef-bea8-02c153059a64",
+        "2865819a-4b40-11ef-bec6-02c153059a64",
+        "273b632a-4b40-11ef-8a48-02c153059a64",
+        "404e411b-4b40-11ef-b519-02c153059a64",
+        "2ebfa5d3-4b40-11ef-b657-02c153059a64",
+        "6db9d34f-4b40-11ef-b7bf-02c153059a64",
+        "6db9d0e7-4b40-11ef-b7b9-02c153059a64",
+        "97bf0535-4b40-11ef-8f4f-02c153059a64",
+        "7e99bf8f-4b40-11ef-87ef-02c153059a64",
+        "745e9477-4b40-11ef-8c6b-02c153059a64",
+        "72a7216c-4b40-11ef-85f0-02c153059a64",
+        "7ea5e57d-4b40-11ef-8aab-02c153059a64",
+        "94e345a7-4b40-11ef-b134-02c153059a64",
+        "901d2417-4b40-11ef-a343-02c153059a64",
+        "9a955b12-4b40-11ef-9f98-02c153059a64",
+        "dbb515ae-4b40-11ef-988f-02c153059a64",
+        "d8ea5d3e-4b40-11ef-8f75-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0037",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "inbound_blocking",
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "babd7bc5-4b3f-11ef-a3bc-02c153059a64",
+        "e3435ddc-4b3f-11ef-8772-02c153059a64",
+        "dfaedba5-4b3f-11ef-9735-02c153059a64",
+        "da1bc8b6-4b3f-11ef-ac33-02c153059a64",
+        "c1332ac1-4b3f-11ef-8331-02c153059a64",
+        "cad246a1-4b3f-11ef-abf8-02c153059a64",
+        "c5ba6349-4b3f-11ef-b59c-02c153059a64",
+        "e4ea3eb9-4b3f-11ef-8050-02c153059a64",
+        "25174474-4b40-11ef-abc6-02c153059a64",
+        "404e3f64-4b40-11ef-b517-02c153059a64",
+        "31bd7c7e-4b40-11ef-b6b4-02c153059a64",
+        "54ea27db-4b40-11ef-8e7b-02c153059a64",
+        "55935240-4b40-11ef-ac88-02c153059a64",
+        "5722230f-4b40-11ef-81dc-02c153059a64",
+        "59171996-4b40-11ef-a001-02c153059a64",
+        "94e34837-4b40-11ef-b13b-02c153059a64",
+        "b492a7ce-4b40-11ef-bd68-02c153059a64",
+        "9a9555c5-4b40-11ef-9f91-02c153059a64",
+        "b77e55af-4b40-11ef-9785-02c153059a64",
+        "b9b390ee-4b40-11ef-9039-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0038",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "baf54b59-4b3f-11ef-ad9b-02c153059a64",
+        "ef2cd1f6-4b3f-11ef-b7f1-02c153059a64",
+        "02fdba3c-4b40-11ef-a946-02c153059a64",
+        "eae34869-4b3f-11ef-8403-02c153059a64",
+        "00bb948f-4b40-11ef-8522-02c153059a64",
+        "fa98081e-4b3f-11ef-9956-02c153059a64",
+        "fcb4d873-4b3f-11ef-aad2-02c153059a64",
+        "f1716bfe-4b3f-11ef-8937-02c153059a64",
+        "e600a8bf-4b3f-11ef-9d37-02c153059a64",
+        "0a5237ce-4b40-11ef-aee3-02c153059a64",
+        "0f2c79b5-4b40-11ef-9cc0-02c153059a64",
+        "15b0992a-4b40-11ef-922e-02c153059a64",
+        "43a0e28f-4b40-11ef-b26b-02c153059a64",
+        "43a0da6b-4b40-11ef-b25e-02c153059a64",
+        "414226f4-4b40-11ef-9170-02c153059a64",
+        "453c852c-4b40-11ef-b3fc-02c153059a64",
+        "5be80b89-4b40-11ef-bd76-02c153059a64",
+        "5969718a-4b40-11ef-803c-02c153059a64",
+        "531fdc12-4b40-11ef-bd3e-02c153059a64",
+        "5c12ba0b-4b40-11ef-86d0-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0039",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bd206ea2-4b3f-11ef-84ba-02c153059a64",
+        "baf565ba-4b3f-11ef-adb3-02c153059a64",
+        "e2aa9f42-4b3f-11ef-af15-02c153059a64",
+        "c357414d-4b3f-11ef-9dab-02c153059a64",
+        "c9a0b3c5-4b3f-11ef-ae9a-02c153059a64",
+        "c001aa0f-4b3f-11ef-90a7-02c153059a64",
+        "deae3170-4b3f-11ef-a2d0-02c153059a64",
+        "c53f4540-4b3f-11ef-a147-02c153059a64",
+        "cc127c96-4b3f-11ef-a87b-02c153059a64",
+        "dbe612c4-4b3f-11ef-a598-02c153059a64",
+        "e600a7c8-4b3f-11ef-9d35-02c153059a64",
+        "ff89fed7-4b3f-11ef-90bc-02c153059a64",
+        "f71d2419-4b3f-11ef-83b5-02c153059a64",
+        "0264f0eb-4b40-11ef-90d5-02c153059a64",
+        "e9b1d499-4b3f-11ef-92fc-02c153059a64",
+        "e600a552-4b3f-11ef-9d31-02c153059a64",
+        "44a3acf7-4b40-11ef-96f0-02c153059a64",
+        "43081a15-4b40-11ef-99fd-02c153059a64",
+        "36b965bb-4b40-11ef-98ad-02c153059a64",
+        "3977a1eb-4b40-11ef-a215-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0040",
+      "category": "firewall",
+      "label": "suspicious",
+      "event_count": 8,
+      "coverage_tags": [
+        "outbound_blocking"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "bbeee738-4b3f-11ef-954d-02c153059a64",
+        "cf5d8eab-4b3f-11ef-afb4-02c153059a64",
+        "e211e4d3-4b3f-11ef-94f2-02c153059a64",
+        "c83ae609-4b3f-11ef-a5cd-02c153059a64",
+        "c916c9cd-4b3f-11ef-93ac-02c153059a64",
+        "f68448a9-4b3f-11ef-a89c-02c153059a64",
+        "e3b8c8fb-4b3f-11ef-97d3-02c153059a64",
+        "00bb9799-4b40-11ef-8530-02c153059a64",
+        "f171581e-4b3f-11ef-8928-02c153059a64",
+        "fa985591-4b3f-11ef-996e-02c153059a64",
+        "fa980b51-4b3f-11ef-995a-02c153059a64",
+        "f1716740-4b3f-11ef-8932-02c153059a64",
+        "e3b8c9a7-4b3f-11ef-97d4-02c153059a64",
+        "f3a78017-4b3f-11ef-aae2-02c153059a64",
+        "00bb83c0-4b40-11ef-8515-02c153059a64",
+        "e600a3b7-4b3f-11ef-9d2d-02c153059a64",
+        "224c68b4-4b40-11ef-af6d-02c153059a64",
+        "2733b735-4b40-11ef-890f-02c153059a64",
+        "16496a0d-4b40-11ef-a61f-02c153059a64",
+        "23e5abc3-4b40-11ef-b645-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0041",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "ef989ce1-4b40-11ef-a8bd-02c153059a64",
+        "7bdfbc29-4b41-11ef-9950-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0042",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 3,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "7b11a886-4b45-11ef-9cff-02c153059a64",
+        "9a1f9379-4b45-11ef-9a53-02c153059a64",
+        "8157e830-4b45-11ef-a16a-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0043",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "79ae6c8b-4b48-11ef-8dde-02c153059a64",
+        "a97cdb42-4b48-11ef-875f-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0044",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "d297811c-4b4b-11ef-ade4-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0045",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "8270a740-4b52-11ef-adaa-02c153059a64",
+        "8270a2c2-4b52-11ef-ada0-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0046",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 7,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "1cf2b01f-4b75-11ef-af8e-02c153059a64",
+        "1cf2b04c-4b75-11ef-af8f-02c153059a64",
+        "6d09e936-4b75-11ef-acdf-02c153059a64",
+        "6d09faa6-4b75-11ef-ace9-02c153059a64",
+        "85c1a419-4b76-11ef-9ee7-02c153059a64",
+        "c55d5494-4b76-11ef-9515-02c153059a64",
+        "dee1a9d3-4b76-11ef-8056-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0047",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "4cfbb586-4b84-11ef-a702-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0048",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 2,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "643e6b38-4b89-11ef-a488-02c153059a64",
+        "643e05c6-4b89-11ef-a47b-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0049",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 3,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "a2f513fc-4bb4-11ef-946d-02c153059a64",
+        "b294a4bf-4bb4-11ef-9100-02c153059a64",
+        "db2057c3-4bb4-11ef-9e0b-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    },
+    {
+      "scenario_id": "FIR-0050",
+      "category": "firewall",
+      "label": "benign",
+      "event_count": 1,
+      "coverage_tags": [
+        "policy_violations"
+      ],
+      "incident_ids": [],
+      "original_artifact_ids": [
+        "3e4b1168-4bb9-11ef-885d-02c153059a64"
+      ],
+      "streams": [
+        "cisco_asa"
+      ],
+      "provenance_classes": [
+        "adapter_compatible_transformation"
+      ]
+    }
+  ]
+}

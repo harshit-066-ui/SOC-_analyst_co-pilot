@@ -1,0 +1,825 @@
+{
+  "dataset": "witfoo/precinct6-cybersecurity",
+  "parquet_files": {
+    "signals": "/tmp/witfoo/data/signals.parquet",
+    "incident_signals": "/tmp/witfoo/data/incident_signals.parquet"
+  },
+  "rows_scanned": 2250185,
+  "stream_product_label_distribution": [
+    {
+      "parquet_table": "signals",
+      "stream_name": "aws_cloudtrail_events",
+      "product_name": "AWS Instance Backup",
+      "label": "benign",
+      "rows": 543159
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-security-auditing",
+      "product_name": "Windows Active Directory",
+      "label": "benign",
+      "rows": 421458
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "windows_security_audit",
+      "product_name": "Windows Logs",
+      "label": "benign",
+      "rows": 336425
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "vcenter",
+      "product_name": "VMWare VCenter",
+      "label": "benign",
+      "rows": 266201
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "cisco_asa",
+      "product_name": "ASA Firewall",
+      "label": "malicious",
+      "rows": 221381
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "java_stack_trace",
+      "product_name": "",
+      "label": "benign",
+      "rows": 154465
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "cisco_asa",
+      "product_name": "ASA Firewall",
+      "label": "suspicious",
+      "rows": 91537
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "no_useful_info",
+      "product_name": "",
+      "label": "benign",
+      "rows": 48246
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "aws_cloud_trail",
+      "product_name": "",
+      "label": "benign",
+      "rows": 34484
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "dnsmasq",
+      "product_name": "",
+      "label": "benign",
+      "rows": 34110
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "aws_vpc_flow_log",
+      "product_name": "AWS VPC Security",
+      "label": "suspicious",
+      "rows": 15063
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "barracuda_waf",
+      "product_name": "Barracuda WAF",
+      "label": "benign",
+      "rows": 14841
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "pam",
+      "product_name": "Linux PAM",
+      "label": "benign",
+      "rows": 8685
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "meraki",
+      "product_name": "Meraki",
+      "label": "malicious",
+      "rows": 7077
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "sshd",
+      "product_name": "",
+      "label": "benign",
+      "rows": 6578
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "aws_vpc_flow_log",
+      "product_name": "AWS VPC Security",
+      "label": "malicious",
+      "rows": 6436
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "mssql$HOST-1053",
+      "product_name": "",
+      "label": "benign",
+      "rows": 6376
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "aws_vpc_flow_log",
+      "product_name": "AWS VPC Security",
+      "label": "malicious",
+      "rows": 4156
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "linux_audit",
+      "product_name": "",
+      "label": "benign",
+      "rows": 3887
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "unknown",
+      "product_name": "",
+      "label": "benign",
+      "rows": 3692
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "cisco_asa",
+      "product_name": "ASA Firewall",
+      "label": "malicious",
+      "rows": 3525
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "pan_firewall",
+      "product_name": "PAN NGFW",
+      "label": "malicious",
+      "rows": 3164
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "crond",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2308
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "service control manager",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2068
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "security",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1775
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "ad_audit_plus",
+      "product_name": "ManageEngine ADManager",
+      "label": "benign",
+      "rows": 1275
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "ad fs auditing",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1193
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "filebeat_diagnostic",
+      "product_name": "",
+      "label": "benign",
+      "rows": 905
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "network_communication",
+      "product_name": "",
+      "label": "benign",
+      "rows": 881
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "Microsoft Graph Asset Inventory",
+      "product_name": "Graph",
+      "label": "benign",
+      "rows": 470
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "systemd_logind",
+      "product_name": "",
+      "label": "benign",
+      "rows": 465
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "Integrations Status",
+      "product_name": "",
+      "label": "benign",
+      "rows": 408
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "barracuda_ess",
+      "product_name": "Barracuda ESS",
+      "label": "benign",
+      "rows": 391
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "barracuda_waf",
+      "product_name": "Barracuda WAF",
+      "label": "malicious",
+      "rows": 302
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "Crowdstrike Asset Inventory",
+      "product_name": "Falcon",
+      "label": "benign",
+      "rows": 276
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-distributedcom",
+      "product_name": "",
+      "label": "benign",
+      "rows": 231
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "rsyslogd",
+      "product_name": "",
+      "label": "benign",
+      "rows": 208
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "directory synchronization",
+      "product_name": "",
+      "label": "benign",
+      "rows": 203
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "cisco_os",
+      "product_name": "Cisco Network Operating System",
+      "label": "benign",
+      "rows": 192
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "apache_access_log",
+      "product_name": "Apache Web Server",
+      "label": "benign",
+      "rows": 170
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "systemd",
+      "product_name": "",
+      "label": "benign",
+      "rows": 157
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "DUO Asset Inventory",
+      "product_name": "Duo",
+      "label": "benign",
+      "rows": 153
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "esent",
+      "product_name": "",
+      "label": "benign",
+      "rows": 130
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "symantec_sep",
+      "product_name": "Symantec Endpoint Protection",
+      "label": "benign",
+      "rows": 127
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-security-auditing",
+      "product_name": "Windows Active Directory",
+      "label": "suspicious",
+      "rows": 113
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-security-spp",
+      "product_name": "",
+      "label": "benign",
+      "rows": 93
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "schannel",
+      "product_name": "",
+      "label": "benign",
+      "rows": 91
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "cisco_asa",
+      "product_name": "ASA Firewall",
+      "label": "benign",
+      "rows": 81
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "microsoft-windows-security-auditing",
+      "product_name": "Windows Active Directory",
+      "label": "malicious",
+      "rows": 63
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "meraki_l7_firewall",
+      "product_name": "Cisco Meraki Firewall",
+      "label": "malicious",
+      "rows": 46
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "Crowdstrike Detection",
+      "product_name": "Falcon",
+      "label": "suspicious",
+      "rows": 38
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-was",
+      "product_name": "",
+      "label": "benign",
+      "rows": 36
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "general_info",
+      "product_name": "",
+      "label": "benign",
+      "rows": 29
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "java_exception",
+      "product_name": "",
+      "label": "benign",
+      "rows": 26
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "Crowdstrike Detection",
+      "product_name": "Falcon",
+      "label": "malicious",
+      "rows": 25
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "sentinelone",
+      "product_name": "SentinelOne",
+      "label": "benign",
+      "rows": 20
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "Crowdstrike Detection",
+      "product_name": "Falcon",
+      "label": "malicious",
+      "rows": 20
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "barracuda_waf",
+      "product_name": "Barracuda WAF",
+      "label": "suspicious",
+      "rows": 18
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "volsnap",
+      "product_name": "",
+      "label": "benign",
+      "rows": 17
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "vss",
+      "product_name": "",
+      "label": "benign",
+      "rows": 17
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-security-auditing",
+      "product_name": "Windows Active Directory",
+      "label": "malicious",
+      "rows": 16
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "USER-17994",
+      "product_name": "",
+      "label": "benign",
+      "rows": 15
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "symantec_dlp",
+      "product_name": "Symantec Data Loss Prevention",
+      "label": "suspicious",
+      "rows": 14
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "barracuda_waf",
+      "product_name": "Barracuda WAF",
+      "label": "malicious",
+      "rows": 11
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "generic_log",
+      "product_name": "Precinct",
+      "label": "suspicious",
+      "rows": 10
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": ".net runtime",
+      "product_name": "",
+      "label": "benign",
+      "rows": 10
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "sqlagent$HOST-1053",
+      "product_name": "",
+      "label": "benign",
+      "rows": 10
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "vssaudit",
+      "product_name": "",
+      "label": "benign",
+      "rows": 10
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "vmstatsprovider",
+      "product_name": "",
+      "label": "benign",
+      "rows": 9
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "trend micro_deep security manager",
+      "product_name": "",
+      "label": "benign",
+      "rows": 8
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-certificateservicesclient-autoenrollment",
+      "product_name": "",
+      "label": "benign",
+      "rows": 8
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "adsync",
+      "product_name": "",
+      "label": "benign",
+      "rows": 7
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "nutanix guest agent",
+      "product_name": "",
+      "label": "benign",
+      "rows": 7
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "group policy files",
+      "product_name": "",
+      "label": "benign",
+      "rows": 7
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-perflib",
+      "product_name": "",
+      "label": "benign",
+      "rows": 7
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "DUO",
+      "product_name": "Precinct",
+      "label": "malicious",
+      "rows": 7
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "edgeupdate",
+      "product_name": "",
+      "label": "benign",
+      "rows": 6
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "HOST-0325 Detection",
+      "product_name": "Umbrella",
+      "label": "malicious",
+      "rows": 6
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-httpevent",
+      "product_name": "",
+      "label": "benign",
+      "rows": 5
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "scecli",
+      "product_name": "",
+      "label": "benign",
+      "rows": 5
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "iis aspnetcore module v2",
+      "product_name": "",
+      "label": "benign",
+      "rows": 4
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-grouppolicy",
+      "product_name": "",
+      "label": "benign",
+      "rows": 4
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft security client",
+      "product_name": "",
+      "label": "benign",
+      "rows": 3
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "USER-0700",
+      "product_name": "",
+      "label": "benign",
+      "rows": 3
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "proofpoint_protect",
+      "product_name": "Protect",
+      "label": "malicious",
+      "rows": 3
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-defrag",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "netlogon",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "asp.net 4.0.30319.0",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "msiinstaller",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-dns-client",
+      "product_name": "",
+      "label": "benign",
+      "rows": 2
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "generic_log",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-winlogon",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "lsasrv",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "windows error reporting",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-ntfs",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "virtual disk service",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "group policy shortcuts",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "group policy printers",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "eventlog",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "anacron",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "widwriter",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "signals",
+      "stream_name": "microsoft-windows-msmq",
+      "product_name": "",
+      "label": "benign",
+      "rows": 1
+    },
+    {
+      "parquet_table": "incident_signals",
+      "stream_name": "sshd",
+      "product_name": "Precinct",
+      "label": "malicious",
+      "rows": 1
+    }
+  ],
+  "streams_mapped": {
+    "microsoft-windows-security-auditing": "wazuh",
+    "windows_security_audit": "wazuh",
+    "sshd": "wazuh",
+    "pam": "wazuh",
+    "linux_audit": "wazuh",
+    "crond": "wazuh",
+    "systemd_logind": "wazuh",
+    "service control manager": "wazuh",
+    "security": "wazuh",
+    "aws_vpc_flow_log": "suricata",
+    "dnsmasq": "suricata",
+    "network_communication": "suricata",
+    "barracuda_waf": "suricata",
+    "cisco_asa": "firewall",
+    "meraki": "firewall",
+    "meraki_l7_firewall": "firewall",
+    "pan_firewall": "firewall"
+  },
+  "streams_excluded": [
+    ".net runtime",
+    "Crowdstrike Asset Inventory",
+    "Crowdstrike Detection",
+    "DUO",
+    "DUO Asset Inventory",
+    "HOST-0325 Detection",
+    "Integrations Status",
+    "Microsoft Graph Asset Inventory",
+    "USER-0700",
+    "USER-17994",
+    "ad fs auditing",
+    "ad_audit_plus",
+    "adsync",
+    "anacron",
+    "apache_access_log",
+    "asp.net 4.0.30319.0",
+    "aws_cloud_trail",
+    "aws_cloudtrail_events",
+    "barracuda_ess",
+    "cisco_os",
+    "directory synchronization",
+    "edgeupdate",
+    "esent",
+    "eventlog",
+    "filebeat_diagnostic",
+    "general_info",
+    "generic_log",
+    "group policy files",
+    "group policy printers",
+    "group policy shortcuts",
+    "iis aspnetcore module v2",
+    "java_exception",
+    "java_stack_trace",
+    "lsasrv",
+    "microsoft security client",
+    "microsoft-windows-certificateservicesclient-autoenrollment",
+    "microsoft-windows-defrag",
+    "microsoft-windows-distributedcom",
+    "microsoft-windows-dns-client",
+    "microsoft-windows-grouppolicy",
+    "microsoft-windows-httpevent",
+    "microsoft-windows-msmq",
+    "microsoft-windows-ntfs",
+    "microsoft-windows-perflib",
+    "microsoft-windows-security-spp",
+    "microsoft-windows-was",
+    "microsoft-windows-winlogon",
+    "msiinstaller",
+    "mssql$HOST-1053",
+    "netlogon",
+    "no_useful_info",
+    "nutanix guest agent",
+    "proofpoint_protect",
+    "rsyslogd",
+    "scecli",
+    "schannel",
+    "sentinelone",
+    "sqlagent$HOST-1053",
+    "symantec_dlp",
+    "symantec_sep",
+    "systemd",
+    "trend micro_deep security manager",
+    "unknown",
+    "vcenter",
+    "virtual disk service",
+    "vmstatsprovider",
+    "volsnap",
+    "vss",
+    "vssaudit",
+    "widwriter",
+    "windows error reporting"
+  ],
+  "provenance_policy": "native_source = dataset natively contains the target adapter format (none found); adapter_compatible_transformation = real events reshaped into the category schema with originals preserved; supplemental_source = real events used outside their primary class; synthetic = fabricated (never used).",
+  "shortages": []
+}

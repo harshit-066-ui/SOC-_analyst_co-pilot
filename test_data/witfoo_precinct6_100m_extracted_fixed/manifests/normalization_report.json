@@ -1,0 +1,43 @@
+{
+  "files": [
+    {
+      "file": "witfoo_wazuh_scenarios.json",
+      "source_hint": "wazuh",
+      "input_records": 340,
+      "normalized_events": 340,
+      "failed_events": 0,
+      "duplicates_removed": 0,
+      "session_id": "f9fddfcfdf4a",
+      "error_count": 0,
+      "sample_errors": []
+    },
+    {
+      "file": "witfoo_suricata_scenarios.json",
+      "source_hint": "suricata",
+      "input_records": 581,
+      "normalized_events": 550,
+      "failed_events": 0,
+      "duplicates_removed": 31,
+      "session_id": "dd424badbbd3",
+      "error_count": 0,
+      "sample_errors": []
+    },
+    {
+      "file": "witfoo_firewall_scenarios.json",
+      "source_hint": "firewall",
+      "input_records": 401,
+      "normalized_events": 401,
+      "failed_events": 0,
+      "duplicates_removed": 0,
+      "session_id": "9b8afa99614c",
+      "error_count": 0,
+      "sample_errors": []
+    }
+  ],
+  "totals": {
+    "input_records": 1322,
+    "normalized_events": 1291,
+    "failed_events": 0,
+    "duplicates_removed": 31
+  }
+}
