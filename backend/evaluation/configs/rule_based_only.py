@@ -2,18 +2,35 @@
 
 Pipeline:  L2 enrichment → Part 2 rule engine + risk scoring
 Disabled:  LLM, RAG, Judge, XAI
+
+Uses the baseline 4-rule set from rules_baseline.json so E1 provides
+a minimal rule-based baseline, distinct from E5 which uses the full
+production rule set (rules.json).
 """
 
 from __future__ import annotations
 
 import logging
 import time
+from pathlib import Path
 from typing import Any
 
 from evaluation.configs.common import sigma_detections_for
 from l2.enricher import enrich_event
-from part2.api.assessment_routes import assess_events
-from sigma_engine.engine import evaluate_event_sigma
+from l2.models import ContextEnrichedEvent
+from part2.models.security_assessment import SecurityAssessment
+from part2.risk.risk_engine import RiskEngine
+from part2.rules.rule_engine import RuleEngine
+
+_BASELINE_RULES_PATH = (
+    Path(__file__).resolve().parent.parent.parent
+    / "part2"
+    / "rules_config"
+    / "rules_baseline.json"
+)
+
+_baseline_engine = RuleEngine(rules_path=_BASELINE_RULES_PATH)
+_baseline_risk_engine = RiskEngine()
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +65,21 @@ def run(
         return [], errors
 
     # Step 2: Part 2 rule engine + risk scoring (batch)
+    # Uses the baseline 4-rule set from rules_baseline.json.
     t0 = time.perf_counter()
     try:
-        assessments = assess_events(enriched)
+        baseline_alerts = _baseline_engine.evaluate_events(enriched)
+        assessments = []
+        for alert in baseline_alerts:
+            assessments.append(
+                SecurityAssessment(
+                    alert=alert,
+                    risk=_baseline_risk_engine.assess(alert),
+                    evidence=alert.evidence,
+                    mitre_attack=alert.mitre_attack,
+                    recommended_next_stage="llm_reasoning",
+                )
+            )
     except Exception as exc:
         err = f"[rule_based_only] Part2 assessment failed: {exc}"
         logger.exception(err)
@@ -115,3 +144,15 @@ def run(
             )
 
     return results, errors
+
+
+def index_by_event_id(
+    enriched_events: list[ContextEnrichedEvent],
+) -> dict[str, ContextEnrichedEvent]:
+    """Index enriched events by the L1 event_id nested inside ``event``."""
+    index: dict[str, ContextEnrichedEvent] = {}
+    for enriched in enriched_events:
+        event_id = enriched.event.get("event_id")
+        if event_id is not None:
+            index[str(event_id)] = enriched
+    return index

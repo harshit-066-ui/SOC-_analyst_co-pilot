@@ -115,12 +115,8 @@ def _llm_client_snapshot(client: Any) -> dict[str, int | None]:
 
 def _intel_snapshot() -> dict[str, Any] | None:
     """Snapshot intel operational counters, or None if unavailable."""
-    try:
-        from intel.stats import snapshot_counters
-
-        return snapshot_counters()
-    except Exception:
-        return None
+    # External intelligence has been removed; all counters are None.
+    return None
 
 
 def _intel_delta(

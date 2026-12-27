@@ -1,0 +1,96 @@
+[
+  {
+    "rule_id": "AUTH-001",
+    "rule_name": "Multiple Failed Authentication Attempts",
+    "description": "Detect repeated authentication failures from a single source IP.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "authentication_failure"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.90,
+    "threshold": 5,
+    "window_minutes": 5,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "AUTH-002",
+    "rule_name": "Failed Login to Multiple Accounts",
+    "description": "Detect authentication failures targeting multiple user accounts.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "authentication_failure"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "threshold": 10,
+    "window_minutes": 10,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "AUTH-003",
+    "rule_name": "Successful Login After Multiple Failures",
+    "description": "Detect a successful login following repeated authentication failures.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "authentication_success"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.80,
+    "threshold": 1,
+    "window_minutes": 10,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PERSIST-001",
+    "rule_name": "Scheduled Task Creation",
+    "description": "Detect creation of scheduled tasks, a common persistence mechanism.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "schtasks.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "/create"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1053",
+      "technique_name": "Scheduled Task/Job"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  }
+]

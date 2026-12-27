@@ -17,7 +17,6 @@ import time
 from typing import Any
 
 from evaluation.configs.common import sigma_detections_for
-from integration.part2_to_l3 import to_l3_assessment
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
 from l3.models.schemas import SecurityAssessment as L3SecurityAssessment
@@ -177,7 +176,7 @@ def run(
                         "llm_status": "not_run",
                         "llm_invoked": False,
                         "llm_routing_reason": (
-                            decision.reason if 'decision' in dir() and decision else ""
+                            decision.reason if decision else ""
                         ),
                         "sigma_detections": dets if enriched_one is not None else [],
                         "latency_ms": per_event_rule_ms,
@@ -288,25 +287,11 @@ def _to_l3_no_rag(
     assessment: Part2Assessment,
     enriched_index: dict[str, ContextEnrichedEvent],
 ) -> L3SecurityAssessment:
-    """Convert Part2 assessment to L3 format but suppress RAG retrieval.
+    """Convert Part2 assessment to L3 format without RAG retrieval.
 
-    We achieve this by passing the enriched index (for event context) but
-    monkey-patching the integration function to skip the vector store call.
-    The to_l3_assessment function calls _retrieve_vector_cti internally;
-    we override it by importing the module and temporarily replacing the
-    function at the module level.
+    Calls ``to_l3_assessment`` with ``use_rag=False`` to skip vectorstore
+    retrieval — used by the LLM + Rule-Based configuration (E3).
     """
-    import integration.part2_to_l3 as adapter_module
+    from integration.part2_to_l3 import to_l3_assessment
 
-    original_retrieve = adapter_module._retrieve_vector_cti
-
-    def _no_rag(assessment, limit=5):  # noqa: ANN001
-        return []  # RAG disabled for this configuration
-
-    adapter_module._retrieve_vector_cti = _no_rag
-    try:
-        result = to_l3_assessment(assessment, enriched_index)
-    finally:
-        adapter_module._retrieve_vector_cti = original_retrieve
-
-    return result
+    return to_l3_assessment(assessment, enriched_index, use_rag=False)

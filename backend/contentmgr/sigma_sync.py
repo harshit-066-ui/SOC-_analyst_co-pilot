@@ -29,7 +29,7 @@ from typing import Any
 import httpx
 
 from contentmgr import store
-from intel.cache import now_iso
+import local_intel_cache as intel_cache
 from sigma_engine import loader
 from sigma_engine.field_mapper import FIELD_ALIASES
 
@@ -148,7 +148,7 @@ def _classify(
     source_url: str,
 ) -> dict[str, Any]:
     """Parse + validate one downloaded rule and build its manifest entry."""
-    now = now_iso()
+    now = intel_cache.now_iso()
     content_hash = hashlib.sha256(raw).hexdigest()
     entry: dict[str, Any] = {
         "key": rel_path,
@@ -265,7 +265,7 @@ def sync_sigmahq() -> dict[str, Any]:
     started = time.perf_counter()
     summary: dict[str, Any] = {
         "source": "sigmahq",
-        "started_at": now_iso(),
+        "started_at": intel_cache.now_iso(),
         "status": "failed",
         "duration_ms": 0.0,
         "downloaded": 0,
@@ -355,7 +355,7 @@ def sync_sigmahq() -> dict[str, Any]:
         logger.warning("SigmaHQ sync failed: %s", exc)
 
     summary["duration_ms"] = round((time.perf_counter() - started) * 1000.0, 2)
-    summary["finished_at"] = now_iso()
+    summary["finished_at"] = intel_cache.now_iso()
     try:
         store.set_last_sync(summary)
     except Exception as exc:  # manifest persistence must not mask the result

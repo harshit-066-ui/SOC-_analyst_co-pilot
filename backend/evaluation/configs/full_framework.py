@@ -21,10 +21,6 @@ import logging
 import time
 from typing import Any
 
-from knowledge_graph.builder import GraphBuilder
-from knowledge_graph.config import KGConfig
-from knowledge_graph.graph import KnowledgeGraph
-from knowledge_graph.retriever import GraphRetriever
 from pipeline.orchestrator import (
     DEFAULT_MAX_LLM_ALERTS,
     MAX_BATCH_SIZE,
@@ -54,7 +50,6 @@ def _analyze_assessments_with_client(
     part3,
     batch_engine,
     correlation,
-    graph_retriever: GraphRetriever | None = None,
 ) -> list[dict[str, Any]]:
     """Batch-aware L3 analysis using injected components.
 
@@ -63,9 +58,6 @@ def _analyze_assessments_with_client(
     were constructed with the explicitly supplied AIClient.  The main
     application's module-level singletons are not touched.
 
-    ``graph_retriever`` is an optional :class:`GraphRetriever` built once
-    for the whole evaluation run.  When supplied, graph-derived context
-    is attached to each L3 assessment.
     """
     from integration.part2_to_l3 import to_l3_assessment
     from l3.batching import form_batches
@@ -81,16 +73,15 @@ def _analyze_assessments_with_client(
 
     def _convert(assessment):
         reset_rag_timings()
-        l3_input = to_l3_assessment(
-            assessment, enriched_index, graph_retriever=graph_retriever
-        )
+        l3_input = to_l3_assessment(assessment, enriched_index)
         rag_elapsed = consume_rag_timings()
         rag_time_per_alert[assessment.alert.alert_id] = rag_elapsed
         rag_total_holder[0] += rag_elapsed
         return l3_input
 
     existing_units, extra_units, decisions, skipped_units = plan_units(
-        assessments, enriched_index, max_alerts, _convert
+        assessments, enriched_index, max_alerts, _convert,
+        full_framework=True,
     )
     analyze_units = [
         u for u in existing_units + extra_units if decisions[u.alert_id].analyze
@@ -243,27 +234,6 @@ def run(
             errors.append(err)
             assessments = []
 
-    # -- Graph construction (once per evaluation run) -------------------
-    graph: KnowledgeGraph | None = None
-    graph_retriever: GraphRetriever | None = None
-    if KGConfig().enabled and enriched:
-        t_graph = time.perf_counter()
-        try:
-            builder = GraphBuilder(config=KGConfig())
-            graph = builder.build(enriched)
-            graph_retriever = GraphRetriever(config=KGConfig())
-            timing.accumulate(
-                "graph_construction", time.perf_counter() - t_graph
-            )
-            timing.set_overall("graph_node_count", graph.node_count())
-            timing.set_overall(
-                "graph_relationship_count", graph.relationship_count()
-            )
-        except Exception as exc:  # graph build must never fail the pipeline
-            logger.warning("Graph construction failed: %s", exc)
-            graph = None
-            graph_retriever = None
-
     # Step 3: L3 — RAG + LLM + Judge + XAI
     enriched_index = index_by_event_id(enriched)
     final_assessments: list[dict[str, Any]] = []
@@ -279,7 +249,6 @@ def run(
                     part3=_part3,
                     batch_engine=_batch_engine,
                     correlation=_correlation,
-                    graph_retriever=graph_retriever,
                 )
             else:
                 # Main app path: unchanged production singletons
@@ -288,7 +257,6 @@ def run(
                     enriched_index,
                     max_alerts=max_llm_alerts,
                     timing=timing,
-                    graph_retriever=graph_retriever,
                 )
         except Exception as exc:
             err = f"[full_framework] L3 analysis failed: {exc}"
@@ -391,7 +359,7 @@ def run(
                     ),
                     "llm_status": fa.get("llm_status", "not_run"),
                     "llm_invoked": bool(
-                        (fa.get("llm_routing") or {}).get("analyze", True)
+                        (fa.get("llm_routing") or {}).get("analyze", False)
                     ) if fa.get("llm_routing") else None,
                     "llm_routing_category": (fa.get("llm_routing") or {}).get("category", ""),
                     "llm_routing_reason": (fa.get("llm_routing") or {}).get("reason", ""),

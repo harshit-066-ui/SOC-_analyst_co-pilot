@@ -39,10 +39,6 @@ from l3.batching import (
 from l3.models.schemas import LLMStatus
 from l3.orchestrator import Part3Orchestrator
 from l3.routing import plan_units
-from knowledge_graph.builder import GraphBuilder
-from knowledge_graph.config import KGConfig
-from knowledge_graph.graph import KnowledgeGraph
-from knowledge_graph.retriever import GraphRetriever
 from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment
 from performance import TimingCollector
@@ -91,7 +87,6 @@ def analyze_assessments(
     enriched_index: dict[str, ContextEnrichedEvent],
     max_alerts: int = DEFAULT_MAX_LLM_ALERTS,
     timing: TimingCollector | None = None,
-    graph_retriever: GraphRetriever | None = None,
 ) -> list[dict[str, Any]]:
     """Part 2 assessments -> L3 FinalSecurityAssessment payloads.
 
@@ -107,11 +102,6 @@ def analyze_assessments(
 
     The returned list keeps the ORIGINAL assessment order, so the
     existing output contract (order and per-alert payload) is preserved.
-
-    ``graph_retriever`` is an optional :class:`GraphRetriever` built once
-    for the whole pipeline run.  When supplied, graph-derived context is
-    attached to each L3 assessment; when absent, ``graph_context`` is an
-    empty list and behaviour is unchanged.
     """
     timing = timing or TimingCollector()
 
@@ -138,7 +128,8 @@ def analyze_assessments(
 
     correlation_start = time.perf_counter()
     existing_units, extra_units, decisions, skipped_units = plan_units(
-        assessments, enriched_index, max_alerts, _convert
+        assessments, enriched_index, max_alerts, _convert,
+        full_framework=True,
     )
     analyze_units = [
         u for u in existing_units + extra_units if decisions[u.alert_id].analyze
@@ -348,32 +339,6 @@ def run_pipeline(
     with timing.measure("part2_rules_and_risk"):
         assessments = assess_events(enriched_events)
 
-    # -- Graph construction (once per pipeline execution) ----------------
-    # Built after Part 2 so it can use the enriched events' entities,
-    # MITRE mappings, and external intelligence.  Built regardless of
-    # run_llm so the graph exists for any downstream consumer; retrieval
-    # itself is gated by the graph_retriever being passed to L3 only when
-    # LLM analysis runs.
-    graph: KnowledgeGraph | None = None
-    graph_retriever: GraphRetriever | None = None
-    if KGConfig().enabled and enriched_events:
-        t_graph = time.perf_counter()
-        try:
-            builder = GraphBuilder(config=KGConfig())
-            graph = builder.build(enriched_events)
-            graph_retriever = GraphRetriever(config=KGConfig())
-            timing.accumulate(
-                "graph_construction", time.perf_counter() - t_graph
-            )
-            timing.set_overall("graph_node_count", graph.node_count())
-            timing.set_overall(
-                "graph_relationship_count", graph.relationship_count()
-            )
-        except Exception as exc:  # graph build must never fail the pipeline
-            logger.warning("Graph construction failed: %s", exc)
-            graph = None
-            graph_retriever = None
-
     final_assessments: list[dict[str, Any]] = []
     # Routed extras (Sigma-only / unmatched-suspicious) must reach L3
     # even when zero Part 2 alerts fired — assessments may be empty here.
@@ -383,7 +348,6 @@ def run_pipeline(
             index_by_event_id(enriched_events),
             max_alerts=max_alerts,
             timing=timing,
-            graph_retriever=graph_retriever,
         )
     else:
         timing.mark_not_executed(

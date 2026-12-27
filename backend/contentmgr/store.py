@@ -19,7 +19,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from intel.cache import now_iso
+import local_intel_cache as intel_cache
 from l1.config import OUTPUT_DIR
 from sigma_engine.config import SIGMA_EXTERNAL_RULES_DIR
 

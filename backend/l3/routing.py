@@ -215,6 +215,9 @@ def decide_extra(
     }
     if kind == "sigma_only":
         return RoutingDecision(True, "ai_contextual", "sigma_only_match", details)
+    # For unmatched events (including full_framework), route to LLM only when
+    # there are sufficient suspicious indicators. Unmatched ordinary events
+    # are retained without LLM invocation -- they are not silently discarded.
     if count >= int(AI_ROUTE_UNMATCHED_MIN_INDICATORS):
         return RoutingDecision(True, "unmatched_suspicious", "unmatched_suspicious", details)
     if count >= 1 and details["missing_fields"] >= 2:

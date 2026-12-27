@@ -37,9 +37,15 @@ def classify_case(
     result:
         The configuration result for this case.
     label:
-        'malicious' or 'benign' (or None if no ground truth).
+        'malicious', 'benign', or 'suspicious' (or None if no ground truth).
+        'suspicious' labels are treated as UNKNOWN — they cannot be classified
+        as true positives or true negatives without additional context.
     """
     if label is None or result.status == "failed":
+        return CaseOutcome.UNKNOWN
+    if label == "suspicious":
+        # Suspicious events cannot be definitively classified as TP/FP/TN/FN
+        # without additional context, so they are excluded from metrics.
         return CaseOutcome.UNKNOWN
     fired = result.alert_fired
     positive = label == "malicious"

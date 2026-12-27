@@ -269,17 +269,17 @@ class SigmaEngine:
         with self._lock:
             if self._store is None:
                 self._store = self._load_all()
-                from intel.cache import now_iso
+                import local_intel_cache as intel_cache
 
-                self.loaded_at = now_iso()
+                self.loaded_at = intel_cache.now_iso()
             return self._store
 
     def reload(self) -> dict[str, Any]:
         with self._lock:
             self._store = self._load_all()
-            from intel.cache import now_iso
+            import local_intel_cache as intel_cache
 
-            self.loaded_at = now_iso()
+            self.loaded_at = intel_cache.now_iso()
             return self._store
 
     def status(self) -> dict[str, Any]:

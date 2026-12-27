@@ -503,10 +503,10 @@ async def upload_ground_truth(request: GroundTruthUploadRequest) -> JSONResponse
                 notes=str(raw_label.get("notes", "")),
                 is_synthetic=bool(raw_label.get("is_synthetic", False)),
             )
-            if lbl.label not in ("malicious", "benign"):
+            if lbl.label not in ("malicious", "benign", "suspicious"):
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Label must be 'malicious' or 'benign', got '{lbl.label}'.",
+                    detail=f"Label must be 'malicious', 'benign', or 'suspicious', got '{lbl.label}'.",
                 )
             labels.append(lbl)
         except HTTPException:
@@ -554,10 +554,10 @@ async def upload_ground_truth_file(
             status_code=400, detail="JSON must contain a 'labels' array."
         )
     for lbl in data.get("labels", []):
-        if lbl.get("label") not in ("malicious", "benign"):
+        if lbl.get("label") not in ("malicious", "benign", "suspicious"):
             raise HTTPException(
                 status_code=400,
-                detail=f"Each label must be 'malicious' or 'benign', got '{lbl.get('label')}'.",
+                detail=f"Each label must be 'malicious', 'benign', or 'suspicious', got '{lbl.get('label')}'.",
             )
 
     dataset_id = data.get("dataset_id") or uuid.uuid4().hex[:12]

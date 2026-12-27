@@ -146,13 +146,6 @@ class SecurityAssessment(BaseModel):
     # Additive only: Sigma detections carried through from Part 2,
     # kept separate from deterministic-rule and LLM evidence.
     sigma_detections: list[dict[str, Any]] = Field(default_factory=list)
-    # Additive only: cache-backed external intelligence (MITRE/NVD/KEV)
-    # collected from the enriched events behind this alert.
-    external_intelligence: dict[str, Any] = Field(default_factory=dict)
-    # Additive only: graph-derived context from the lightweight Knowledge
-    # Graph (connected entities, relationships, provenance).  Empty when
-    # graph retrieval found nothing or graph support is disabled.
-    graph_context: list[dict[str, Any]] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

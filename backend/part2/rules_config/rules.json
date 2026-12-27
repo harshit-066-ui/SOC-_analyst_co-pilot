@@ -2,7 +2,7 @@
   {
     "rule_id": "AUTH-001",
     "rule_name": "Multiple Failed Authentication Attempts",
-    "description": "Detect repeated authentication failures.",
+    "description": "Detect repeated authentication failures from a single source IP.",
     "conditions": [
       {
         "field": "event.event_type",
@@ -11,7 +11,7 @@
       }
     ],
     "severity": "high",
-    "confidence": 0.90,
+    "confidence": 0.9,
     "threshold": 5,
     "window_minutes": 5,
     "group_by": "event.source.ip",
@@ -23,19 +23,123 @@
     "action": "generate_alert"
   },
   {
-    "rule_id": "ASSET-001",
-    "rule_name": "High Criticality Asset Activity",
-    "description": "Detect suspicious activity involving a critical asset.",
+    "rule_id": "AUTH-002",
+    "rule_name": "Failed Login to Multiple Accounts",
+    "description": "Detect authentication failures targeting multiple user accounts.",
     "conditions": [
       {
-        "field": "asset_context.criticality",
+        "field": "event.event_type",
         "operator": "equals",
-        "value": "critical"
+        "value": "authentication_failure"
       }
     ],
     "severity": "high",
     "confidence": 0.85,
-    "mitre_attack": {},
+    "threshold": 10,
+    "window_minutes": 10,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "AUTH-003",
+    "rule_name": "Successful Login After Multiple Failures",
+    "description": "Detect a successful login following repeated authentication failures.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "authentication_success"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.8,
+    "threshold": 1,
+    "window_minutes": 10,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PERSIST-001",
+    "rule_name": "Scheduled Task Creation",
+    "description": "Detect creation of scheduled tasks, a common persistence mechanism.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "schtasks.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "/create"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1053",
+      "technique_name": "Scheduled Task/Job"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PERSIST-002",
+    "rule_name": "Windows Service Installation",
+    "description": "Detect installation of new Windows services, a common persistence mechanism.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "sc.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "create"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1543",
+      "technique_name": "Create or Modify System Process"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PERSIST-003",
+    "rule_name": "Registry Run Key Modification",
+    "description": "Detect modifications to Windows Run keys for persistence.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "reg.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Run"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1547.001",
+      "technique_name": "Boot or Logon Autostart Execution: Registry Run Keys"
+    },
     "enabled": true,
     "action": "generate_alert"
   },
@@ -47,7 +151,14 @@
       {
         "field": "user_context.privilege_level",
         "operator": "in",
-        "value": ["privileged", "root", "domain_admin", "system", "admin", "administrator"]
+        "value": [
+          "privileged",
+          "root",
+          "domain_admin",
+          "system",
+          "admin",
+          "administrator"
+        ]
       }
     ],
     "severity": "high",
@@ -57,7 +168,341 @@
     "action": "generate_alert"
   },
   {
-    "rule_id": "NET-C2-001",
+    "rule_id": "PRIV-002",
+    "rule_name": "Token Manipulation Detected",
+    "description": "Detect potential token manipulation for privilege escalation.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "runas"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1134",
+      "technique_name": "Access Token Manipulation"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PRIV-003",
+    "rule_name": "UAC Bypass Attempt",
+    "description": "Detect potential UAC bypass via registry modification.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "reg.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "sdclt"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1548.002",
+      "technique_name": "Abuse Elevation Control Mechanism: Bypass UAC"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DEFENSE-001",
+    "rule_name": "Security Event Log Cleared",
+    "description": "Detect clearing of Windows security event logs.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "event_log_cleared"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1070",
+      "technique_name": "Indicator Removal on Host"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DEFENSE-002",
+    "rule_name": "Antivirus Disabled",
+    "description": "Detect attempts to disable antivirus or security software.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "reg.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "DisableAntiVirus"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1562.001",
+      "technique_name": "Impair Defenses: Disable Security Tools"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DEFENSE-003",
+    "rule_name": "PowerShell Execution Policy Bypass",
+    "description": "Detect PowerShell execution policy bypass attempts.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-ExecutionPolicy Bypass"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1562.001",
+      "technique_name": "Impair Defenses: Disable Security Tools"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-001",
+    "rule_name": "LSASS Memory Access",
+    "description": "Detect potential credential dumping from LSASS process memory.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "procdump.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "lsass.exe"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-002",
+    "rule_name": "Mimikatz Execution Detected",
+    "description": "Detect execution of Mimikatz, a popular credential dumping tool.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "mimikatz.exe"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-003",
+    "rule_name": "Password Dumping Tools Executed",
+    "description": "Detect execution of known password dumping utilities.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "in",
+        "value": [
+          "secretsdump.py",
+          "ntdsutil.exe",
+          "vssadmin.exe"
+        ]
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-001",
+    "rule_name": "Network Discovery via Net View",
+    "description": "Detect network discovery using net view command.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "view"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-002",
+    "rule_name": "System Information Discovery",
+    "description": "Detect system information discovery commands.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "systeminfo.exe"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1082",
+      "technique_name": "System Information Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-003",
+    "rule_name": "Directory Listing of Sensitive Folders",
+    "description": "Detect listing of sensitive directories.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "dir C:\\Users"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.5,
+    "mitre_attack": {
+      "technique_id": "T1083",
+      "technique_name": "File and Directory Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-001",
+    "rule_name": "Remote Desktop Protocol Connection",
+    "description": "Detect RDP connections, potential lateral movement.",
+    "conditions": [
+      {
+        "field": "event.source_port",
+        "operator": "equals",
+        "value": "3389"
+      },
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "3389"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-002",
+    "rule_name": "PowerShell Remoting",
+    "description": "Detect PowerShell remoting for lateral movement.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Invoke-Command"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-003",
+    "rule_name": "WMI Remote Execution",
+    "description": "Detect WMI remote execution for lateral movement.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "wmic.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "/node:"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1047",
+      "technique_name": "Windows Management Instrumentation"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "C2-001",
     "rule_name": "Suricata C2 or Malware Alert",
     "description": "Detect Suricata IDS alerts flagging command-and-control beaconing or malware traffic.",
     "conditions": [
@@ -73,10 +518,3067 @@
       }
     ],
     "severity": "critical",
-    "confidence": 0.90,
+    "confidence": 0.9,
     "mitre_attack": {
       "technique_id": "T1071",
       "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "C2-002",
+    "rule_name": "HTTP POST to Suspicious Domain",
+    "description": "Detect HTTP POST requests to potentially suspicious domains.",
+    "conditions": [
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "suricata"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "HTTP POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-001",
+    "rule_name": "Large Data Exfiltration via FTP",
+    "description": "Detect large data transfers via FTP, potential exfiltration.",
+    "conditions": [
+      {
+        "field": "event.source_port",
+        "operator": "equals",
+        "value": "21"
+      },
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "21"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-002",
+    "rule_name": "Large Data Transfer via DNS",
+    "description": "Detect large DNS queries, potential DNS exfiltration.",
+    "conditions": [
+      {
+        "field": "event.source_port",
+        "operator": "equals",
+        "value": "53"
+      },
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "53"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1048",
+      "technique_name": "Exfiltration Over Alternative Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-003",
+    "rule_name": "Cloud Storage Upload",
+    "description": "Detect uploads to cloud storage services, potential exfiltration.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "dropbox.com"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "upload"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1567",
+      "technique_name": "Exfiltration Over Web Service"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-004",
+    "rule_name": "Large Outbound Data Transfer",
+    "description": "Detect large outbound data transfers, potential exfiltration.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "greater_than",
+        "value": "443"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "upload"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-001",
+    "rule_name": "Ransomware File Encryption Pattern",
+    "description": "Detect potential ransomware file encryption activity.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "crypt.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": ".encrypted"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-002",
+    "rule_name": "Volume Shadow Copy Deletion",
+    "description": "Detect deletion of volume shadow copies, common ransomware tactic.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "vssadmin.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "delete shadows"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1490",
+      "technique_name": "Inhibit System Recovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-001",
+    "rule_name": "SQL Injection Attempt",
+    "description": "Detect potential SQL injection attempts in web requests.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "SELECT"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "UNION"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-002",
+    "rule_name": "Cross-Site Scripting Attempt",
+    "description": "Detect potential XSS attempts in web requests.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "<script>"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-003",
+    "rule_name": "Web Shell Upload Attempt",
+    "description": "Detect potential web shell upload attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".asp"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1505",
+      "technique_name": "Web Shell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-004",
+    "rule_name": "Directory Traversal Attempt",
+    "description": "Detect directory traversal attempts in web requests.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "../"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-005",
+    "rule_name": "Command Injection Attempt",
+    "description": "Detect potential command injection in web requests.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "; cat /etc/passwd"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-001",
+    "rule_name": "Suspicious Email Attachment",
+    "description": "Detect suspicious email attachments.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".exe"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-002",
+    "rule_name": "Suspicious Document Macro",
+    "description": "Detect Office documents with macros.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566.001",
+      "technique_name": "Spearphishing Attachment"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-001",
+    "rule_name": "Suspicious PowerShell Command",
+    "description": "Detect suspicious PowerShell commands.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-EncodedCommand"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-002",
+    "rule_name": "Suspicious CMD Execution",
+    "description": "Detect suspicious CMD.exe execution with suspicious commands.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "/c del"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1059.003",
+      "technique_name": "Command and Scripting Interpreter: Windows Command Shell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-003",
+    "rule_name": "Python Script Execution",
+    "description": "Detect Python script execution, potential malicious script.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "python.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "import socket"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1059.006",
+      "technique_name": "Command and Scripting Interpreter: Python"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-004",
+    "rule_name": "Bash Script Execution",
+    "description": "Detect suspicious bash script execution on Linux.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "bash"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "curl | bash"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.004",
+      "technique_name": "Command and Scripting Interpreter: Unix Shell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-001",
+    "rule_name": "Port Scan Detected",
+    "description": "Detect potential port scanning activity.",
+    "conditions": [
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "suricata"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "PORT SCAN"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1046",
+      "technique_name": "Network Service Scanning"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-002",
+    "rule_name": "DNS Tunneling Detected",
+    "description": "Detect potential DNS tunneling activity.",
+    "conditions": [
+      {
+        "field": "event.source_port",
+        "operator": "equals",
+        "value": "53"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "DNS tunnel"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1071.004",
+      "technique_name": "Application Layer Protocol: DNS"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-003",
+    "rule_name": "Unusual Outbound Connection",
+    "description": "Detect outbound connections to unusual ports.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "greater_than",
+        "value": "49152"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.4,
+    "mitre_attack": {},
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-001",
+    "rule_name": "Suspicious File Download",
+    "description": "Detect downloads of executable files.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".exe"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "download"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-002",
+    "rule_name": "Suspicious Temporary File Creation",
+    "description": "Detect creation of suspicious files in temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "C:\\Windows\\Temp"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".exe"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "USER-001",
+    "rule_name": "New User Account Created",
+    "description": "Detect creation of new user accounts.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "user_created"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1136",
+      "technique_name": "Create Account"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "USER-002",
+    "rule_name": "Domain Account Created",
+    "description": "Detect creation of new domain accounts.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "domain_user_created"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1136.002",
+      "technique_name": "Create Account: Domain Account"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "SERVICE-001",
+    "rule_name": "Service Installation Detected",
+    "description": "Detect installation of new Windows services.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "service_installed"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1543",
+      "technique_name": "Create or Modify System Process"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "SERVICE-002",
+    "rule_name": "Service Modified",
+    "description": "Detect modification of Windows services.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "service_modified"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1543",
+      "technique_name": "Create or Modify System Process"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DRIVER-001",
+    "rule_name": "Suspicious Driver Loaded",
+    "description": "Detect loading of unsigned or suspicious drivers.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "drvload.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": ".sys"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1547.006",
+      "technique_name": "Boot or Logon Autostart Execution: Kernel Modules"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "MODULE-001",
+    "rule_name": "Kernel Module Loaded",
+    "description": "Detect loading of suspicious kernel modules on Linux.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "insmod"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1547.006",
+      "technique_name": "Boot or Logon Autostart Execution: Kernel Modules"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRON-001",
+    "rule_name": "Suspicious Cron Job",
+    "description": "Detect creation of suspicious cron jobs.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "crontab"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "/tmp"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1053",
+      "technique_name": "Scheduled Task/Job"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "SYSTEMD-001",
+    "rule_name": "Suspicious Systemd Service",
+    "description": "Detect creation of suspicious systemd services.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "systemctl"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "enable"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1543",
+      "technique_name": "Create or Modify System Process"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "SSH-001",
+    "rule_name": "SSH Brute Force Attempt",
+    "description": "Detect SSH brute force attempts.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "ssh_failed_login"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "threshold": 5,
+    "window_minutes": 5,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1110",
+      "technique_name": "Brute Force"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "SSH-002",
+    "rule_name": "SSH Key Added",
+    "description": "Detect addition of unauthorized SSH keys.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "ssh_key_added"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1136",
+      "technique_name": "Create Account"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FIREWALL-001",
+    "rule_name": "Firewall Rule Disabled",
+    "description": "Detect disabling of firewall rules.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "firewall_rule_disabled"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1562.001",
+      "technique_name": "Impair Defenses: Disable Security Tools"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FIREWALL-002",
+    "rule_name": "Outbound Connection to Rare Port",
+    "description": "Detect outbound connections to rare/non-standard ports.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "greater_than",
+        "value": "49152"
+      },
+      {
+        "field": "event.direction",
+        "operator": "equals",
+        "value": "outbound"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.4,
+    "mitre_attack": {},
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DNS-001",
+    "rule_name": "DNS Query to Suspicious TLD",
+    "description": "Detect DNS queries to suspicious TLDs.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".tk"
+      },
+      {
+        "field": "event.source_port",
+        "operator": "equals",
+        "value": "53"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1071.004",
+      "technique_name": "Application Layer Protocol: DNS"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DNS-002",
+    "rule_name": "Large DNS Query",
+    "description": "Detect abnormally large DNS queries, potential tunneling.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "DNS query"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "large"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1071.004",
+      "technique_name": "Application Layer Protocol: DNS"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CLOUD-001",
+    "rule_name": "Cloud Console Access from New IP",
+    "description": "Detect cloud console access from new IP addresses.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "cloud_console_login"
+      },
+      {
+        "field": "event.source_ip",
+        "operator": "equals",
+        "value": "new"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CLOUD-002",
+    "rule_name": "Cloud Storage Bucket Made Public",
+    "description": "Detect cloud storage buckets made publicly accessible.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "cloud_bucket_public"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1530",
+      "technique_name": "Data from Cloud Storage Object"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "API-001",
+    "rule_name": "Excessive API Calls",
+    "description": "Detect excessive API calls from a single source.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "api_call"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "threshold": 100,
+    "window_minutes": 1,
+    "group_by": "event.source.ip",
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CONTAINER-001",
+    "rule_name": "Privileged Container Started",
+    "description": "Detect starting of privileged containers.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "container_started"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "privileged"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1611",
+      "technique_name": "Escape to Host"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "K8S-001",
+    "rule_name": "Kubernetes Secret Accessed",
+    "description": "Detect access to Kubernetes secrets.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "k8s_secret_accessed"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1552",
+      "technique_name": "Unsecured Credentials"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-006",
+    "rule_name": "Directory Traversal with Double Encoding",
+    "description": "Detect directory traversal with double encoding.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%252e%252e"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-007",
+    "rule_name": "XML External Entity (XXE) Attempt",
+    "description": "Detect potential XXE attacks.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "<!ENTITY"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-008",
+    "rule_name": "Server-Side Request Forgery Attempt",
+    "description": "Detect potential SSRF attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://169.254.169.254"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "MALWARE-001",
+    "rule_name": "Known Malware File Hash",
+    "description": "Detect execution of known malware files.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".exe"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "temp"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "MALWARE-002",
+    "rule_name": "Suspicious Script in Temp",
+    "description": "Detect suspicious scripts in temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "C:\\Windows\\Temp"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "MALWARE-003",
+    "rule_name": "Suspicious Binary in Temp",
+    "description": "Detect suspicious binaries in temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "/tmp/"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".bin"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-004",
+    "rule_name": "Credential Dumping via cmd",
+    "description": "Detect credential dumping via cmd.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "dsquery"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-005",
+    "rule_name": "SAM Database Access",
+    "description": "Detect access to SAM database.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "SAM"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "SYSTEM"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-004",
+    "rule_name": "Network Share Enumeration",
+    "description": "Detect network share enumeration.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "view \\\\"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1135",
+      "technique_name": "Network Share Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-005",
+    "rule_name": "Account Enumeration",
+    "description": "Detect account enumeration attempts.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "user"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-006",
+    "rule_name": "Password Policy Enumeration",
+    "description": "Detect password policy enumeration.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "accounts"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-004",
+    "rule_name": "SMB Connection to Admin Share",
+    "description": "Detect access to administrative shares via SMB.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "445"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "ADMIN$"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-005",
+    "rule_name": "SMB Connection to IPC Share",
+    "description": "Detect access to IPC$ share via SMB.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "445"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "IPC$"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-005",
+    "rule_name": "Large Outbound FTP Transfer",
+    "description": "Detect large outbound FTP transfers, potential exfiltration.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "21"
+      },
+      {
+        "field": "event.direction",
+        "operator": "equals",
+        "value": "outbound"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-006",
+    "rule_name": "Large Outbound SCP Transfer",
+    "description": "Detect large outbound SCP transfers, potential exfiltration.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "22"
+      },
+      {
+        "field": "event.direction",
+        "operator": "equals",
+        "value": "outbound"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-007",
+    "rule_name": "File Encryption via PowerShell Encrypt-File",
+    "description": "Detect file encryption via PowerShell Encrypt-File.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Encrypt-File"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-009",
+    "rule_name": "Directory Traversal via URL Encoding",
+    "description": "Detect directory traversal with double encoding.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%252e%252e"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-010",
+    "rule_name": "Command Injection via Semicolon",
+    "description": "Detect command injection via semicolon chaining.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "; cat /etc/passwd"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-003",
+    "rule_name": "Suspicious ZIP Attachment",
+    "description": "Detect suspicious ZIP attachments.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".zip"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.6,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-004",
+    "rule_name": "Suspicious Document Macro",
+    "description": "Detect Office documents with macros.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566.001",
+      "technique_name": "Spearphishing Attachment"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-005",
+    "rule_name": "Suspicious CMD with PowerShell",
+    "description": "Detect CMD executing PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "powershell -command"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-006",
+    "rule_name": "Suspicious CMD with iex",
+    "description": "Detect CMD executing iex (Invoke-Expression).",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "iex"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-004",
+    "rule_name": "Connection to Known Bad IP",
+    "description": "Detect connections to known bad IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "185.220.101.44"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-005",
+    "rule_name": "Connection to Tor Exit Node",
+    "description": "Detect connections to known Tor exit nodes.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "9001"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1090",
+      "technique_name": "Proxy"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-003",
+    "rule_name": "Suspicious Script in Startup Folder",
+    "description": "Detect suspicious scripts in startup folders.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "Startup"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1547.001",
+      "technique_name": "Boot or Logon Autostart Execution: Registry Run Keys"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-004",
+    "rule_name": "Suspicious Binary in Temp",
+    "description": "Detect suspicious binaries in temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".exe"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-006",
+    "rule_name": "Password Dumping via vssadmin",
+    "description": "Detect password dumping via vssadmin.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "vssadmin.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "delete shadows"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-007",
+    "rule_name": "Network Share Enumeration via net view",
+    "description": "Detect network share enumeration via net view.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "view \\\\"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1135",
+      "technique_name": "Network Share Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-006",
+    "rule_name": "PsExec Remote Execution",
+    "description": "Detect PsExec remote execution.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "psexec.exe"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-007",
+    "rule_name": "Large Outbound HTTP POST",
+    "description": "Detect large outbound HTTP POST requests.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "80"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-004",
+    "rule_name": "File Encryption Detected",
+    "description": "Detect file encryption patterns.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "crypt.exe"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "encrypted"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-011",
+    "rule_name": "Remote File Inclusion Attempt",
+    "description": "Detect remote file inclusion attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-012",
+    "rule_name": "Local File Inclusion Attempt",
+    "description": "Detect local file inclusion attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "../../etc/passwd"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "USER-003",
+    "rule_name": "Account Password Changed",
+    "description": "Detect account password changes.",
+    "conditions": [
+      {
+        "field": "event.event_type",
+        "operator": "equals",
+        "value": "password_changed"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.5,
+    "mitre_attack": {},
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-006",
+    "rule_name": "Connection to Known C2 IP",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "185.220.101.44"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-007",
+    "rule_name": "Connection to Suspicious Port",
+    "description": "Detect connections to suspicious ports.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "4444"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-007",
+    "rule_name": "PsExec Remote Execution via cmd.exe",
+    "description": "Detect PsExec remote execution via cmd.exe.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "cmd.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "psexec.exe"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-008",
+    "rule_name": "Large Outbound HTTP POST to External IP",
+    "description": "Detect large outbound HTTP POST requests.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "80"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-005",
+    "rule_name": "File Encryption via PowerShell",
+    "description": "Detect file encryption via PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "encrypt"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-008",
+    "rule_name": "Connection to Known Malicious IP",
+    "description": "Detect connections to known malicious IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "185.220.101.44"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-009",
+    "rule_name": "Connection to Suspicious Port 4444",
+    "description": "Detect connections to suspicious port 4444.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "4444"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-005",
+    "rule_name": "Suspicious PowerShell in User Temp",
+    "description": "Detect suspicious PowerShell scripts in user temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-008",
+    "rule_name": "Process Enumeration",
+    "description": "Detect process enumeration attempts.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "tasklist.exe"
+      }
+    ],
+    "severity": "low",
+    "confidence": 0.5,
+    "mitre_attack": {
+      "technique_id": "T1057",
+      "technique_name": "Process Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-013",
+    "rule_name": "Remote File Inclusion Attempt",
+    "description": "Detect remote file inclusion attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-014",
+    "rule_name": "Local File Inclusion Attempt",
+    "description": "Detect local file inclusion attempts.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "../../etc/passwd"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-005",
+    "rule_name": "Suspicious Office Document",
+    "description": "Detect suspicious Office documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".dotm"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-007",
+    "rule_name": "Suspicious PowerShell Encoded Command",
+    "description": "Detect suspicious PowerShell encoded commands.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-Enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-009",
+    "rule_name": "Account Enumeration via net user",
+    "description": "Detect account enumeration via net user.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "user"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-009",
+    "rule_name": "Large Outbound HTTP POST to External IP",
+    "description": "Detect large outbound HTTP POST requests.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "80"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-008",
+    "rule_name": "PsExec Remote Execution via PowerShell",
+    "description": "Detect PsExec remote execution via PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "psexec"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-006",
+    "rule_name": "File Encryption via PowerShell Encrypt-File",
+    "description": "Detect file encryption via PowerShell Encrypt-File.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Encrypt-File"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-006",
+    "rule_name": "Suspicious Office Macro Document",
+    "description": "Detect suspicious Office macro documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-008",
+    "rule_name": "Suspicious PowerShell Encoded Command -enc",
+    "description": "Detect suspicious PowerShell encoded commands -enc.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-Enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-010",
+    "rule_name": "Connection to Known C2 IP 2",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "192.168.1.100"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-006",
+    "rule_name": "Suspicious PowerShell in User Temp",
+    "description": "Detect suspicious PowerShell scripts in user temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-009",
+    "rule_name": "PsExec Remote Execution via PowerShell",
+    "description": "Detect PsExec remote execution via PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "psexec"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-015",
+    "rule_name": "Remote File Inclusion via URL 2",
+    "description": "Detect remote file inclusion via URL.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-011",
+    "rule_name": "Connection to Known C2 IP 3",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "192.168.1.100"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-007",
+    "rule_name": "Suspicious PowerShell in User Temp",
+    "description": "Detect suspicious PowerShell scripts in user temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-009",
+    "rule_name": "Suspicious PowerShell Encoded Command -enc",
+    "description": "Detect suspicious PowerShell encoded commands -enc.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-010",
+    "rule_name": "Network Share Enumeration via net view \\\\",
+    "description": "Detect network share enumeration via net view \\\\.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "view \\\\"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.7,
+    "mitre_attack": {
+      "technique_id": "T1135",
+      "technique_name": "Network Share Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-007",
+    "rule_name": "Suspicious Office Macro Document 2",
+    "description": "Detect suspicious Office macro documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-016",
+    "rule_name": "Remote File Inclusion via URL 3",
+    "description": "Detect remote file inclusion via URL.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-010",
+    "rule_name": "Suspicious PowerShell Encoded Command -enc",
+    "description": "Detect suspicious PowerShell encoded commands -enc.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-012",
+    "rule_name": "Connection to Known C2 IP 3",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "192.168.1.100"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-008",
+    "rule_name": "Suspicious PowerShell in User Temp",
+    "description": "Detect suspicious PowerShell scripts in user temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-007",
+    "rule_name": "SAM Database Access via reg save",
+    "description": "Detect SAM database access via reg save.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "reg.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "save hklm\\sam"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-010",
+    "rule_name": "PsExec Remote Execution via PowerShell",
+    "description": "Detect PsExec remote execution via PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "psexec"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-010",
+    "rule_name": "Large Outbound HTTP POST to External IP",
+    "description": "Detect large outbound HTTP POST requests.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "80"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-008",
+    "rule_name": "File Encryption via PowerShell Encrypt-File",
+    "description": "Detect file encryption via PowerShell Encrypt-File.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Encrypt-File"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-017",
+    "rule_name": "Remote File Inclusion via URL",
+    "description": "Detect remote file inclusion via URL.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-008",
+    "rule_name": "Suspicious Office Macro Document",
+    "description": "Detect suspicious Office macro documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-009",
+    "rule_name": "File Encryption via PowerShell Encrypt-File",
+    "description": "Detect file encryption via PowerShell Encrypt-File.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Encrypt-File"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-011",
+    "rule_name": "Suspicious PowerShell Encoded Command -enc",
+    "description": "Detect suspicious PowerShell encoded commands -enc.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-013",
+    "rule_name": "Connection to Known C2 IP 4",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "192.168.1.100"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "FILE-009",
+    "rule_name": "Suspicious PowerShell in User Temp",
+    "description": "Detect suspicious PowerShell scripts in user temp directories.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "%TEMP%"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".ps1"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.8,
+    "mitre_attack": {
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "CRED-009",
+    "rule_name": "SAM Database Access via reg save",
+    "description": "Detect SAM database access via reg save.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "reg.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "save hklm\\sam"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-011",
+    "rule_name": "Account Enumeration via net user",
+    "description": "Detect account enumeration via net user.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "user"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "LATERAL-011",
+    "rule_name": "PsExec Remote Execution via PowerShell",
+    "description": "Detect PsExec remote execution via PowerShell.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "psexec"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1021",
+      "technique_name": "Remote Services"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-018",
+    "rule_name": "Remote File Inclusion via URL",
+    "description": "Detect remote file inclusion via URL.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-009",
+    "rule_name": "Suspicious Office Macro Document",
+    "description": "Detect suspicious Office macro documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "EXFIL-011",
+    "rule_name": "Large Outbound HTTP POST to External IP",
+    "description": "Detect large outbound HTTP POST requests.",
+    "conditions": [
+      {
+        "field": "event.destination_port",
+        "operator": "equals",
+        "value": "80"
+      },
+      {
+        "field": "event.action",
+        "operator": "equals",
+        "value": "POST"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.55,
+    "mitre_attack": {
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "IMPACT-010",
+    "rule_name": "File Encryption via PowerShell Encrypt-File",
+    "description": "Detect file encryption via PowerShell Encrypt-File.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "Encrypt-File"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.9,
+    "mitre_attack": {
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PROCESS-012",
+    "rule_name": "Suspicious PowerShell Encoded Command -enc",
+    "description": "Detect suspicious PowerShell encoded commands -enc.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "powershell.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "-enc"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.85,
+    "mitre_attack": {
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "NET-014",
+    "rule_name": "Connection to Known C2 IP 4",
+    "description": "Detect connections to known C2 IP addresses.",
+    "conditions": [
+      {
+        "field": "event.dst_ip",
+        "operator": "equals",
+        "value": "192.168.1.100"
+      }
+    ],
+    "severity": "critical",
+    "confidence": 0.95,
+    "mitre_attack": {
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "DISCOVERY-012",
+    "rule_name": "Account Enumeration via net user",
+    "description": "Detect account enumeration via net user.",
+    "conditions": [
+      {
+        "field": "event.process_name",
+        "operator": "equals",
+        "value": "net.exe"
+      },
+      {
+        "field": "event.command_line",
+        "operator": "contains",
+        "value": "user"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "WEB-019",
+    "rule_name": "Remote File Inclusion via URL",
+    "description": "Detect remote file inclusion via URL.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "http://"
+      },
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": "include"
+      }
+    ],
+    "severity": "high",
+    "confidence": 0.75,
+    "mitre_attack": {
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application"
+    },
+    "enabled": true,
+    "action": "generate_alert"
+  },
+  {
+    "rule_id": "PHISH-010",
+    "rule_name": "Suspicious Office Macro Document",
+    "description": "Detect suspicious Office macro documents.",
+    "conditions": [
+      {
+        "field": "event.message",
+        "operator": "contains",
+        "value": ".docm"
+      },
+      {
+        "field": "event.source_platform",
+        "operator": "equals",
+        "value": "wazuh"
+      }
+    ],
+    "severity": "medium",
+    "confidence": 0.65,
+    "mitre_attack": {
+      "technique_id": "T1566",
+      "technique_name": "Phishing"
     },
     "enabled": true,
     "action": "generate_alert"

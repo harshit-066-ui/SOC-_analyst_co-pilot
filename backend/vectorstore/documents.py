@@ -66,7 +66,7 @@ def intel_documents() -> list[KnowledgeDocument]:
 
     # --- MITRE ATT&CK techniques (synchronized cache) ---
     try:
-        from intel import cache as intel_cache
+        import local_intel_cache as intel_cache
 
         techniques = intel_cache.get_records("mitre_techniques")
     except Exception:
@@ -99,7 +99,7 @@ def intel_documents() -> list[KnowledgeDocument]:
 
     # --- CISA KEV (most recently added first, bounded) ---
     try:
-        from intel import cache as intel_cache
+        import local_intel_cache as intel_cache
 
         kev_records = intel_cache.get_records("cisa_kev")
     except Exception:
@@ -136,7 +136,7 @@ def intel_documents() -> list[KnowledgeDocument]:
 
     # --- NVD CVE records actually fetched/cached (selective) ---
     try:
-        from intel import cache as intel_cache
+        import local_intel_cache as intel_cache
 
         nvd_records = intel_cache.get_records("nvd_cves")
     except Exception:

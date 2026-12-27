@@ -14,7 +14,6 @@ from l3.api.analysis_routes import router as l3_router
 from part2.api.assessment_routes import router as part2_router
 from pipeline.routes import router as pipeline_router
 from evaluation.routes import router as eval_router
-from intel.routes import router as intel_router
 from sigma_engine.routes import router as sigma_router
 from contentmgr.routes import router as content_router
 
@@ -26,11 +25,6 @@ async def lifespan(app: FastAPI):
     - Sigma rules are loaded once from the local repository (fast,
       local files only) and cached for reuse; failures degrade to
       "no Sigma rules" without affecting anything else.
-    - External-intelligence background synchronisation starts
-      automatically (INTEL_SYNC_ON_STARTUP, default on) on a daemon
-      thread, reusing a fresh cache when available, fully independent
-      of request/event processing.  An explicit
-      INTEL_SYNC_ON_STARTUP=false in the environment opts out.
     """
     try:
         from sigma_engine.engine import get_sigma_engine
@@ -38,13 +32,6 @@ async def lifespan(app: FastAPI):
         get_sigma_engine().ensure_loaded()
     except Exception:
         pass  # Sigma is additive only — never block startup
-
-    from intel.config import INTEL_SYNC_INTERVAL_SECONDS, INTEL_SYNC_ON_STARTUP
-
-    if INTEL_SYNC_ON_STARTUP:
-        from intel.sync import start_background_sync
-
-        start_background_sync(interval_seconds=INTEL_SYNC_INTERVAL_SECONDS)
 
     # Optional (default off): kick off a SigmaHQ content sync in the
     # background at startup.  Manual sync remains available anytime via
@@ -87,7 +74,6 @@ app.include_router(part2_router)
 app.include_router(l3_router)
 app.include_router(pipeline_router)
 app.include_router(eval_router)
-app.include_router(intel_router)
 app.include_router(sigma_router)
 app.include_router(content_router)
 

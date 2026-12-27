@@ -20,7 +20,7 @@ import logging
 import re
 from typing import Any
 
-from intel import cache as intel_cache
+import local_intel_cache as intel_cache
 from sigma_engine.mitre_fallback import FALLBACK_TACTICS_BY_SLUG, FALLBACK_TECHNIQUES
 
 logger = logging.getLogger(__name__)

@@ -1,10 +1,8 @@
-"""Threat-intelligence & detection-content manager (orchestration).
+"""Detection-content manager (orchestration).
 
-Aggregates the existing intelligence/sigma subsystems behind one status
-surface and owns the analyst approval workflow for external Sigma rules.
-Synchronisation itself reuses ``intel.sync`` (MITRE/KEV) and
-``contentmgr.sigma_sync`` (SigmaHQ); this module adds no duplicate
-clients, caches, or parsers.
+Owns the analyst approval workflow for external Sigma rules.
+Synchronisation itself reuses ``contentmgr.sigma_sync`` (SigmaHQ);
+this module adds no duplicate clients, caches, or parsers.
 """
 
 from __future__ import annotations
@@ -32,17 +30,19 @@ def _reload_sigma_engine() -> None:
 
 
 def content_status() -> dict[str, Any]:
-    """Aggregated status across SigmaHQ content, intel caches, Sigma, RAG."""
+    """Aggregated status across Sigma content, local intel cache, Sigma, RAG."""
     status: dict[str, Any] = {"sigmahq": store.status_summary()}
 
     try:
-        from intel import cache as intel_cache
-        from intel.stats import snapshot_counters
+        import local_intel_cache as intel_cache
 
         status["intelligence"] = {
             "enabled": True,
-            "cache": {name: intel_cache.get_meta(name) for name in intel_cache.STORES},
-            "counters": snapshot_counters(),
+            "cache": {
+                name: intel_cache.get_meta(name)
+                for name in ("mitre_techniques", "mitre_tactics", "cisa_kev", "nvd_cves")
+            },
+            "counters": None,
         }
     except Exception as exc:
         status["intelligence"] = {"status": "degraded", "error": str(exc)}

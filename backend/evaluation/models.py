@@ -55,7 +55,7 @@ class GroundTruthLabel(BaseModel):
     """The normalized event ID (fingerprint or sequential ID)."""
 
     label: str
-    """'malicious' | 'benign' — the expected classification."""
+    """'malicious', 'benign', or 'suspicious' — the expected classification."""
 
     expected_rule_ids: list[str] = Field(default_factory=list)
     """Optional: the rule IDs that should fire for this event."""
