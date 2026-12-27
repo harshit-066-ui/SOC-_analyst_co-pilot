@@ -1,7 +1,8 @@
 """Configuration B — LLM Only.
 
 Pipeline:  L2 enrichment → LLM direct analysis (no rule findings, no RAG)
-Disabled:  Rule engine, Risk scoring, RAG, Judge, XAI
+Disabled:  Rule engine, Risk scoring, RAG, Judge
+XAI:        deterministic explanation for every event
 
 The LLM receives the enriched event context but NOT Part 2 rule findings.
 Any risk estimate is clearly labelled as LLM-derived, not authoritative.
@@ -18,6 +19,7 @@ from evaluation.configs.common import (
     safe_list,
     safe_str,
     validate_evaluation_response,
+    xai_explanation_fields,
 )
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
@@ -141,8 +143,16 @@ def run(
         return [], errors
 
     # Step 2: LLM analysis per event (no rule findings, no RAG)
+    from l3.routing import build_unmatched_unit
+
     for event, enriched in zip(normalized_events, enriched_list):
         event_id = str(event.get("event_id", "")) if isinstance(event, dict) else ""
+        # Deterministic XAI for every event (no LLM involved).
+        try:
+            xai_unit = build_unmatched_unit(enriched, ["llm_only_no_rule_engine"])
+            xai_fields = xai_explanation_fields(xai_unit)
+        except Exception:
+            xai_fields = {}
         t0 = time.perf_counter()
         try:
             prompt = _build_event_prompt(enriched)
@@ -176,6 +186,7 @@ def run(
                         if parsed.get("mitre_techniques")
                         else None
                     ),
+                    **xai_fields,
                     "latency_ms": latency_ms,
                     "raw_output": parsed,
                 }
@@ -199,6 +210,7 @@ def run(
                     "llm_model": client.model,
                     "latency_ms": latency_ms,
                     "error": str(exc),
+                    **xai_fields,
                     "raw_output": {},
                 }
             )
@@ -221,6 +233,7 @@ def run(
                     "llm_model": getattr(client, "model", None),
                     "latency_ms": latency_ms,
                     "error": str(exc),
+                    **xai_fields,
                     "raw_output": {},
                 }
             )

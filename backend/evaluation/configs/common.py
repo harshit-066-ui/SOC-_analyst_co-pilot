@@ -41,6 +41,35 @@ def sigma_detections_for(assessments: Any) -> list[dict[str, Any]]:
     return merged
 
 
+_EXPLAINER = None
+
+
+def xai_explanation_fields(unit: Any) -> dict[str, Any]:
+    """Deterministic XAI fields for one L3 assessment unit.
+
+    Uses the template-based Explainer (no LLM).  Returns an empty dict
+    when the unit is missing or explanation fails — callers treat absent
+    keys as 'no explanation available'.
+    """
+    global _EXPLAINER
+    if unit is None:
+        return {}
+    try:
+        if _EXPLAINER is None:
+            from l3.xai.explainer import Explainer
+
+            _EXPLAINER = Explainer()
+        xai = _EXPLAINER.explain(unit)
+        return {
+            "xai_why_alerted": xai.why_alerted,
+            "xai_why_risk": xai.why_risk,
+            "xai_uncertainty": xai.uncertainty,
+        }
+    except Exception:
+        logger.debug("XAI explanation failed", exc_info=True)
+        return {}
+
+
 def safe_str(val: Any, default: str = "unknown", max_len: int | None = None) -> str:
     """Safely convert any value to string, handling None and optional truncation."""
     if val is None:

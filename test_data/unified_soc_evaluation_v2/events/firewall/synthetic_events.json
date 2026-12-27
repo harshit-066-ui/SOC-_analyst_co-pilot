@@ -1,0 +1,50 @@
+[
+  {
+    "id": "MSRC-001-E03",
+    "scenario_id": "MSRC-001",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T03:15:02Z",
+    "action": "allow",
+    "interface": "WAN",
+    "src_ip": "10.0.0.5",
+    "src_port": 51234,
+    "dst_ip": "185.20.10.1",
+    "dst_port": 443,
+    "protocol": "tcp",
+    "direction": "outbound",
+    "severity": "high",
+    "message": "Allowed outbound connection to 185.20.10.1:443 (policy PERMIT-ANY-OUT)"
+  },
+  {
+    "id": "MSRC-002-E03",
+    "scenario_id": "MSRC-002",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T04:05:20Z",
+    "action": "block",
+    "interface": "WAN",
+    "src_ip": "10.0.0.5",
+    "src_port": 53111,
+    "dst_ip": "203.0.113.66",
+    "dst_port": 4444,
+    "protocol": "tcp",
+    "direction": "outbound",
+    "severity": "high",
+    "message": "Blocked outbound connection to 203.0.113.66:4444 (policy DENY-EXFIL)"
+  },
+  {
+    "id": "MSRC-003-E03",
+    "scenario_id": "MSRC-003",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T05:31:12Z",
+    "action": "allow",
+    "interface": "WAN",
+    "src_ip": "10.0.1.20",
+    "src_port": 44001,
+    "dst_ip": "140.82.112.3",
+    "dst_port": 443,
+    "protocol": "tcp",
+    "direction": "outbound",
+    "severity": "info",
+    "message": "Allowed outbound HTTPS to 140.82.112.3:443 (policy PERMIT-HTTPS)"
+  }
+]

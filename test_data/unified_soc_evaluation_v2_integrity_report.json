@@ -1,0 +1,74 @@
+{
+  "dataset": "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2",
+  "normalized_events": 760,
+  "l1_duplicates_removed": 41,
+  "l1_failed": 0,
+  "ground_truth_labels": 760,
+  "unique_event_ids": 760,
+  "unique_label_ids": 760,
+  "label_distribution": {
+    "malicious": 248,
+    "suspicious": 278,
+    "benign": 234
+  },
+  "source_distribution": {
+    "wazuh": 247,
+    "suricata": 261,
+    "firewall": 252
+  },
+  "checks": [
+    {
+      "check": "unique_event_ids",
+      "passed": true,
+      "detail": "760 normalized events, 0 duplicate ids, 0 empty ids"
+    },
+    {
+      "check": "every_event_labelled_once",
+      "passed": true,
+      "detail": "0 events without label, 0 duplicate label ids"
+    },
+    {
+      "check": "no_orphan_labels",
+      "passed": true,
+      "detail": "0 orphan label ids"
+    },
+    {
+      "check": "source_ids_match",
+      "passed": true,
+      "detail": "0 mismatches"
+    },
+    {
+      "check": "scenario_ids_valid",
+      "passed": true,
+      "detail": "0 invalid/missing"
+    },
+    {
+      "check": "scenario_sharing_consistent",
+      "passed": true,
+      "detail": "185 scenarios; 0 with mixed/empty source"
+    },
+    {
+      "check": "no_duplicate_or_orphan_labels",
+      "passed": true,
+      "detail": "0 dup, 0 orphan"
+    },
+    {
+      "check": "label_event_binding_exact",
+      "passed": true,
+      "detail": "labels=760 events=760"
+    },
+    {
+      "check": "labels_well_formed",
+      "passed": true,
+      "detail": "0 explicit unknown, 0 invalid label values"
+    },
+    {
+      "check": "provenance_preserved",
+      "passed": true,
+      "detail": "0 labels missing provenance/origin"
+    }
+  ],
+  "passed": 10,
+  "total": 10,
+  "all_passed": true
+}

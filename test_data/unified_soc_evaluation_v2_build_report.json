@@ -1,0 +1,72 @@
+{
+  "output_dir": "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2",
+  "event_files": [
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/firewall/research_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/firewall/synthetic_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/firewall/witfoo_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/suricata/research_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/suricata/seed_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/suricata/synthetic_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/suricata/witfoo_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/wazuh/research_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/wazuh/seed_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/wazuh/synthetic_events.json",
+    "/Users/shonishindhu/Desktop/majorProject-TESTING(GROQ)/SOC-_analyst_co-pilot/test_data/unified_soc_evaluation_v2/events/wazuh/witfoo_events.json"
+  ],
+  "events_written": {
+    "wazuh": 248,
+    "suricata": 301,
+    "firewall": 252
+  },
+  "normalized_events": 760,
+  "normalized_by_source": {
+    "wazuh": 247,
+    "suricata": 261,
+    "firewall": 252
+  },
+  "l1_failed": 0,
+  "l1_duplicates_removed": 41,
+  "ground_truth_labels": 760,
+  "unique_scenarios": 185,
+  "multi_source_scenarios": 3,
+  "label_distribution": {
+    "wazuh:malicious": 50,
+    "wazuh:suspicious": 44,
+    "wazuh:benign": 153,
+    "suricata:malicious": 94,
+    "suricata:suspicious": 120,
+    "suricata:benign": 47,
+    "firewall:malicious": 104,
+    "firewall:suspicious": 114,
+    "firewall:benign": 34
+  },
+  "malicious": 248,
+  "benign": 234,
+  "suspicious": 278,
+  "unknown": 0,
+  "reused_events": 792,
+  "synthetic_events": 9,
+  "reused_labels": 758,
+  "synthetic_labels": 9,
+  "synthetic_labels_dropped": 0,
+  "duplicate_label_ids": 0,
+  "orphaned_labels": 7,
+  "orphan_samples": [
+    "a8e9d5377239c974",
+    "3955fae2574629fc",
+    "3b4c43c9bc49751c",
+    "1d47d87a1b78aba6",
+    "340241152ddee3ba",
+    "497d2f0d323dd6e2",
+    "dd9b7c6da7c7dd63"
+  ],
+  "skipped_sources": [],
+  "excluded_datasets": {
+    "current_demo": "no ground-truth labels",
+    "eval_ground_truth": "already-normalized smoke-test format",
+    "reduced_dataset(+_fixed)": "strict subset of research_dataset",
+    "research/seed non-fixed": "byte-identical events to *_fixed",
+    "test_data/test_data": "accidental nested duplicate",
+    "research generic_scenarios": "generic source has no target dir"
+  }
+}

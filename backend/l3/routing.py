@@ -402,6 +402,9 @@ def plan_units(
     enriched_index: dict[str, Any],
     max_units: int,
     convert: Any,
+    *,
+    full_framework: bool = False,
+    full_investigation: bool = False,
 ) -> tuple[list[Any], list[Any], dict[str, RoutingDecision], list[Any]]:
     """Plan L3 analysis units: existing assessments + AI-routed extras.
 
@@ -411,6 +414,14 @@ def plan_units(
     where decisions cover every returned unit.  LLM-invoked units are
     capped at ``max_units`` (deterministic-only skips do not consume
     the budget); extras are added in event-id order after existing units.
+
+    ``full_framework`` is accepted for backward compatibility; extra
+    (Sigma-only / unmatched) units are always evaluated.
+
+    ``full_investigation`` (Mode A — full application mode) disables the
+    selective escalation policy: EVERY uncovered event becomes an LLM
+    unit regardless of suspicious-indicator thresholds, so matched and
+    unmatched events are equally eligible for investigation.
     """
     selected = list(part2_assessments[:max_units]) if max_units else []
     existing_units: list[Any] = []
@@ -418,7 +429,13 @@ def plan_units(
     invoked = 0
     for assessment in selected:
         unit = convert(assessment)
-        decision = decide_existing(unit)
+        if full_investigation:
+            decision = RoutingDecision(
+                True, "ai_contextual", "full_investigation_mode",
+                {"coverage": "full_application_mode"},
+            )
+        else:
+            decision = decide_existing(unit)
         existing_units.append(unit)
         decisions[unit.alert_id] = decision
         if decision.analyze:
@@ -445,10 +462,22 @@ def plan_units(
         detections = sigma_map.get(eid, [])
         if detections:
             unit = build_sigma_only_unit(enriched, detections)
-            decision = decide_extra("sigma_only", enriched, detections)
+            if full_investigation:
+                decision = RoutingDecision(
+                    True, "ai_contextual", "full_investigation_mode",
+                    {"sigma_detections": len(detections)},
+                )
+            else:
+                decision = decide_extra("sigma_only", enriched, detections)
         else:
             count, reasons = suspicious_indicators(enriched)
-            decision = decide_extra("unmatched", enriched, [])
+            if full_investigation:
+                decision = RoutingDecision(
+                    True, "ai_contextual", "full_investigation_mode",
+                    {"indicators": reasons, "indicator_count": count},
+                )
+            else:
+                decision = decide_extra("unmatched", enriched, [])
             if not decision.analyze:
                 continue
             unit = build_unmatched_unit(enriched, reasons)

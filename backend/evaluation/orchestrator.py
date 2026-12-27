@@ -269,6 +269,8 @@ def _make_case_result(
         ),
         llm_routing_category=raw.get("llm_routing_category", "") or "",
         llm_routing_reason=raw.get("llm_routing_reason", "") or "",
+        coverage_status=raw.get("coverage_status", "") or "",
+        escalation_reason=raw.get("escalation_reason", "") or "",
         mitre_technique_id=raw.get("mitre_technique_id"),
         mitre_technique_name=raw.get("mitre_technique_name"),
         latency_ms=raw.get("latency_ms"),

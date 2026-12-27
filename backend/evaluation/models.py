@@ -118,7 +118,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": False,
             "judge": False,
-            "xai": False,
+            "xai": True,
             "sigma": True,
         },
         notes="Risk score is authoritative deterministic output. Sigma evidence is attached separately; Sigma never alters rules or risk.",
@@ -139,7 +139,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
             "sigma": False,
         },
         notes=(
@@ -163,7 +163,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": True,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
             "sigma": False,
         },
         notes="RAG evidence is included in the LLM prompt. Rule findings are withheld.",
@@ -184,7 +184,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
             "sigma": True,
         },
         notes=(
@@ -194,11 +194,13 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
     ),
     ConfigurationID.FULL_FRAMEWORK: ConfigurationSpec(
         config_id=ConfigurationID.FULL_FRAMEWORK,
-        name="Proposed Complete Framework",
+        name="E5 — Full Proposed Framework",
         description=(
-            "The production pipeline: L1 normalization → L2 enrichment → "
-            "deterministic rules + risk scoring → dense-vector RAG → "
-            "LLM interpretation → Judge validation → deterministic XAI."
+            "Coverage-aware selective architecture: L1 normalization → "
+            "L2 enrichment → deterministic rules + risk scoring → "
+            "coverage assessment → adaptive router → selective RAG/LLM → "
+            "XAI → Judge validation (matched-rule policy). "
+            "Unmatched events are never silently discarded."
         ),
         components={
             "l1_normalization": True,
@@ -302,6 +304,12 @@ class CaseConfigResult(BaseModel):
     llm_routing_category: str = ""
     llm_routing_reason: str = ""
     """Machine-readable routing category/reason (see l3/routing.py)."""
+
+    # --- coverage-aware routing (E5; empty for other configs) ---
+    coverage_status: str = ""
+    """covered | partially_covered | uncovered_suspicious | unclassified"""
+    escalation_reason: str = ""
+    """Why the event was/wasn't escalated to LLM under E5 coverage policy."""
 
     # --- raw output (for inspection) ---
     raw_output: dict[str, Any] = Field(default_factory=dict)

@@ -1,7 +1,8 @@
 """Configuration D — LLM + Rule-Based.
 
 Pipeline:  L2 enrichment → Part 2 rules + risk scoring → LLM interpretation
-Disabled:  RAG, Judge, XAI
+Disabled:  RAG, Judge
+XAI:        deterministic explanation for every event
 
 The LLM receives the deterministic rule findings. RAG is disabled.
 Risk score is from the deterministic engine — clearly distinguished from any
@@ -16,7 +17,7 @@ import re
 import time
 from typing import Any
 
-from evaluation.configs.common import sigma_detections_for
+from evaluation.configs.common import sigma_detections_for, xai_explanation_fields
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
 from l3.models.schemas import SecurityAssessment as L3SecurityAssessment
@@ -24,8 +25,6 @@ from l3.reasoning.llm_engine import LLMEngine
 from l3.routing import (
     build_sigma_only_unit,
     build_unmatched_unit,
-    decide_existing,
-    decide_extra,
     suspicious_indicators,
 )
 from sigma_engine.engine import evaluate_event_sigma
@@ -93,10 +92,10 @@ def run(
         matched_assessments = alert_index.get(event_id, [])
 
         if not matched_assessments:
-            # No deterministic rule fired — but Sigma-only and suspicious
-            # unmatched events still reach AI analysis under the hybrid
-            # routing policy (labelled AI-only findings, Judge-free in E4
-            # exactly as before; deterministic alert state unchanged).
+            # E3 has NO selective routing: every unmatched event receives
+            # LLM investigation (Sigma-only unit when Sigma matched,
+            # otherwise an unmatched-review unit).  Deterministic alert
+            # state is unchanged — these are AI-only findings.
             enriched_one = enriched_index.get(event_id)
             routed_raw: dict | None = None
             if enriched_one is not None:
@@ -104,18 +103,16 @@ def run(
                     dets = evaluate_event_sigma(enriched_one)
                 except Exception:
                     dets = []
-                unit = None
-                decision = None
                 if dets:
-                    decision = decide_extra("sigma_only", enriched_one, dets)
-                    if decision.analyze:
-                        unit = build_sigma_only_unit(enriched_one, dets)
+                    unit = build_sigma_only_unit(enriched_one, dets)
                 else:
                     _count, _reasons = suspicious_indicators(enriched_one)
-                    decision = decide_extra("unmatched", enriched_one, [])
-                    if decision.analyze:
-                        unit = build_unmatched_unit(enriched_one, _reasons)
-                if unit is not None and decision is not None:
+                    unit = build_unmatched_unit(enriched_one, _reasons)
+                if unit is not None:
+                    decision = type("D", (), {
+                        "category": "ai_contextual",
+                        "reason": "llm_rule_based_all_events",
+                    })()
                     t0_ai = time.perf_counter()
                     try:
                         ai_analysis, ai_status, ai_error = llm_engine.analyze(unit)
@@ -140,6 +137,7 @@ def run(
                             "sigma_detections": dets,
                             "latency_ms": (time.perf_counter() - t0_ai) * 1000 + per_event_rule_ms,
                             "error": ai_error,
+                            **xai_explanation_fields(unit),
                             "raw_output": {},
                         }
                     except Exception as exc:
@@ -159,6 +157,7 @@ def run(
                             "sigma_detections": dets,
                             "latency_ms": (time.perf_counter() - t0_ai) * 1000 + per_event_rule_ms,
                             "error": str(exc),
+                            **xai_explanation_fields(unit),
                             "raw_output": {},
                         }
             if routed_raw is not None:
@@ -175,9 +174,7 @@ def run(
                         "risk_score_source": "none",
                         "llm_status": "not_run",
                         "llm_invoked": False,
-                        "llm_routing_reason": (
-                            decision.reason if decision else ""
-                        ),
+                        "llm_routing_reason": "no_enriched_event",
                         "sigma_detections": dets if enriched_one is not None else [],
                         "latency_ms": per_event_rule_ms,
                         "raw_output": {},
@@ -188,33 +185,16 @@ def run(
         # Use highest-risk assessment for LLM input
         best_assessment = max(matched_assessments, key=lambda a: a.risk.score)
 
-        # Convert to L3 format WITHOUT RAG (no vector retrieval)
+        # Convert to L3 format WITHOUT RAG (no vector retrieval).
+        # E3 has NO selective routing: a matched rule never bypasses the LLM.
         t0 = time.perf_counter()
-        routing_decision = None
+        routing_decision = type("D", (), {
+            "category": "ai_contextual",
+            "reason": "llm_rule_based_all_events",
+        })()
+        l3_input = None
         try:
             l3_input = _to_l3_no_rag(best_assessment, enriched_index)
-            routing_decision = decide_existing(l3_input)
-            if not routing_decision.analyze:
-                results.append(
-                    {
-                        "event_id": event_id,
-                        "alert_fired": True,
-                        "rule_ids_fired": [a.alert.rule_id for a in matched_assessments],
-                        "rule_names_fired": [a.alert.rule_name for a in matched_assessments],
-                        "risk_score": best_assessment.risk.score,
-                        "risk_level": best_assessment.risk.level,
-                        "risk_score_source": "deterministic",
-                        "llm_status": "skipped",
-                        "llm_invoked": False,
-                        "llm_routing_category": routing_decision.category,
-                        "llm_routing_reason": routing_decision.reason,
-                        "llm_model": client.model,
-                        "sigma_detections": sigma_detections_for(matched_assessments),
-                        "latency_ms": (time.perf_counter() - t0) * 1000 + per_event_rule_ms,
-                        "raw_output": {},
-                    }
-                )
-                continue
             llm_analysis, llm_status, llm_error = llm_engine.analyze(l3_input)
             latency_ms = (time.perf_counter() - t0) * 1000 + per_event_rule_ms
 
@@ -248,6 +228,7 @@ def run(
                         "technique_name", ""
                     ),
                     "sigma_detections": sigma_detections_for(matched_assessments),
+                    **xai_explanation_fields(l3_input),
                     "latency_ms": latency_ms,
                     "error": llm_error,
                     "raw_output": (
@@ -274,6 +255,7 @@ def run(
                     "llm_routing_category": routing_decision.category if routing_decision else "",
                     "llm_routing_reason": routing_decision.reason if routing_decision else "",
                     "sigma_detections": sigma_detections_for(matched_assessments),
+                    **(xai_explanation_fields(l3_input) if l3_input is not None else {}),
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},

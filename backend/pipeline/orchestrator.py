@@ -87,6 +87,7 @@ def analyze_assessments(
     enriched_index: dict[str, ContextEnrichedEvent],
     max_alerts: int = DEFAULT_MAX_LLM_ALERTS,
     timing: TimingCollector | None = None,
+    full_investigation: bool = True,
 ) -> list[dict[str, Any]]:
     """Part 2 assessments -> L3 FinalSecurityAssessment payloads.
 
@@ -118,9 +119,7 @@ def analyze_assessments(
 
     def _convert(assessment):
         reset_rag_timings()
-        l3_input = to_l3_assessment(
-            assessment, enriched_index, graph_retriever=graph_retriever
-        )
+        l3_input = to_l3_assessment(assessment, enriched_index)
         rag_elapsed = consume_rag_timings()
         rag_time_per_alert[assessment.alert.alert_id] = rag_elapsed
         rag_total_holder[0] += rag_elapsed
@@ -130,6 +129,7 @@ def analyze_assessments(
     existing_units, extra_units, decisions, skipped_units = plan_units(
         assessments, enriched_index, max_alerts, _convert,
         full_framework=True,
+        full_investigation=full_investigation,
     )
     analyze_units = [
         u for u in existing_units + extra_units if decisions[u.alert_id].analyze
@@ -303,6 +303,7 @@ def run_pipeline(
     max_alerts: int = DEFAULT_MAX_LLM_ALERTS,
     l1_timings: dict[str, dict[str, Any]] | None = None,
     include_performance_report: bool = True,
+    full_investigation: bool = True,
 ) -> dict[str, Any]:
     """Run L2 -> Part 2 -> L3 over already normalized (L1) events.
 
@@ -348,6 +349,7 @@ def run_pipeline(
             index_by_event_id(enriched_events),
             max_alerts=max_alerts,
             timing=timing,
+            full_investigation=full_investigation,
         )
     else:
         timing.mark_not_executed(

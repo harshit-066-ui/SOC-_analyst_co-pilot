@@ -49,6 +49,7 @@ import json
 import logging
 import re
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, File, Form
@@ -609,6 +610,161 @@ async def get_ground_truth(dataset_id: str) -> JSONResponse:
 # ---------------------------------------------------------------------------
 # GET /api/eval/health
 # ---------------------------------------------------------------------------
+
+
+
+
+# ---------------------------------------------------------------------------
+# Bundled test_data datasets
+# ---------------------------------------------------------------------------
+
+BUNDLED_DATASETS_ROOT = Path(__file__).resolve().parents[2] / "test_data"
+
+
+def _bundled_dataset_entries() -> list[dict[str, Any]]:
+    """Scan test_data/ for usable bundled datasets.
+
+    A usable dataset has ``events/**/*.json`` (event files) and at least
+    one ``ground_truth/*.json`` file containing a ``labels`` array.
+    """
+    entries: list[dict[str, Any]] = []
+    if not BUNDLED_DATASETS_ROOT.exists():
+        return entries
+    for d in sorted(BUNDLED_DATASETS_ROOT.iterdir()):
+        if not d.is_dir() or d.name.startswith("_") or d.name == "test_data":
+            continue
+        event_files = sorted(d.glob("events/**/*.json")) if (d / "events").exists() else []
+        if not event_files:
+            continue
+        gt_files = []
+        gt_dir = d / "ground_truth"
+        if gt_dir.exists():
+            for gf in sorted(gt_dir.glob("*.json")):
+                try:
+                    head = json.loads(gf.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                if isinstance(head, dict) and isinstance(head.get("labels"), list):
+                    gt_files.append(gf)
+        entries.append(
+            {
+                "dataset_id": d.name,
+                "name": d.name,
+                "event_file_count": len(event_files),
+                "ground_truth_files": [g.name for g in gt_files],
+                "has_ground_truth": bool(gt_files),
+            }
+        )
+    return entries
+
+
+def _load_bundled_ground_truth(dataset_dir: Path) -> GroundTruthDataset | None:
+    """Load the first usable ground_truth/*.json inside a bundled dataset."""
+    gt_dir = dataset_dir / "ground_truth"
+    if not gt_dir.exists():
+        return None
+    for gf in sorted(gt_dir.glob("*.json")):
+        try:
+            data = json.loads(gf.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("labels"), list):
+            continue
+        labels: list[GroundTruthLabel] = []
+        for raw in data["labels"]:
+            if not isinstance(raw, dict):
+                continue
+            notes = raw.get("notes") or raw.get("annotation_notes") or ""
+            labels.append(
+                GroundTruthLabel(
+                    event_id=str(raw.get("event_id", "")),
+                    label=str(raw.get("label", "benign")).lower(),
+                    expected_rule_ids=list(raw.get("expected_rule_ids") or []),
+                    expected_risk_level=raw.get("expected_risk_level"),
+                    notes=str(notes),
+                    is_synthetic=bool(raw.get("is_synthetic", False)),
+                )
+            )
+        return GroundTruthDataset(
+            dataset_id=data.get("dataset_id", dataset_dir.name),
+            name=data.get("name", dataset_dir.name),
+            description=data.get("description", ""),
+            labels=labels,
+            is_synthetic=bool(data.get("is_synthetic", False)),
+        )
+    return None
+
+
+@router.get("/bundled-datasets", summary="List bundled test_data datasets")
+async def list_bundled_datasets() -> JSONResponse:
+    return JSONResponse({"datasets": _bundled_dataset_entries()})
+
+
+@router.post(
+    "/run/bundled/{dataset_id}",
+    summary="Run evaluation on a bundled test_data dataset",
+)
+async def run_evaluation_from_bundled(
+    dataset_id: str,
+    configurations: str = Form(default=""),
+    ground_truth_dataset_id: str = Form(default=""),
+    max_llm_alerts: int = Form(default=20),
+    notes: str = Form(default=""),
+) -> JSONResponse:
+    """Normalize a bundled dataset's event files once, then evaluate."""
+    if not re.match(r"^[A-Za-z0-9_-]{1,128}$", dataset_id):
+        raise HTTPException(status_code=400, detail="Invalid dataset_id.")
+    dataset_dir = BUNDLED_DATASETS_ROOT / dataset_id
+    if not dataset_dir.is_dir():
+        raise HTTPException(status_code=404, detail=f"Dataset '{dataset_id}' not found.")
+    event_files = sorted(dataset_dir.glob("events/**/*.json"))
+    if not event_files:
+        raise HTTPException(status_code=422, detail="Dataset has no event files.")
+
+    file_tuples = [(p.read_bytes(), p.name) for p in event_files]
+    try:
+        l1_result = l1_pipeline.process_files(file_tuples)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"L1 normalization failed: {exc}") from exc
+
+    events: list[dict[str, Any]] = l1_result["events"]
+    if not events:
+        raise HTTPException(status_code=422, detail="No events normalized from dataset.")
+
+    selected = _parse_config_list(configurations)
+
+    ground_truth = None
+    gt_id = ground_truth_dataset_id
+    if gt_id:
+        ground_truth = load_ground_truth(gt_id)
+        if ground_truth is None:
+            raise HTTPException(status_code=404, detail=f"Ground truth '{gt_id}' not found.")
+    else:
+        ground_truth = _load_bundled_ground_truth(dataset_dir)
+        gt_id = ground_truth.dataset_id if ground_truth else ""
+
+    exp_config = ExperimentConfig(
+        selected_configurations=selected,
+        max_llm_alerts=max(1, min(max_llm_alerts, 20)),
+        ground_truth_dataset_id=gt_id,
+        notes=notes or f"bundled dataset: {dataset_id}",
+    )
+    dataset_info = _build_dataset_info(l1_result["session_id"], events, ground_truth)
+    dataset_info.name = dataset_id
+    dataset_info.dataset_id = dataset_id
+
+    try:
+        experiment = run_experiment(
+            normalized_events=events,
+            config=exp_config,
+            dataset_info=dataset_info,
+            ground_truth=ground_truth,
+        )
+    except Exception as exc:
+        logger.exception("Experiment failed: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Experiment failed: {exc}") from exc
+
+    return JSONResponse(content=json.loads(experiment.model_dump_json()), status_code=200)
 
 
 @router.get("/health", summary="Evaluation Lab health check")

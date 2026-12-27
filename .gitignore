@@ -113,3 +113,14 @@ desktop.ini
 *.db
 *.sqlite
 *.sqlite3
+
+# =========================================================
+# LARGE / CACHE TEST DATA (research branch)
+# =========================================================
+
+# 12 GB raw WitFoo 100M download — re-downloadable from HuggingFace
+test_data/witfoo_precinct6_100m/
+
+# L1 session cache produced by dataset build/validation scripts
+test_data/_unified_v2_l1_sessions/
+test_data/_*_l1_sessions/

@@ -1,18 +1,27 @@
-"""Configuration E — Proposed Complete Framework.
+"""Configuration E — Full Framework (coverage-aware selective architecture).
 
-Uses the complete production pipeline:
-  L2 enrichment → Part 2 rules + risk scoring → RAG (BGE-M3/Qdrant) →
-  LLM interpretation → Judge validation → deterministic XAI
+Research evaluation mode (E5).  Pipeline per event:
 
-When called from the Evaluation Lab, an explicit ``llm_client`` is
-injected so this configuration uses the same model identifier (and base
-URL) as E2–E4, rather than the module-level singletons in
-``pipeline.orchestrator`` which may have been created with stale config.
+    L2 enrichment → Part 2 rules (full rules.json) + risk → Sigma →
+    coverage assessment → selective RAG / LLM → XAI → Judge (matched-rule
+    policy) → final assessment
 
-The main application continues to call ``run_pipeline`` directly and is
-unaffected by this change.
+Coverage outcomes (``l3.coverage``):
+    covered               — deterministic rule match, sufficient evidence:
+                            no LLM, no RAG.
+    partially_covered     — rule matched but evidence incomplete /
+                            contradictory / high impact: LLM, RAG if needed.
+    uncovered_suspicious  — no rule match but suspicious indicators:
+                            LLM, RAG if needed.
+    unclassified          — no rule match, insufficient evidence: preserved,
+                            flagged for monitoring, no LLM.
 
-The deterministic risk score is never modified.
+Every normalized event produces exactly one result row — unmatched and
+unclassified events are never silently discarded.  XAI (deterministic
+template explainer) runs for EVERY event.  The deterministic Judge runs
+only for LLM-assisted assessments backed by a matched deterministic rule
+(existing validation policy — it is not expanded to unmatched events).
+The deterministic risk score is never modified by LLM output.
 """
 
 from __future__ import annotations
@@ -21,196 +30,108 @@ import logging
 import time
 from typing import Any
 
+from l2.models import ContextEnrichedEvent
+from l3.coverage import assess_coverage
+from l3.models.schemas import LLMStatus
+from l3.reasoning.llm_engine import LLMEngine
+from l3.reasoning.ai_client import AIClient
+from l3.routing import (
+    build_sigma_only_unit,
+    build_unmatched_unit,
+    evaluate_sigma_for_events,
+    suspicious_indicators,
+)
+from l3.validation.judge import Judge
+from l3.xai.explainer import Explainer
+from part2.api.assessment_routes import assess_events
+from part2.models.security_assessment import SecurityAssessment
+from performance import TimingCollector
 from pipeline.orchestrator import (
     DEFAULT_MAX_LLM_ALERTS,
-    MAX_BATCH_SIZE,
-    analyze_assessments,
     enrich_events,
     index_by_event_id,
 )
-from part2.api.assessment_routes import assess_events
-from part2.models.security_assessment import SecurityAssessment
-from l2.models import ContextEnrichedEvent
-from l3.models.schemas import FinalStatus
-from performance import TimingCollector
+from vectorstore.retriever import consume_rag_timings, reset_rag_timings
 
 logger = logging.getLogger(__name__)
 
-
-# ---------------------------------------------------------------------------
-# Inline analysis helper used when an explicit client is injected (eval lab)
-# ---------------------------------------------------------------------------
+_explainer = Explainer()
+_judge = Judge()
 
 
-def _analyze_assessments_with_client(
-    assessments: list[SecurityAssessment],
+def _unit_for_event(
+    event_id: str,
+    enriched: ContextEnrichedEvent | None,
+    part2: SecurityAssessment | None,
+    sigma_dets: list[dict[str, Any]],
     enriched_index: dict[str, ContextEnrichedEvent],
-    max_alerts: int,
-    timing: TimingCollector,
-    part3,
-    batch_engine,
-    correlation,
-) -> list[dict[str, Any]]:
-    """Batch-aware L3 analysis using injected components.
+    decision: Any,
+) -> tuple[Any, float]:
+    """Build the L3 SecurityAssessment unit used for LLM/XAI/Judge.
 
-    Mirrors ``pipeline.orchestrator.analyze_assessments`` exactly, but
-    operates on the eval-local Part3Orchestrator and BatchLLMEngine that
-    were constructed with the explicitly supplied AIClient.  The main
-    application's module-level singletons are not touched.
+    Returns ``(unit, rag_seconds)``.
 
+    - Matched events reuse ``to_l3_assessment`` with RAG gated by the
+      coverage decision (``use_rag=decision.rag_required``).
+    - Sigma-only / uncovered events reuse the existing routing builders.
+    - Unclassified events get a minimal unit purely so the deterministic
+      XAI explainer can describe them honestly.
     """
     from integration.part2_to_l3 import to_l3_assessment
-    from l3.batching import form_batches
-    from l3.models.schemas import LLMStatus
-    from l3.routing import plan_units
-    from vectorstore.retriever import consume_rag_timings, reset_rag_timings
 
-    # Hybrid routing plan (shared with the production pipeline):
-    # existing-rule units + Sigma-only/unmatched extras; deterministic-
-    # only skips are reason-coded and never reach the batch engine.
-    rag_time_per_alert: dict[str, float] = {}
-    rag_total_holder = [0.0]
-
-    def _convert(assessment):
+    if part2 is not None:
         reset_rag_timings()
-        l3_input = to_l3_assessment(assessment, enriched_index)
-        rag_elapsed = consume_rag_timings()
-        rag_time_per_alert[assessment.alert.alert_id] = rag_elapsed
-        rag_total_holder[0] += rag_elapsed
-        return l3_input
-
-    existing_units, extra_units, decisions, skipped_units = plan_units(
-        assessments, enriched_index, max_alerts, _convert,
-        full_framework=True,
-    )
-    analyze_units = [
-        u for u in existing_units + extra_units if decisions[u.alert_id].analyze
-    ]
-    l3_inputs: dict[str, Any] = {u.alert_id: u for u in analyze_units}
-
-    timing.accumulate("rag_vector_retrieval", rag_total_holder[0])
-
-    # Deterministic correlation (over LLM-routed units only)
-    corr_start = time.perf_counter()
-    corr_result = correlation.correlate(list(l3_inputs.values()))
-    timing.record("correlation", time.perf_counter() - corr_start, "completed")
-
-    batches = form_batches(corr_result, max_batch_size=MAX_BATCH_SIZE)
-
-    timing.set_overall("total_alerts_received", len(assessments))
-    timing.set_overall("total_alerts_processed", len(existing_units))
-    timing.set_overall("total_batches", len(batches))
-    timing.set_overall("llm_execution_mode", "batch_aware")
-
-    final_by_id: dict[str, dict[str, Any]] = {}
-
-    for batch in batches:
-        batch_start = time.perf_counter()
-        batch_alerts = [l3_inputs[aid] for aid in batch.alert_ids]
-
-        llm_result = batch_engine.analyze_batch(batch_alerts, batch, corr_result)
-        timing.accumulate("llm_processing", llm_result.elapsed_seconds)
-
-        batch_rag = sum(rag_time_per_alert.get(aid, 0.0) for aid in batch.alert_ids)
-        timing.add_batch_record({
-            "batch_id": batch.batch_id,
-            "correlation_group_id": batch.group_id,
-            "alert_ids": list(batch.alert_ids),
-            "alert_count": len(batch.alert_ids),
-            "elapsed_seconds": round(time.perf_counter() - batch_start, 6),
-            "llm_request_count": llm_result.llm_request_count,
-            "retry_count": llm_result.retry_count,
-            "fallback_model_count": llm_result.fallback_count,
-            "rag_execution_time_seconds": round(batch_rag, 6),
-            "successful_alert_count": len(llm_result.successful_alerts),
-            "failed_alert_count": len(llm_result.failed_alerts),
-        })
-
-        for assessment in batch_alerts:
-            aid = assessment.alert_id
-            analysis, status, error = llm_result.per_alert[aid]
-            t_a = time.perf_counter()
-            final = part3.analyze_from_llm(assessment, analysis, status, error, timing=timing)
-            payload = final.model_dump(mode="json")
-            payload["llm_routing"] = decisions[aid].as_dict()
-            final_by_id[aid] = payload
-            timing.accumulate("result_assembly", time.perf_counter() - t_a)
-
-    # Deterministic-only routed units: no LLM call, labelled skipped.
-    for unit in skipped_units:
-        decision = decisions[unit.alert_id]
-        final = part3.analyze_from_llm(
-            unit,
-            None,
-            LLMStatus.UNAVAILABLE,
-            f"LLM skipped by hybrid routing policy: {decision.reason}",
-            timing=timing,
+        unit = to_l3_assessment(
+            part2, enriched_index, use_rag=bool(decision.rag_required)
         )
-        payload = final.model_dump(mode="json")
-        payload["llm_routing"] = decision.as_dict()
-        payload["llm_status"] = "skipped"
-        payload["llm_invoked"] = False
-        payload["final_status"] = "deterministic_only"
-        final_by_id[unit.alert_id] = payload
-
-    ordered = [
-        final_by_id[unit.alert_id]
-        for unit in existing_units
-        if unit.alert_id in final_by_id
-    ]
-    ordered.extend(
-        final_by_id[unit.alert_id]
-        for unit in extra_units
-        if unit.alert_id in final_by_id
-    )
-    return ordered
+        return unit, consume_rag_timings()
+    if enriched is None:
+        return None, 0.0
+    if sigma_dets:
+        unit = build_sigma_only_unit(enriched, sigma_dets)
+    else:
+        _count, reasons = suspicious_indicators(enriched)
+        unit = build_unmatched_unit(enriched, reasons)
+    return unit, 0.0
 
 
-# ---------------------------------------------------------------------------
-# Main entry point
-# ---------------------------------------------------------------------------
+def _retrieved_evidence(unit: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for cti in getattr(unit, "retrieved_cti", []) or []:
+        if isinstance(cti, dict):
+            out.append(
+                {
+                    "doc_id": str(cti.get("id", "")),
+                    "title": str(cti.get("title", "")),
+                    "source": str(cti.get("source", "")),
+                    "score": float(cti.get("score", 0.0) or 0.0),
+                    "technique_id": str(cti.get("technique_id", "")),
+                    "snippet": str(cti.get("content", ""))[:300],
+                }
+            )
+    return out
 
 
 def run(
     normalized_events: list[dict[str, Any]],
     max_llm_alerts: int = DEFAULT_MAX_LLM_ALERTS,
     timing: TimingCollector | None = None,
-    llm_client=None,
+    llm_client: AIClient | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Run the complete production pipeline. Returns (results, errors).
+    """Run the coverage-aware full framework. Returns (results, errors).
 
-    Parameters
-    ----------
-    normalized_events:
-        Already-normalized L1 events.
-    max_llm_alerts:
-        Cap on the number of alerts that reach the LLM stage.
-    timing:
-        Optional TimingCollector; a fresh one is created when absent.
-    llm_client:
-        Optional AIClient injected by the Evaluation Lab orchestrator.
-        When supplied, fresh L3 components are built from it so the eval
-        run uses the explicitly configured model and base URL.
-        When absent (main app path), the production pipeline singletons
-        are used unchanged.
+    ``llm_client`` is injected by the Evaluation Lab so all configs share
+    the same model/base URL; the main app path is unaffected.
     """
     timing = timing or TimingCollector()
     errors: list[str] = []
     results: list[dict[str, Any]] = []
-
-    # Resolve L3 components — injected client (eval) or singletons (main app)
-    if llm_client is not None:
-        from l3.orchestrator import Part3Orchestrator
-        from l3.batching import BatchLLMEngine, CorrelationEngine
-        _part3 = Part3Orchestrator(llm_client=llm_client)
-        _batch_engine = BatchLLMEngine(client=llm_client)
-        _correlation = CorrelationEngine()
-        use_inline = True
-    else:
-        use_inline = False
-
-    # Step 1: L2 enrichment
     t0 = time.perf_counter()
+
+    client = llm_client or AIClient()
+    llm_engine = LLMEngine(client=client)
+
+    # -- L2 enrichment (all events) --------------------------------------
     from l2.enricher import consume_entity_timings, reset_entity_timings
 
     reset_entity_timings()
@@ -224,7 +145,7 @@ def run(
             return [], errors
     timing.record("entity_extraction", consume_entity_timings(), "completed")
 
-    # Step 2: Part 2 rules + risk scoring
+    # -- Part 2 rules + risk (all events, full rules.json) ----------------
     with timing.measure("part2_rules_and_risk"):
         try:
             assessments = assess_events(enriched)
@@ -234,245 +155,169 @@ def run(
             errors.append(err)
             assessments = []
 
-    # Step 3: L3 — RAG + LLM + Judge + XAI
     enriched_index = index_by_event_id(enriched)
-    final_assessments: list[dict[str, Any]] = []
-    if assessments or enriched:
+
+    # event_id -> covering Part 2 assessment (first wins; alerts may share)
+    part2_by_event: dict[str, SecurityAssessment] = {}
+    for assessment in assessments:
+        for eid in assessment.alert.event_ids:
+            part2_by_event.setdefault(str(eid), assessment)
+
+    # Sigma for events NOT covered by a deterministic alert
+    covered_ids = set(part2_by_event)
+    uncovered_enriched = [
+        enriched_index[eid]
+        for eid in enriched_index
+        if eid not in covered_ids
+    ]
+    sigma_map = (
+        evaluate_sigma_for_events(uncovered_enriched) if uncovered_enriched else {}
+    )
+
+    llm_budget = max_llm_alerts
+    llm_used = 0
+    coverage_counts: dict[str, int] = {}
+    rag_total = 0.0
+
+    for idx, event in enumerate(normalized_events):
+        event_id = str(event.get("event_id", ""))
+        enriched_one = enriched_index.get(event_id)
+        part2 = part2_by_event.get(event_id)
+        sigma_dets = sigma_map.get(event_id, [])
+
+        t_ev = time.perf_counter()
         try:
-            if use_inline:
-                # Eval path: use injected components so the correct model fires
-                final_assessments = _analyze_assessments_with_client(
-                    assessments=assessments,
-                    enriched_index=enriched_index,
-                    max_alerts=max_llm_alerts,
-                    timing=timing,
-                    part3=_part3,
-                    batch_engine=_batch_engine,
-                    correlation=_correlation,
-                )
-            else:
-                # Main app path: unchanged production singletons
-                final_assessments = analyze_assessments(
-                    assessments,
-                    enriched_index,
-                    max_alerts=max_llm_alerts,
-                    timing=timing,
-                )
+            decision = assess_coverage(enriched_one, part2, sigma_dets)
         except Exception as exc:
-            err = f"[full_framework] L3 analysis failed: {exc}"
+            err = f"[full_framework] coverage assessment failed for {event_id}: {exc}"
             logger.exception(err)
             errors.append(err)
+            decision = assess_coverage(None, None, [])
 
-    total_elapsed_ms = (time.perf_counter() - t0) * 1000
+        coverage_counts[decision.coverage_status] = (
+            coverage_counts.get(decision.coverage_status, 0) + 1
+        )
 
-    with timing.measure("result_assembly"):
-        # The L3 FinalSecurityAssessment uses alert_id (e.g. "ALT-XXXX") as
-        # its key — it does NOT carry event_ids (those live on the Part 2
-        # SecurityAlert).  Build two indexes:
-        #   alert_id_map  : L3 alert_id  -> FinalSecurityAssessment dict
-        #   alert_to_eids : L3 alert_id  -> list of normalized event_ids
-        # then resolve event_id -> FinalSecurityAssessment via the bridge.
-        alert_id_map: dict[str, dict[str, Any]] = {}
-        for fa in final_assessments:
-            sec = fa.get("security_assessment", {})
-            aid = sec.get("alert_id") or sec.get("alert", {}).get("rule_id")
-            # alert_id is the top-level field on SecurityAssessment
-            l3_aid = str(fa.get("security_assessment", {}).get("alert_id", ""))
-            if l3_aid:
-                alert_id_map[l3_aid] = fa
+        unit, rag_seconds = _unit_for_event(
+            event_id, enriched_one, part2, sigma_dets, enriched_index, decision
+        )
+        rag_total += rag_seconds
 
-        # Bridge: Part 2 alert_id -> normalized event_ids
-        alert_to_eids: dict[str, list[str]] = {}
-        for assessment in assessments:
-            alert_to_eids[assessment.alert.alert_id] = [
-                str(eid) for eid in assessment.alert.event_ids
-            ]
+        # -- selective LLM -------------------------------------------------
+        analysis = None
+        llm_status = LLMStatus.UNAVAILABLE
+        llm_error: str | None = None
+        judge_result = None
+        llm_invoked = False
 
-        # Build the event_id -> FinalSecurityAssessment lookup
-        alert_map: dict[str, dict[str, Any]] = {}
-        for l3_aid, fa in alert_id_map.items():
-            for eid in alert_to_eids.get(l3_aid, []):
-                alert_map[eid] = fa
+        if decision.llm_required and llm_used < llm_budget and unit is not None:
+            llm_used += 1
+            llm_invoked = True
+            t_llm = time.perf_counter()
+            try:
+                analysis, llm_status, llm_error = llm_engine.analyze(unit)
+            except Exception as exc:
+                llm_status = LLMStatus.PARTIAL
+                llm_error = str(exc)
+                errors.append(
+                    f"[full_framework] LLM analysis failed for {event_id}: {exc}"
+                )
+            timing.accumulate(
+                "llm_processing", time.perf_counter() - t_llm, "completed"
+            )
+            # Judge: matched-rule policy only — deterministic rule-backed
+            # LLM assessments are validated; unmatched AI-only findings
+            # are not silently expanded into Judge scope.
+            if analysis is not None and part2 is not None:
+                try:
+                    judge_result = _judge.validate(analysis, unit)
+                except Exception as exc:
+                    logger.warning("Judge validation failed for %s: %s", event_id, exc)
+        elif decision.llm_required:
+            llm_status = LLMStatus.UNAVAILABLE
+            llm_error = "LLM budget exhausted (max_llm_alerts)"
+            llm_invoked = False
+        else:
+            llm_status = LLMStatus.UNAVAILABLE
+            llm_error = f"LLM not required: {decision.escalation_reason or decision.coverage_status}"
 
-        # Sigma-only / unmatched routed units carry the event_id in
-        # their alert_id (SIGMA-<event_id> / UNMATCHED-<event_id>).
-        sigma_fa_map: dict[str, Any] = {}
-        for fa in final_assessments:
-            routed_aid = str(fa.get("security_assessment", {}).get("alert_id", ""))
-            for prefix in ("SIGMA-", "UNMATCHED-"):
-                if routed_aid.startswith(prefix):
-                    sigma_fa_map[routed_aid[len(prefix) :]] = fa
-                    break
+        # -- XAI for EVERY event -------------------------------------------
+        xai = None
+        if unit is not None:
+            try:
+                xai = _explainer.explain(unit)
+            except Exception as exc:
+                logger.warning("XAI explanation failed for %s: %s", event_id, exc)
+                errors.append(f"[full_framework] XAI failed for {event_id}: {exc}")
 
-        # Map Part2 assessments that didn't reach L3 (batch limit)
-        part2_map: dict[str, Any] = {}
-        for assessment in assessments:
-            for eid in assessment.alert.event_ids:
-                part2_map[str(eid)] = assessment
+        latency_ms = (time.perf_counter() - t_ev) * 1000
 
-        per_event_ms = (time.perf_counter() - t0) * 1000 / max(len(normalized_events), 1)
-
-    for event in normalized_events:
-        event_id = str(event.get("event_id", ""))
-        fa = alert_map.get(event_id)
-        p2 = part2_map.get(event_id)
-
-        if fa:
-            sec = fa.get("security_assessment", {})
-            alert = sec.get("alert", {})
-            risk = sec.get("risk", {})
-            validation = fa.get("validation", {})
-            explanation = fa.get("explanation", {})
-            llm_analysis = fa.get("llm_analysis")
-            mitre = sec.get("mitre", {})
-
-            retrieved_evidence = []
-            for cti in sec.get("retrieved_cti", []):
-                if isinstance(cti, dict):
-                    retrieved_evidence.append(
-                        {
-                            "doc_id": str(cti.get("id", "")),
-                            "title": str(cti.get("title", "")),
-                            "source": str(cti.get("source", "")),
-                            "score": float(cti.get("score", 0.0)),
-                            "technique_id": str(cti.get("technique_id", "")),
-                            "snippet": str(cti.get("content", ""))[:300],
-                        }
-                    )
-
+        # -- assemble result row -------------------------------------------
+        if part2 is not None:
+            alert = part2.alert
+            risk = part2.risk
+            mitre = part2.mitre_attack or {}
             results.append(
                 {
                     "event_id": event_id,
                     "alert_fired": True,
-                    "rule_ids_fired": [alert.get("rule_id", "")],
-                    "rule_names_fired": [alert.get("rule_name", "")],
-                    "risk_score": risk.get("score"),
-                    "risk_level": risk.get("level"),
+                    "rule_ids_fired": [alert.rule_id],
+                    "rule_names_fired": [alert.rule_name],
+                    "risk_score": risk.score,
+                    "risk_level": risk.level,
                     "risk_score_source": "deterministic",
-                    "retrieved_evidence": retrieved_evidence,
-                    "rag_available": len(retrieved_evidence) > 0,
-                    "llm_summary": (
-                        llm_analysis.get("summary") if llm_analysis else None
+                    "retrieved_evidence": _retrieved_evidence(unit),
+                    "rag_available": decision.rag_required
+                    and bool(getattr(unit, "retrieved_cti", None)),
+                    "llm_summary": analysis.summary if analysis else None,
+                    "llm_reasoning": analysis.reasoning if analysis else None,
+                    "llm_status": llm_status.value if llm_invoked else (
+                        "skipped" if decision.llm_required else "not_run"
                     ),
-                    "llm_reasoning": (
-                        llm_analysis.get("reasoning") if llm_analysis else None
-                    ),
-                    "llm_status": fa.get("llm_status", "not_run"),
-                    "llm_invoked": bool(
-                        (fa.get("llm_routing") or {}).get("analyze", False)
-                    ) if fa.get("llm_routing") else None,
-                    "llm_routing_category": (fa.get("llm_routing") or {}).get("category", ""),
-                    "llm_routing_reason": (fa.get("llm_routing") or {}).get("reason", ""),
-                    "llm_model": (
-                        llm_analysis.get("model_metadata", {}).get("model")
-                        if llm_analysis
-                        else None
-                    ),
+                    "llm_model": client.model if llm_invoked else None,
                     "llm_recommendation": (
-                        llm_analysis.get("analyst_recommendation", [])
-                        if llm_analysis
-                        else []
+                        analysis.analyst_recommendation if analysis else []
                     ),
-                    "judge_status": validation.get("status"),
-                    "judge_issues": validation.get("issues", []),
-                    "judge_checks_passed": validation.get("checks_passed"),
-                    "judge_checks_total": validation.get("checks_total"),
-                    "evidence_coverage": validation.get("evidence_coverage"),
-                    "xai_why_alerted": explanation.get("why_alerted"),
-                    "xai_why_risk": explanation.get("why_risk"),
-                    "xai_uncertainty": explanation.get("uncertainty"),
+                    "judge_status": (
+                        judge_result.status.value if judge_result else None
+                    ),
+                    "judge_issues": judge_result.issues if judge_result else [],
+                    "judge_checks_passed": (
+                        judge_result.checks_passed if judge_result else None
+                    ),
+                    "judge_checks_total": (
+                        judge_result.checks_total if judge_result else None
+                    ),
+                    "evidence_coverage": (
+                        judge_result.evidence_coverage if judge_result else None
+                    ),
+                    "xai_why_alerted": xai.why_alerted if xai else None,
+                    "xai_why_risk": xai.why_risk if xai else None,
+                    "xai_uncertainty": xai.uncertainty if xai else None,
                     "mitre_technique_id": mitre.get("technique_id"),
                     "mitre_technique_name": mitre.get("technique_name"),
                     "sigma_detections": list(
-                        getattr(p2, "sigma_detections", []) or []
-                    ) if p2 is not None else list(
-                        (fa.get("security_assessment") or {}).get("sigma_detections") or []
+                        getattr(part2, "sigma_detections", []) or []
                     ),
-                    "latency_ms": per_event_ms,
-                    "raw_output": fa,
-                }
-            )
-        elif event_id in sigma_fa_map:
-            # Sigma-only / unmatched-suspicious routed unit: no Part 2
-            # alert fired, so alert_fired/risk stay honest (False/None)
-            # while the AI analysis is retained as an AI-only finding.
-            sfa = sigma_fa_map[event_id]
-            sec = sfa.get("security_assessment", {})
-            s_validation = sfa.get("validation", {})
-            s_explanation = sfa.get("explanation", {})
-            s_llm = sfa.get("llm_analysis")
-            s_mitre = sec.get("mitre", {})
-            s_routing = sfa.get("llm_routing") or {}
-            s_evidence = []
-            for cti in sec.get("retrieved_cti", []):
-                if isinstance(cti, dict):
-                    s_evidence.append(
-                        {
-                            "doc_id": str(cti.get("id", "")),
-                            "title": str(cti.get("title", "")),
-                            "source": str(cti.get("source", "")),
-                            "score": float(cti.get("score", 0.0) or 0.0),
-                            "technique_id": str(cti.get("technique_id", "")),
-                            "snippet": str(cti.get("content", ""))[:300],
-                        }
-                    )
-            results.append(
-                {
-                    "event_id": event_id,
-                    "alert_fired": False,
-                    "rule_ids_fired": [],
-                    "rule_names_fired": [],
-                    "risk_score": None,
-                    "risk_level": None,
-                    "risk_score_source": "none",
-                    "retrieved_evidence": s_evidence,
-                    "rag_available": len(s_evidence) > 0,
-                    "llm_summary": s_llm.get("summary") if s_llm else None,
-                    "llm_reasoning": s_llm.get("reasoning") if s_llm else None,
-                    "llm_status": sfa.get("llm_status", "not_run"),
-                    "llm_invoked": bool(s_routing.get("analyze", False)),
-                    "llm_routing_category": s_routing.get("category", ""),
-                    "llm_routing_reason": s_routing.get("reason", ""),
-                    "llm_model": (
-                        s_llm.get("model_metadata", {}).get("model") if s_llm else None
-                    ),
-                    "llm_recommendation": (
-                        s_llm.get("analyst_recommendation", []) if s_llm else []
-                    ),
-                    "judge_status": s_validation.get("status"),
-                    "judge_issues": s_validation.get("issues", []),
-                    "judge_checks_passed": s_validation.get("checks_passed"),
-                    "judge_checks_total": s_validation.get("checks_total"),
-                    "evidence_coverage": s_validation.get("evidence_coverage"),
-                    "xai_why_alerted": s_explanation.get("why_alerted"),
-                    "xai_why_risk": s_explanation.get("why_risk"),
-                    "xai_uncertainty": s_explanation.get("uncertainty"),
-                    "mitre_technique_id": s_mitre.get("technique_id"),
-                    "mitre_technique_name": s_mitre.get("technique_name"),
-                    "sigma_detections": list(sec.get("sigma_detections") or []),
-                    "latency_ms": per_event_ms,
-                    "raw_output": sfa,
-                }
-            )
-        elif p2:
-            results.append(
-                {
-                    "event_id": event_id,
-                    "alert_fired": True,
-                    "rule_ids_fired": [p2.alert.rule_id],
-                    "rule_names_fired": [p2.alert.rule_name],
-                    "risk_score": p2.risk.score,
-                    "risk_level": p2.risk.level,
-                    "risk_score_source": "deterministic",
-                    "llm_status": "not_run",
-                    "mitre_technique_id": p2.mitre_attack.get("technique_id"),
-                    "mitre_technique_name": p2.mitre_attack.get("technique_name"),
-                    "sigma_detections": list(getattr(p2, "sigma_detections", []) or []),
-                    "latency_ms": per_event_ms,
-                    "raw_output": p2.model_dump(mode="json"),
+                    "latency_ms": latency_ms,
+                    "llm_invoked": llm_invoked,
+                    "llm_routing_category": decision.coverage_status,
+                    "llm_routing_reason": decision.routing_reason,
+                    "coverage_status": decision.coverage_status,
+                    "escalation_reason": decision.escalation_reason,
+                    "monitoring_flag": decision.coverage_status == "unclassified",
+                    "error": llm_error,
+                    "raw_output": {
+                        "coverage": decision.as_dict(),
+                        "rag_seconds": rag_seconds,
+                    },
                 }
             )
         else:
+            s_mitre = {}
+            if enriched_one is not None and getattr(enriched_one, "mitre_attack", None):
+                techs = getattr(enriched_one.mitre_attack, "techniques", []) or []
+                s_mitre = {"technique_id": str(techs[0]) if techs else ""}
             results.append(
                 {
                     "event_id": event_id,
@@ -482,10 +327,56 @@ def run(
                     "risk_score": None,
                     "risk_level": None,
                     "risk_score_source": "none",
-                    "llm_status": "not_run",
-                    "latency_ms": per_event_ms,
-                    "raw_output": {},
+                    "retrieved_evidence": _retrieved_evidence(unit),
+                    "rag_available": decision.rag_required
+                    and bool(getattr(unit, "retrieved_cti", None)),
+                    "llm_summary": analysis.summary if analysis else None,
+                    "llm_reasoning": analysis.reasoning if analysis else None,
+                    "llm_status": llm_status.value if llm_invoked else (
+                        "skipped" if decision.llm_required else "not_run"
+                    ),
+                    "llm_model": client.model if llm_invoked else None,
+                    "llm_recommendation": (
+                        analysis.analyst_recommendation if analysis else []
+                    ),
+                    "judge_status": (
+                        judge_result.status.value if judge_result else None
+                    ),
+                    "judge_issues": judge_result.issues if judge_result else [],
+                    "judge_checks_passed": (
+                        judge_result.checks_passed if judge_result else None
+                    ),
+                    "judge_checks_total": (
+                        judge_result.checks_total if judge_result else None
+                    ),
+                    "evidence_coverage": (
+                        judge_result.evidence_coverage if judge_result else None
+                    ),
+                    "xai_why_alerted": xai.why_alerted if xai else None,
+                    "xai_why_risk": xai.why_risk if xai else None,
+                    "xai_uncertainty": xai.uncertainty if xai else None,
+                    "mitre_technique_id": s_mitre.get("technique_id") or None,
+                    "mitre_technique_name": None,
+                    "sigma_detections": sigma_dets,
+                    "latency_ms": latency_ms,
+                    "llm_invoked": llm_invoked,
+                    "llm_routing_category": decision.coverage_status,
+                    "llm_routing_reason": decision.routing_reason,
+                    "coverage_status": decision.coverage_status,
+                    "escalation_reason": decision.escalation_reason,
+                    "monitoring_flag": decision.coverage_status == "unclassified",
+                    "error": llm_error,
+                    "raw_output": {
+                        "coverage": decision.as_dict(),
+                        "rag_seconds": rag_seconds,
+                    },
                 }
             )
+
+    timing.set_overall("total_pipeline_execution_seconds", time.perf_counter() - t0)
+    timing.set_overall("coverage_status_counts", coverage_counts)
+    timing.set_overall("llm_units_invoked", llm_used)
+    timing.set_overall("rag_execution_seconds", rag_total)
+    timing.set_overall("total_llm_requests", getattr(client, "request_count", 0) or 0)
 
     return results, errors

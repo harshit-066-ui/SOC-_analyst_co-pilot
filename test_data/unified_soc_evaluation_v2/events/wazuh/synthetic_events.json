@@ -1,0 +1,81 @@
+[
+  {
+    "id": "MSRC-001-E01",
+    "scenario_id": "MSRC-001",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T03:12:44Z",
+    "rule": {
+      "level": 10,
+      "description": "sshd: Accepted password for admin",
+      "groups": [
+        "authentication_success"
+      ]
+    },
+    "agent": {
+      "name": "web-prod-01",
+      "id": "001"
+    },
+    "data": {
+      "srcip": "185.20.10.1",
+      "dstip": "10.0.0.5",
+      "user": "admin",
+      "protocol": "TCP",
+      "srcport": "51234",
+      "dstport": "22",
+      "action": "success"
+    },
+    "full_log": "Nov  2 03:12:44 web-prod-01 sshd[2210]: Accepted password for admin from 185.20.10.1 port 51234 ssh2"
+  },
+  {
+    "id": "MSRC-002-E01",
+    "scenario_id": "MSRC-002",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T04:01:10Z",
+    "rule": {
+      "level": 12,
+      "description": "sudo: user admin executed /usr/bin/adduser",
+      "groups": [
+        "privilege_escalation"
+      ]
+    },
+    "agent": {
+      "name": "db-prod-01",
+      "id": "002"
+    },
+    "data": {
+      "srcip": "10.0.0.5",
+      "dstip": "10.0.0.5",
+      "user": "admin",
+      "protocol": "local",
+      "action": "privilege_escalation"
+    },
+    "full_log": "Nov  2 04:01:10 db-prod-01 sudo: admin : TTY=pts/0 ; PWD=/root ; USER=root ; COMMAND=/usr/bin/adduser backdoor -G sudo"
+  },
+  {
+    "id": "MSRC-003-E01",
+    "scenario_id": "MSRC-003",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T05:30:00Z",
+    "rule": {
+      "level": 3,
+      "description": "sshd: Accepted publickey for deploy",
+      "groups": [
+        "authentication_success"
+      ]
+    },
+    "agent": {
+      "name": "web-prod-01",
+      "id": "001"
+    },
+    "data": {
+      "srcip": "10.0.1.20",
+      "dstip": "10.0.0.5",
+      "user": "deploy",
+      "protocol": "TCP",
+      "srcport": "44001",
+      "dstport": "22",
+      "action": "success"
+    },
+    "full_log": "Nov  2 05:30:00 web-prod-01 sshd[3340]: Accepted publickey for deploy from 10.0.1.20 port 44001 ssh2"
+  }
+]

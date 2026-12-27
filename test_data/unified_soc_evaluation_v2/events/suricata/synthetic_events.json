@@ -1,0 +1,65 @@
+[
+  {
+    "id": "MSRC-001-E02",
+    "scenario_id": "MSRC-001",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T03:15:02Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.5",
+    "src_port": 51234,
+    "dest_ip": "185.20.10.1",
+    "dest_port": 443,
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024897,
+      "category": "A Network Trojan was detected",
+      "severity": 1,
+      "signature": "ET MALWARE Win32/Emotet CnC Checkin"
+    },
+    "flow_id": "MSRC-001-FLOW",
+    "message": "ET MALWARE Win32/Emotet CnC Checkin"
+  },
+  {
+    "id": "MSRC-002-E02",
+    "scenario_id": "MSRC-002",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T04:03:55Z",
+    "event_type": "alert",
+    "src_ip": "10.0.0.5",
+    "src_port": 53111,
+    "dest_ip": "203.0.113.66",
+    "dest_port": 53,
+    "proto": "UDP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2027861,
+      "category": "Potential DNS Tunneling",
+      "severity": 2,
+      "signature": "ET DNS Query for Known DNS Tunneling Domain"
+    },
+    "flow_id": "MSRC-002-FLOW",
+    "message": "ET DNS Query for Known DNS Tunneling Domain"
+  },
+  {
+    "id": "MSRC-003-E02",
+    "scenario_id": "MSRC-003",
+    "dataset_origin": "synthetic_multisource",
+    "timestamp": "2026-11-02T05:31:12Z",
+    "event_type": "alert",
+    "src_ip": "10.0.1.20",
+    "src_port": 44001,
+    "dest_ip": "140.82.112.3",
+    "dest_port": 443,
+    "proto": "TCP",
+    "alert": {
+      "action": "allowed",
+      "signature_id": 2024890,
+      "category": "SSL/TLS",
+      "severity": 3,
+      "signature": "ET TLS Encrypted Traffic to github.com"
+    },
+    "flow_id": "MSRC-003-FLOW",
+    "message": "ET TLS Encrypted Traffic to github.com"
+  }
+]

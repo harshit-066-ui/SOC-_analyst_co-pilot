@@ -27,6 +27,7 @@
 
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="upload-tab">Upload Files</button>
+        <button class="tab-btn" data-tab="bundled-tab">Bundled Dataset</button>
         <button class="tab-btn" data-tab="session-tab">Use Existing Session</button>
       </div>
 
@@ -49,6 +50,20 @@
             <option value="generic">Generic</option>
           </select>
         </div>
+      </div>
+
+      <!-- Bundled dataset tab -->
+      <div id="bundled-tab" class="tab-pane" hidden>
+        <div class="form-row">
+          <label for="eval-bundled-dataset">Dataset</label>
+          <select id="eval-bundled-dataset" class="form-select">
+            <option value="">— Loading datasets… —</option>
+          </select>
+        </div>
+        <p class="hint" id="eval-bundled-hint">
+          Bundled datasets ship with their own event files and ground truth
+          under <code>test_data/</code>. Normalisation runs server-side (L1).
+        </p>
       </div>
 
       <!-- Session tab -->

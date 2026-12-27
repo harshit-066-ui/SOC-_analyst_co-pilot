@@ -87,6 +87,14 @@ function setProgress(pct) {
 // Tabs
 // ---------------------------------------------------------------------------
 
+function initBundledTab() {
+  const sel = $("#eval-bundled-dataset");
+  if (sel && !sel.dataset.bound) {
+    sel.dataset.bound = "1";
+    sel.addEventListener("change", updateRunButton);
+  }
+}
+
 function initTabs() {
   $$(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -94,7 +102,9 @@ function initTabs() {
       $$(".tab-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       $$(".tab-pane").forEach(p => { p.hidden = p.id !== paneId; });
-      EvalState.inputMode = paneId === "upload-tab" ? "upload" : "session";
+      EvalState.inputMode = paneId === "upload-tab" ? "upload"
+        : paneId === "bundled-tab" ? "bundled" : "session";
+      if (EvalState.inputMode === "bundled") loadBundledDatasets();
       updateRunButton();
     });
   });
@@ -307,6 +317,30 @@ async function loadModelInfo() {
 }
 
 // ---------------------------------------------------------------------------
+// Bundled datasets
+// ---------------------------------------------------------------------------
+
+async function loadBundledDatasets() {
+  const sel = $("#eval-bundled-dataset");
+  if (!sel) return;
+  try {
+    const res = await fetch("/api/eval/bundled-datasets");
+    const data = await res.json();
+    const list = data.datasets || [];
+    sel.innerHTML = '<option value="">— Select dataset —</option>' +
+      list.map(d => `<option value="${esc(d.dataset_id)}">${esc(d.dataset_id)} (${d.event_file_count} files${d.has_ground_truth ? ", GT" : ""})</option>`).join("");
+    const hint = $("#eval-bundled-hint");
+    if (hint && list.length) {
+      hint.innerHTML = `${list.length} bundled dataset(s) under <code>test_data/</code>. ` +
+        "Each ships its own event files; ground truth is loaded automatically when present.";
+    }
+  } catch (e) {
+    sel.innerHTML = '<option value="">— Failed to load datasets —</option>';
+  }
+  updateRunButton();
+}
+
+// ---------------------------------------------------------------------------
 // Run button enable/disable
 // ---------------------------------------------------------------------------
 
@@ -315,7 +349,9 @@ function updateRunButton() {
   if (!btn) return;
   const hasInput = EvalState.inputMode === "upload"
     ? EvalState.pendingFiles.length > 0
-    : ($("#eval-session-id")?.value || "").trim().length > 0;
+    : EvalState.inputMode === "bundled"
+      ? Boolean(($("#eval-bundled-dataset")?.value) || "")
+      : ($("#eval-session-id")?.value || "").trim().length > 0;
   const hasConfigs = EvalState.selectedConfigs.size > 0;
   btn.disabled = !(hasInput && hasConfigs);
 }
@@ -361,6 +397,22 @@ async function runExperiment() {
       setProgress(30);
 
       const res = await fetch("/api/eval/run/upload", { method: "POST", body: fd });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      experimentData = await res.json();
+
+    } else if (EvalState.inputMode === "bundled") {
+      const dsId = ($("#eval-bundled-dataset")?.value || "").trim();
+      if (!dsId) { showToast("Select a bundled dataset."); runBtn.disabled = false; return; }
+      logProgress(`Using bundled dataset '${dsId}'. Normalising + running configurations…`);
+      setProgress(20);
+      const fd = new FormData();
+      fd.append("configurations", selectedConfigs.join(","));
+      fd.append("max_llm_alerts", maxLLM);
+      fd.append("notes", notes || `bundled dataset: ${dsId}`);
+      const res = await fetch(`/api/eval/run/bundled/${encodeURIComponent(dsId)}`, { method: "POST", body: fd });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `HTTP ${res.status}`);
@@ -812,13 +864,16 @@ window.showCaseDetail = function(configId, eventId) {
   }
 
   // Routing information
-  if (c.llm_routing_category || c.llm_routing_reason) {
+  if (c.llm_routing_category || c.llm_routing_reason || c.coverage_status) {
     html += `
       <div class="detail-section">
         <h4>LLM Routing Decision</h4>
         <div class="detail-row"><span class="detail-key">Routing category</span><span class="detail-val">${esc(c.llm_routing_category)}</span></div>
         <div class="detail-row"><span class="detail-key">Routing reason</span><span class="detail-val">${esc(c.llm_routing_reason)}</span></div>
         <div class="detail-row"><span class="detail-key">LLM invoked</span><span class="detail-val">${c.llm_invoked !== undefined ? (c.llm_invoked ? "Yes" : "No") : "N/A"}</span></div>
+        ${c.coverage_status ? `<div class="detail-row"><span class="detail-key">Coverage status</span><span class="detail-val">${esc(c.coverage_status)}</span></div>` : ""}
+        ${c.escalation_reason ? `<div class="detail-row"><span class="detail-key">Escalation reason</span><span class="detail-val">${esc(c.escalation_reason)}</span></div>` : ""}
+        ${c.monitoring_flag ? `<div class="detail-row"><span class="detail-key">Monitoring</span><span class="detail-val metric-warn">Flagged for analyst review</span></div>` : ""}
       </div>`;
   }
 
@@ -965,6 +1020,7 @@ window.deleteExperiment = async function(id) {
 
 async function init() {
   initTabs();
+  initBundledTab();
   initFileUpload();
   initGroundTruth();
 

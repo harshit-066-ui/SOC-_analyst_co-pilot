@@ -1,7 +1,8 @@
 """Configuration C — LLM + RAG.
 
 Pipeline:  L2 enrichment → dense-vector RAG retrieval → LLM analysis
-Disabled:  Rule engine, Risk scoring, Judge, XAI
+Disabled:  Rule engine, Risk scoring, Judge
+XAI:        deterministic explanation for every event
 
 RAG retrieval uses the existing BGE-M3 / Qdrant implementation.
 Rule findings are withheld from the LLM prompt.
@@ -18,6 +19,7 @@ from evaluation.configs.common import (
     safe_list,
     safe_str,
     validate_evaluation_response,
+    xai_explanation_fields,
 )
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
@@ -161,8 +163,16 @@ def run(
         errors.append(err)
         return [], errors
 
+    from l3.routing import build_unmatched_unit
+
     for event, enriched in zip(normalized_events, enriched_list):
         event_id = str(event.get("event_id", "")) if isinstance(event, dict) else ""
+        try:
+            xai_fields = xai_explanation_fields(
+                build_unmatched_unit(enriched, ["llm_rag_no_rule_engine"])
+            )
+        except Exception:
+            xai_fields = {}
         t0 = time.perf_counter()
         try:
             cti_hits = _retrieve_cti_for_event(event, enriched, top_k=rag_top_k)
@@ -216,6 +226,7 @@ def run(
                         if parsed.get("mitre_techniques")
                         else None
                     ),
+                    **xai_fields,
                     "latency_ms": latency_ms,
                     "raw_output": parsed,
                 }
@@ -242,6 +253,7 @@ def run(
                     "llm_model": client.model,
                     "latency_ms": latency_ms,
                     "error": str(exc),
+                    **xai_fields,
                     "raw_output": {},
                 }
             )
@@ -267,6 +279,7 @@ def run(
                     "llm_model": getattr(client, "model", None),
                     "latency_ms": latency_ms,
                     "error": str(exc),
+                    **xai_fields,
                     "raw_output": {},
                 }
             )
