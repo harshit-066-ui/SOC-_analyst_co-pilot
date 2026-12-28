@@ -51,6 +51,7 @@ class FinalStatus(str, Enum):
     VALIDATED = "validated"
     REVIEW_REQUIRED = "review_required"
     LLM_UNAVAILABLE = "llm_unavailable"
+    DETERMINISTIC_ONLY = "deterministic_only"
 
 
 # ---------------------------------------------------------------------------
@@ -256,6 +257,10 @@ class FinalSecurityAssessment(BaseModel):
     validation: ValidationResult
     explanation: XAIExplanation
     final_status: FinalStatus
+    coverage_classification: str = "unclassified"
+    """One of: covered, partially_covered, uncovered_suspicious, unclassified_insufficient."""
+    processing_decision: str = ""
+    """Traceable decision for why LLM escalation and Judge invocation occurred."""
     processing_timestamp: str = Field(
         default_factory=lambda: datetime.utcnow().isoformat() + "Z"
     )

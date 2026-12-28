@@ -270,6 +270,10 @@ class CaseConfigResult(BaseModel):
     xai_why_risk: str | None = None
     xai_uncertainty: str | None = None
 
+    # --- coverage / processing decision (full framework) ---
+    coverage_classification: str | None = None
+    processing_decision: str | None = None
+
     # --- MITRE ---
     mitre_technique_id: str | None = None
     mitre_technique_name: str | None = None
@@ -328,6 +332,20 @@ class ConfigMetrics(BaseModel):
     llm_unavailable_count: int = 0
     rag_retrieved_count: int = 0
     evidence_grounding_rate: float | None = None
+
+    # Actual LLM requests and deferred events
+    llm_request_count: int = 0
+    deferred_events_count: int = 0
+
+    # E5 coverage-state counts
+    covered_count: int = 0
+    partially_covered_count: int = 0
+    uncovered_suspicious_count: int = 0
+    unclassified_insufficient_count: int = 0
+
+    # Execution time
+    total_execution_time_seconds: float | None = None
+    avg_execution_time_per_case_ms: float | None = None
 
     # Judge outcomes (only for configurations that run the Judge)
     judge_passed_count: int | None = None

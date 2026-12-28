@@ -53,6 +53,15 @@ class Explainer:
         rule = a.triggering_rule
         alert = a.alert
 
+        # Unmatched / insufficient-evidence events carry no rule identity.
+        if not alert.rule_id and not rule.id:
+            return (
+                "No deterministic rule matched this event. "
+                "The absence of a rule match does not by itself establish "
+                "benign behavior; coverage and evidence quality are reported "
+                "separately."
+            )
+
         parts: list[str] = []
 
         rule_name = rule.name or alert.rule_name or "an unnamed rule"

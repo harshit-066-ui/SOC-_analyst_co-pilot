@@ -749,6 +749,15 @@ window.showCaseDetail = function(configId, eventId) {
     html += `</div>`;
   }
 
+if (c.coverage_classification) {
+    html += `
+      <div class="detail-section">
+        <h4>Coverage and Processing Decision</h4>
+        <div class="detail-row"><span class="detail-key">Coverage</span><span class="detail-val">${esc(c.coverage_classification)}</span></div>
+        <div class="detail-row"><span class="detail-key">Decision</span><span class="detail-val">${esc(c.processing_decision || "")}</span></div>
+      </div>`;
+  }
+
   if (c.xai_why_alerted) {
     html += `
       <div class="detail-section">

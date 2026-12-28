@@ -103,6 +103,27 @@ def compute_metrics(
         elif r.llm_status in ("unavailable", "partial", "failed"):
             llm_unavailable += 1
 
+        # Actual LLM requests: only cases that produced an LLM assessment.
+        if r.llm_summary is not None:
+            m.llm_request_count += 1
+
+        # Deferred / not-run events are explicitly accounted for.
+        if r.llm_status == "not_run" or (
+            r.llm_summary is None and r.status == "completed"
+        ):
+            m.deferred_events_count += 1
+
+        # E5 coverage-state counts
+        cov = getattr(r, "coverage_classification", None)
+        if cov == "covered":
+            m.covered_count += 1
+        elif cov == "partially_covered":
+            m.partially_covered_count += 1
+        elif cov == "uncovered_suspicious":
+            m.uncovered_suspicious_count += 1
+        elif cov == "unclassified_insufficient":
+            m.unclassified_insufficient_count += 1
+
         # RAG
         if r.rag_available:
             rag_retrieved += 1
@@ -154,6 +175,10 @@ def compute_metrics(
         m.latency_mean_ms = round(statistics.mean(latencies), 2)
         m.latency_min_ms = round(min(latencies), 2)
         m.latency_max_ms = round(max(latencies), 2)
+        m.total_execution_time_seconds = round(sum(latencies) / 1000, 3)
+        m.avg_execution_time_per_case_ms = round(
+            statistics.mean(latencies), 2
+        )
         sorted_lat = sorted(latencies)
         idx = max(0, math.ceil(0.95 * len(sorted_lat)) - 1)
         m.latency_p95_ms = round(sorted_lat[idx], 2)

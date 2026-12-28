@@ -123,6 +123,8 @@ def _make_case_result(
         xai_why_alerted=raw.get("xai_why_alerted"),
         xai_why_risk=raw.get("xai_why_risk"),
         xai_uncertainty=raw.get("xai_uncertainty"),
+        coverage_classification=raw.get("coverage_classification"),
+        processing_decision=raw.get("processing_decision"),
         mitre_technique_id=raw.get("mitre_technique_id"),
         mitre_technique_name=raw.get("mitre_technique_name"),
         latency_ms=raw.get("latency_ms"),
