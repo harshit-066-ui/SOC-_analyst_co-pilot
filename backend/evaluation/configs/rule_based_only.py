@@ -11,6 +11,8 @@ import time
 from typing import Any
 
 from l2.enricher import enrich_event
+from l3.xai.explainer import Explainer
+from integration.part2_to_l3 import to_l3_assessment
 from part2.api.assessment_routes import assess_events
 
 logger = logging.getLogger(__name__)
@@ -56,8 +58,18 @@ def run(
         assessments = []
     elapsed_total_ms = (time.perf_counter() - t0) * 1000
 
-    # Index alerts by event_ids they cover
-    alert_index: dict[str, list[Any]] = {}
+    # Index enriched by event_id
+    enriched_index = {}
+    for e in enriched:
+        eid = e.event.get("event_id") if isinstance(e.event, dict) else None
+        if eid is not None:
+            enriched_index[str(eid)] = e
+    explainer = Explainer()
+
+    # Suppress RAG for XAI L3 conversion
+    import integration.part2_to_l3 as adapter
+    original_retrieve = adapter._retrieve_vector_cti
+    adapter._retrieve_vector_cti = lambda *a, **k: []
     for assessment in assessments:
         for eid in assessment.alert.event_ids:
             alert_index.setdefault(str(eid), []).append(assessment)
@@ -83,7 +95,9 @@ def run(
                     "risk_score_source": "deterministic",
                     "mitre_technique_id": best.mitre_attack.get("technique_id", ""),
                     "mitre_technique_name": best.mitre_attack.get("technique_name", ""),
-                    "latency_ms": per_event_ms,
+                    "xai_why_alerted": (explainer.explain(to_l3_assessment(best, enriched_index)).why_alerted if enriched_index.get(event_id) else None),
+                    "xai_why_risk": (explainer.explain(to_l3_assessment(best, enriched_index)).why_risk if enriched_index.get(event_id) else None),
+                    "xai_uncertainty": (explainer.explain(to_l3_assessment(best, enriched_index)).uncertainty if enriched_index.get(event_id) else None),
                     "raw_output": best.model_dump(mode="json"),
                 }
             )

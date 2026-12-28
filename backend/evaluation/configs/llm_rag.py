@@ -22,7 +22,8 @@ from evaluation.configs.common import (
 from l2.enricher import enrich_event
 from l2.models import ContextEnrichedEvent
 from l3.config import OPENROUTER_MAX_TOKENS
-from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.xai.explainer import Explainer
+from evaluation.configs.full_framework import _build_unmatched_l3
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +234,9 @@ def run(
                     "llm_status": "available",
                     "llm_model": client.model,
                     "llm_recommendation": parsed.get("recommendations", []),
+                    "xai_why_alerted": Explainer().explain(_build_unmatched_l3(enriched, event_id)).why_alerted,
+                    "xai_why_risk": Explainer().explain(_build_unmatched_l3(enriched, event_id)).why_risk,
+                    "xai_uncertainty": Explainer().explain(_build_unmatched_l3(enriched, event_id)).uncertainty,
                     "mitre_technique_id": (
                         parsed.get("mitre_techniques", [None])[0]
                         if parsed.get("mitre_techniques")

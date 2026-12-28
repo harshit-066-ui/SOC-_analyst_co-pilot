@@ -28,7 +28,7 @@ from l3.models.schemas import (
 from l3.reasoning.llm_engine import LLMEngine
 from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
 from part2.api.assessment_routes import assess_events
-from part2.models.security_assessment import SecurityAssessment as Part2Assessment
+from l3.xai.explainer import Explainer
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +200,15 @@ def run(
                         "mitre_technique_name": best_assessment.mitre_attack.get(
                             "technique_name", ""
                         ),
+                        "xai_why_alerted": Explainer().explain(
+                            _build_l3_matched(best_assessment, enriched_index)
+                        ).why_alerted,
+                        "xai_why_risk": Explainer().explain(
+                            _build_l3_matched(best_assessment, enriched_index)
+                        ).why_risk,
+                        "xai_uncertainty": Explainer().explain(
+                            _build_l3_matched(best_assessment, enriched_index)
+                        ).uncertainty,
                         "latency_ms": latency_ms,
                         "error": llm_error,
                         "raw_output": (
@@ -256,6 +265,15 @@ def run(
                     "risk_score": None,
                     "risk_level": None,
                     "risk_score_source": "none",
+                    "xai_why_alerted": Explainer().explain(
+                        _build_l3_unmatched(enriched_list[event_index], event_id)
+                    ).why_alerted,
+                    "xai_why_risk": Explainer().explain(
+                        _build_l3_unmatched(enriched_list[event_index], event_id)
+                    ).why_risk,
+                    "xai_uncertainty": Explainer().explain(
+                        _build_l3_unmatched(enriched_list[event_index], event_id)
+                    ).uncertainty,
                     "llm_summary": (
                         llm_analysis.summary if llm_analysis else None
                     ),

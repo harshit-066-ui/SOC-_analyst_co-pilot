@@ -58,7 +58,7 @@ class Part3Orchestrator:
     # Public API
     # ------------------------------------------------------------------
 
-    def analyze(self, assessment: SecurityAssessment) -> FinalSecurityAssessment:
+    def analyze(self, assessment: SecurityAssessment, rule_matched: bool = False) -> FinalSecurityAssessment:
         """Produce a FinalSecurityAssessment for the given SecurityAssessment.
 
         This method NEVER raises — all errors are captured in the result.
@@ -82,7 +82,7 @@ class Part3Orchestrator:
         llm_analysis, llm_status, llm_error = self._run_llm(assessment)
 
         # Step 3: Validation — runs only if we have LLM output
-        if llm_analysis is not None:
+        if llm_analysis is not None and rule_matched:
             validation = self._run_validation(llm_analysis, assessment)
         else:
             validation = build_skipped_validation()
@@ -121,6 +121,7 @@ class Part3Orchestrator:
         llm_status: LLMStatus,
         llm_error: str | None,
         timing=None,
+        rule_matched: bool = False,
     ) -> FinalSecurityAssessment:
         """Assemble a FinalSecurityAssessment from a pre-computed LLM result.
 
@@ -141,7 +142,7 @@ class Part3Orchestrator:
             timing.accumulate("xai_generation", _time.perf_counter() - t0)
 
         # Step 2: Validation — runs only if we have LLM output
-        if llm_analysis is not None:
+        if llm_analysis is not None and rule_matched:
             t0 = _time.perf_counter()
             validation = self._run_validation(llm_analysis, assessment)
             if timing is not None:

@@ -118,7 +118,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": False,
             "judge": False,
-            "xai": False,
+            "xai": True,
         },
         notes="Risk score is authoritative deterministic output.",
     ),
@@ -138,7 +138,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
         },
         notes=(
             "LLM-derived risk estimate is clearly labelled. "
@@ -161,7 +161,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": True,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
         },
         notes="RAG evidence is included in the LLM prompt. Rule findings are withheld.",
     ),
@@ -181,7 +181,7 @@ CONFIGURATION_REGISTRY: dict[ConfigurationID, ConfigurationSpec] = {
             "rag": False,
             "llm": True,
             "judge": False,
-            "xai": False,
+            "xai": True,
         },
         notes=(
             "Risk score is the authoritative deterministic score. "
@@ -315,6 +315,8 @@ class ConfigMetrics(BaseModel):
     f1_score: float | None = None
     false_positive_rate: float | None = None
     false_negative_rate: float | None = None
+    accuracy: float | None = None
+    matthews_correlation_coefficient: float | None = None
 
     # Risk consistency
     risk_score_available_count: int = 0

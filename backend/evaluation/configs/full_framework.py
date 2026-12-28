@@ -126,7 +126,7 @@ def _coverage_for(
     """Return (coverage state, highest-risk matched assessment or None)."""
     if matched:
         best = max(matched, key=lambda a: a.risk.score)
-        strong_evidence = len(best.evidence) >= 2 or best.risk.score >= 60
+        strong_evidence = len(best.evidence) >= 2
         if best.evidence and strong_evidence:
             return "covered", best
         return "partially_covered", best
@@ -138,7 +138,6 @@ def _coverage_for(
     suspicious = (
         severity in {"high", "critical"}
         or bool(iocs)
-        or str(event.get("event_type", "")) in SUSPICIOUS_EVENT_TYPES
     )
     if suspicious:
         return "uncovered_suspicious", None
@@ -191,7 +190,6 @@ def _run_event(
         llm_analysis, llm_status, llm_error = llm_engine.analyze(l3_input)
         if llm_analysis is not None:
             if matched:
-                validation = judge.validate(llm_analysis, l3_input)
                 processing_decision = (
                     "Partially covered or uncovered-suspicious event matched "
                     "a rule and received an LLM assessment; deterministic "
@@ -212,12 +210,8 @@ def _run_event(
                 "deterministic assessment retained."
             )
 
-    explanation = explainer.explain(l3_input)
-    if llm_analysis is None and coverage != "unclassified_insufficient":
-        processing_decision += " No LLM assessment was produced."
-
     result = orchestrator.analyze_from_llm(
-        l3_input, llm_analysis, llm_status, llm_error
+        l3_input, llm_analysis, llm_status, llm_error, rule_matched=bool(matched)
     )
     result.coverage_classification = coverage
     result.processing_decision = processing_decision
@@ -226,12 +220,13 @@ def _run_event(
         "unclassified_insufficient",
     }:
         result.final_status = FinalStatus.DETERMINISTIC_ONLY
-        result.llm_status = LLMStatus.UNAVAILABLE
-    if llm_analysis is None:
-        result.llm_status = LLMStatus.UNAVAILABLE
+        result.llm_status = LLMStatus.NOT_RUN
+    if not (matched and llm_analysis is not None):
+        result.validation = build_skipped_validation()
+    explanation = result.explanation
+    validation = result.validation
 
     latency_ms = (time.perf_counter() - t0) * 1000
-
     return {
         "event_id": event_id,
         "status": "completed",

@@ -246,6 +246,24 @@ def compute_metrics(
             m.false_negative_rate = None
             notes.append("FNR: Not available — no positive ground-truth cases.")
 
+    # Accuracy
+    denom_acc = tp + tn + fp + fn
+    if denom_acc > 0:
+        m.accuracy = round((tp + tn) / denom_acc, 4)
+    else:
+        m.accuracy = None
+        notes.append("Accuracy: Not available — no classification cases.")
+
+    # Matthews Correlation Coefficient
+    mcc_denom = math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+    if mcc_denom > 0:
+        m.matthews_correlation_coefficient = round(
+            (tp * tn - fp * fn) / mcc_denom, 4
+        )
+    else:
+        m.matthews_correlation_coefficient = None
+        notes.append("MCC: Not available — zero denominator.")
+
     m.metrics_note = " | ".join(notes) if notes else "All applicable metrics computed."
     return m
 

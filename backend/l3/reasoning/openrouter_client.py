@@ -183,6 +183,10 @@ class OpenRouterClient:
         self.request_count: int = 0
         self.retry_count: int = 0
         self.fallback_count: int = 0
+        self.http_attempt_count: int = 0
+        self.cumulative_input_tokens: int = 0
+        self.cumulative_output_tokens: int = 0
+        self.cumulative_total_tokens: int = 0
         # Sticky connection-infrastructure failure (e.g. TLS certificate
         # verification).  Once set, complete() fails fast WITHOUT issuing
         # further network requests — retrying the same host cannot fix a
@@ -466,6 +470,7 @@ class OpenRouterClient:
         )
 
         try:
+            self.http_attempt_count += 1
             response = httpx.post(
                 f"{self._base_url}{self.COMPLETIONS_PATH}",
                 headers=headers,
@@ -493,6 +498,7 @@ class OpenRouterClient:
                     include_response_format=False,
                 )
                 try:
+                    self.http_attempt_count += 1
                     retry_response = httpx.post(
                         f"{self._base_url}{self.COMPLETIONS_PATH}",
                         headers=headers,
@@ -605,6 +611,9 @@ class OpenRouterClient:
         usage = data.get("usage") or {}
         self.last_finish_reason = finish_reason
         self.last_usage = usage
+        self.cumulative_input_tokens += int(usage.get("prompt_tokens", 0) or 0)
+        self.cumulative_output_tokens += int(usage.get("completion_tokens", 0) or 0)
+        self.cumulative_total_tokens += int(usage.get("total_tokens", 0) or 0)
 
         if not content or not content.strip():
             raise LLMUnavailableError(
