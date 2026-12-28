@@ -106,7 +106,9 @@ def _build_l3_matched(
 
     adapter_module._retrieve_vector_cti = _no_rag
     try:
-        return adapter_module.to_l3_assessment(assessment, enriched_index)
+        return adapter_module.to_l3_assessment(
+            assessment, enriched_index, retrieve_vector_cti=False
+        )
     finally:
         adapter_module._retrieve_vector_cti = original_retrieve
 
@@ -342,3 +344,7 @@ def run(
             )
 
     return results, errors
+
+
+_build_l3_no_rag = _build_l3_matched
+_to_l3_no_rag = _build_l3_matched

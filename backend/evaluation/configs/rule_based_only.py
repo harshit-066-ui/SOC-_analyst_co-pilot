@@ -10,10 +10,11 @@ import logging
 import time
 from typing import Any
 
+from integration.part2_to_l3 import to_l3_assessment
 from l2.enricher import enrich_event
 from l3.xai.explainer import Explainer
-from integration.part2_to_l3 import to_l3_assessment
 from part2.api.assessment_routes import assess_events
+from part2.models.security_assessment import SecurityAssessment as Part2Assessment
 
 logger = logging.getLogger(__name__)
 
@@ -32,13 +33,11 @@ def run(
     errors: list[str] = []
     results: list[dict[str, Any]] = []
 
-    # Build a lookup: event_id -> normalized event for quick access
     event_lookup: dict[str, dict[str, Any]] = {
         str(e.get("event_id", idx)): e
         for idx, e in enumerate(normalized_events)
     }
 
-    # Step 1: L2 enrichment
     try:
         enriched = [enrich_event(e) for e in normalized_events]
     except Exception as exc:
@@ -47,7 +46,6 @@ def run(
         errors.append(err)
         return [], errors
 
-    # Step 2: Part 2 rule engine + risk scoring (batch)
     t0 = time.perf_counter()
     try:
         assessments = assess_events(enriched)
@@ -58,32 +56,28 @@ def run(
         assessments = []
     elapsed_total_ms = (time.perf_counter() - t0) * 1000
 
-    # Index enriched by event_id
+    alert_index: dict[str, list[Part2Assessment]] = {}
+    for assessment in assessments:
+        for eid in assessment.alert.event_ids:
+            alert_index.setdefault(str(eid), []).append(assessment)
+
     enriched_index = {}
     for e in enriched:
         eid = e.event.get("event_id") if isinstance(e.event, dict) else None
         if eid is not None:
             enriched_index[str(eid)] = e
+
     explainer = Explainer()
-
-    # Suppress RAG for XAI L3 conversion
-    import integration.part2_to_l3 as adapter
-    original_retrieve = adapter._retrieve_vector_cti
-    adapter._retrieve_vector_cti = lambda *a, **k: []
-    for assessment in assessments:
-        for eid in assessment.alert.event_ids:
-            alert_index.setdefault(str(eid), []).append(assessment)
-
     per_event_ms = elapsed_total_ms / max(len(normalized_events), 1)
 
-    # Build one result per normalized event
     for event in normalized_events:
         event_id = str(event.get("event_id", ""))
         matched_assessments = alert_index.get(event_id, [])
 
         if matched_assessments:
-            # Use the highest-risk assessment for this event
             best = max(matched_assessments, key=lambda a: a.risk.score)
+            l3_input = to_l3_assessment(best, enriched_index, retrieve_vector_cti=False)
+            explanation = explainer.explain(l3_input)
             results.append(
                 {
                     "event_id": event_id,
@@ -95,13 +89,22 @@ def run(
                     "risk_score_source": "deterministic",
                     "mitre_technique_id": best.mitre_attack.get("technique_id", ""),
                     "mitre_technique_name": best.mitre_attack.get("technique_name", ""),
-                    "xai_why_alerted": (explainer.explain(to_l3_assessment(best, enriched_index)).why_alerted if enriched_index.get(event_id) else None),
-                    "xai_why_risk": (explainer.explain(to_l3_assessment(best, enriched_index)).why_risk if enriched_index.get(event_id) else None),
-                    "xai_uncertainty": (explainer.explain(to_l3_assessment(best, enriched_index)).uncertainty if enriched_index.get(event_id) else None),
+                    "xai_why_alerted": explanation.why_alerted,
+                    "xai_why_risk": explanation.why_risk,
+                    "xai_uncertainty": explanation.uncertainty,
+                    "latency_ms": per_event_ms,
                     "raw_output": best.model_dump(mode="json"),
                 }
             )
         else:
+            enriched_event = enriched_index.get(event_id)
+            if enriched_event is not None:
+                from evaluation.configs.full_framework import _build_unmatched_l3
+
+                l3_input = _build_unmatched_l3(enriched_event, event_id)
+                explanation = explainer.explain(l3_input)
+            else:
+                explanation = None
             results.append(
                 {
                     "event_id": event_id,
@@ -113,6 +116,9 @@ def run(
                     "risk_score_source": "none",
                     "mitre_technique_id": None,
                     "mitre_technique_name": None,
+                    "xai_why_alerted": explanation.why_alerted if explanation else None,
+                    "xai_why_risk": explanation.why_risk if explanation else None,
+                    "xai_uncertainty": explanation.uncertainty if explanation else None,
                     "latency_ms": per_event_ms,
                     "raw_output": {},
                 }

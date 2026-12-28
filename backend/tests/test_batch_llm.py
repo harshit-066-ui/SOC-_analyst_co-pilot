@@ -239,7 +239,7 @@ def test_individual_judge_validation_per_alert():
     finals = []
     for assessment in batch_alerts:
         analysis, status, error = result.per_alert[assessment.alert_id]
-        final = part3.analyze_from_llm(assessment, analysis, status, error)
+        final = part3.analyze_from_llm(assessment, analysis, status, error, rule_matched=True)
         finals.append(final)
         # Individual validation result preserved
         assert final.validation.checks_total > 0

@@ -20,9 +20,9 @@ from evaluation.configs.common import (
     validate_evaluation_response,
 )
 from l2.enricher import enrich_event
-from l2.models import ContextEnrichedEvent
-from l3.config import OPENROUTER_MAX_TOKENS
 from l3.xai.explainer import Explainer
+from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
+from l3.config import OPENROUTER_MAX_TOKENS
 from evaluation.configs.full_framework import _build_unmatched_l3
 
 logger = logging.getLogger(__name__)

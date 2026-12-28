@@ -199,6 +199,7 @@ def compute_metrics(
         )
 
     # Classification metrics — only when ground truth is available
+    tp, fp, tn, fn = m.tp, m.fp, m.tn, m.fn
     if not has_outcome or not has_ground_truth:
         notes.append(
             "Precision, recall, F1, FPR, FNR: Not available — "

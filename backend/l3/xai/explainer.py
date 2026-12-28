@@ -87,6 +87,8 @@ class Explainer:
     def _why_risk(a: SecurityAssessment) -> str:
         """Explain the deterministic risk score from PART 2."""
         risk = a.risk
+        if risk.level == "unknown" and not risk.factors and risk.score == 0.0:
+            return "No deterministic risk score was calculated or supplied for this event."
         parts: list[str] = [
             f"The deterministic risk score is {risk.score:.1f}/100 (level: {risk.level}), "
             f"calculated by PART 2 using the rule engine."

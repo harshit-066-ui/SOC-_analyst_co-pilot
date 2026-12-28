@@ -155,14 +155,21 @@ class LLMEngine:
         for item in raw_mitre if isinstance(raw_mitre, list) else []:
             if not isinstance(item, dict):
                 continue
-            tech_id = item.get("technique_id", "")
+            tech_id = str(item.get("technique_id", "") or "").strip()
+            placeholders = {"", "n/a", "na", "none", "null", "unknown"}
+            if tech_id.lower() in placeholders:
+                tech_id = ""
             # Only accept technique IDs that match the supplied mapping
             if tech_id and tech_id != supplied_technique_id:
-                logger.warning(
-                    "LLM returned unsupported technique_id=%s (expected %s) — discarding",
-                    tech_id,
-                    supplied_technique_id,
-                )
+                if supplied_technique_id:
+                    logger.warning(
+                        "LLM returned unsupported technique_id=%s (expected %s) — discarding",
+                        tech_id,
+                        supplied_technique_id,
+                    )
+                continue
+            if not supplied_technique_id:
+                # No independently supported mapping; do not accept LLM-proposed ID as verified
                 continue
             mitre_interps.append(
                 MitreInterpretation(

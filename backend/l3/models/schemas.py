@@ -45,6 +45,8 @@ class LLMStatus(str, Enum):
     AVAILABLE = "available"
     UNAVAILABLE = "unavailable"
     PARTIAL = "partial"
+    NOT_RUN = "not_run"
+    DEFERRED = "deferred"
 
 
 class FinalStatus(str, Enum):

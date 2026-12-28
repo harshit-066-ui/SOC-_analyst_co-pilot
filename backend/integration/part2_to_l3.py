@@ -239,7 +239,8 @@ def _retrieve_vector_cti(
 def to_l3_assessment(
     assessment: Part2SecurityAssessment,
     enriched_events: dict[str, ContextEnrichedEvent] | None = None,
-) -> L3SecurityAssessment:
+    retrieve_vector_cti: bool = True,
+) -> SecurityAssessment:
     """Translate one Part 2 assessment into the L3 input contract."""
 
     alert = assessment.alert
@@ -248,7 +249,7 @@ def to_l3_assessment(
     normalized_event = matched[0].event if matched else {}
 
     # 1. Retrieve semantically grounded knowledge from vector store (BGE-M3 + Qdrant)
-    vector_cti = _retrieve_vector_cti(assessment, limit=MAX_CTI_ITEMS)
+    vector_cti = _retrieve_vector_cti(assessment, limit=MAX_CTI_ITEMS) if retrieve_vector_cti else []
     keyword_cti = _collect_cti(matched)
 
     # 2. Combine vector hits with Stage 2 CTI, deduplicating by ID/content
@@ -295,3 +296,42 @@ def to_l3_assessment(
         timestamp=alert.timestamp,
     )
 
+
+
+def to_l3_unmatched_event(
+    normalized_event, enriched_event=None,
+):
+    event = normalized_event or {}
+    enriched = enriched_event
+    mitre_tactics = []
+    if enriched is not None:
+        mitre = getattr(enriched, 'mitre_attack', None)
+        mitre_tactics = getattr(mitre, 'tactics', []) if mitre else []
+    def _ip(key):
+        value = event.get(key)
+        return value.get('ip') if isinstance(value, dict) else None
+    asset_context = getattr(enriched, 'asset_context', None) if enriched else None
+    user_context = getattr(enriched, 'user_context', None) if enriched else None
+    from l3.models.schemas import AlertInfo, EventContext, MitreMapping, RiskInfo, SecurityAssessment as L3SecurityAssessment, TriggeringRule
+    return L3SecurityAssessment(
+        alert_id=str(event.get('event_id', 'unmatched')),
+        alert=AlertInfo(rule_id='', rule_name='No deterministic rule matched', description='No deterministic rule matched this event.', severity='unknown'),
+        triggering_rule=TriggeringRule(),
+        evidence=[],
+        event_context=EventContext(
+            source_platform=str(event.get('source_platform', 'unknown')),
+            event_type=str(event.get('event_type', 'unknown')),
+            source_ip=_ip('source'),
+            destination_ip=_ip('destination'),
+            hostname=getattr(asset_context, 'hostname', None),
+            username=getattr(user_context, 'username', None),
+            process_name=(event.get('process') or {}).get('name') if isinstance(event.get('process'), dict) else None,
+            protocol=event.get('protocol'),
+            action=event.get('action'),
+            message=event.get('message'),
+        ),
+        mitre=MitreMapping(tactic=';'.join(str(t) for t in mitre_tactics) if isinstance(mitre_tactics, list) else '', technique_id='', technique_name=''),
+        risk=RiskInfo(score=0.0, level='unknown', factors=[]),
+        retrieved_cti=[],
+        timestamp=str(event.get('timestamp', '')),
+    )

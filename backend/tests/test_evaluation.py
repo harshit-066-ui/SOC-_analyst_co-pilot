@@ -182,7 +182,7 @@ class TestModels:
         assert spec.components["llm"] is False
         assert spec.components["rag"] is False
         assert spec.components["judge"] is False
-        assert spec.components["xai"] is False
+        assert spec.components["xai"] is True
 
     def test_llm_only_disables_rules_and_rag(self):
         spec = CONFIGURATION_REGISTRY[ConfigurationID.LLM_ONLY]

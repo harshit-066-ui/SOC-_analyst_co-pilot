@@ -36,6 +36,7 @@ from l3.batching import (
     CorrelationEngine,
     form_batches,
 )
+from l3.models.schemas import LLMStatus
 from l3.orchestrator import Part3Orchestrator
 from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment
@@ -303,7 +304,7 @@ def run_pipeline(
             max_alerts=max_alerts,
             timing=timing,
         )
-    else:
+    elif run_llm:
         timing.mark_not_executed(
             "correlation",
             "rag_vector_retrieval",
@@ -314,6 +315,43 @@ def run_pipeline(
         timing.set_overall("total_alerts_processed", 0)
         timing.set_overall("total_batches", 0)
         timing.set_overall("llm_execution_mode", "disabled")
+
+    # Process unmatched events (no rule matched) through L3 individually.
+    matched_event_ids = set()
+    for a in assessments:
+        for eid in a.alert.event_ids:
+            matched_event_ids.add(str(eid))
+    unmatched_inputs = []
+    for ev in normalized_events:
+        eid = str(ev.get("event_id", ""))
+        if eid in matched_event_ids:
+            continue
+        enriched = index_by_event_id(enriched_events).get(eid)
+        from integration.part2_to_l3 import to_l3_unmatched_event
+
+        unmatched_inputs.append((eid, to_l3_unmatched_event(ev, enriched)))
+
+    unmatched_results = []
+    if run_llm:
+        # Apply max_alerts limit to combined work items
+        total_work = len(final_assessments) + len(unmatched_inputs)
+        # Process within limit
+        processed_unmatched = 0
+        for eid, l3_input in unmatched_inputs:
+            if processed_unmatched >= max(0, max_alerts - len(final_assessments)):
+                # Deferred
+                fa = _part3.analyze_from_llm(l3_input, None, LLMStatus.DEFERRED, None, rule_matched=False)
+                fa.processing_decision = "Deferred: production LLM limit reached (max_alerts)."
+                unmatched_results.append(fa.model_dump(mode="json"))
+                continue
+            try:
+                fa = _part3.analyze(l3_input, rule_matched=False)
+                unmatched_results.append(fa.model_dump(mode="json"))
+                processed_unmatched += 1
+            except Exception as exc:
+                logger.exception("Unmatched L3 failed for %s: %s", eid, exc)
+    # Append unmatched results to final_assessments
+    final_assessments = final_assessments + unmatched_results
 
     with timing.measure("result_assembly"):
         result = {
@@ -333,6 +371,20 @@ def run_pipeline(
                 assessment.model_dump(mode="json") for assessment in assessments
             ],
             "final_assessments": final_assessments,
+            "event_results": [
+                {
+                    "event_id": str(ev.get("event_id", "")),
+                    "matched_rule": str(ev.get("event_id", "")) in matched_event_ids,
+                    "rule_ids": [],
+                    "llm_status": "unknown",
+                    "processing_decision": "",
+                    "deferred": False,
+                    "xai_why_alerted": None,
+                    "xai_why_risk": None,
+                    "xai_uncertainty": None,
+                }
+                for ev in normalized_events
+            ],
         }
 
     logger.info(

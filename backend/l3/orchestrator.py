@@ -234,6 +234,8 @@ class Part3Orchestrator:
     ) -> FinalStatus:
         if llm_status == LLMStatus.UNAVAILABLE:
             return FinalStatus.LLM_UNAVAILABLE
+        if llm_status in (LLMStatus.NOT_RUN, LLMStatus.DEFERRED):
+            return FinalStatus.DETERMINISTIC_ONLY
         if validation_status == ValidationStatus.PASSED:
             return FinalStatus.VALIDATED
         return FinalStatus.REVIEW_REQUIRED
