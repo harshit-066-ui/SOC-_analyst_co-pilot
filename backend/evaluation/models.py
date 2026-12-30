@@ -274,6 +274,24 @@ class CaseConfigResult(BaseModel):
     coverage_classification: str | None = None
     processing_decision: str | None = None
 
+    # --- research instrumentation (actual provider activity) ---
+    llm_invoked: bool | None = None
+    llm_http_attempts: int | None = None
+    llm_retry_count: int | None = None
+    llm_fallback_count: int | None = None
+    llm_request_count: int | None = None
+    llm_success: bool | None = None
+    llm_failed: bool | None = None
+    llm_input_tokens: int | None = None
+    llm_output_tokens: int | None = None
+    llm_total_tokens: int | None = None
+    provider_usage_reported: bool | None = None
+    rag_retrieval_count: int | None = None
+    rag_success_count: int | None = None
+    rag_empty_count: int | None = None
+    rag_hit_count: int | None = None
+    judge_executed: bool | None = None
+
     # --- MITRE ---
     mitre_technique_id: str | None = None
     mitre_technique_name: str | None = None
@@ -339,6 +357,33 @@ class ConfigMetrics(BaseModel):
     llm_request_count: int = 0
     deferred_events_count: int = 0
 
+    # Research-grade LLM instrumentation (None = not instrumented / unavailable)
+    llm_invoked_count: int = 0
+    llm_not_invoked_count: int = 0
+    llm_http_attempt_count: int | None = None
+    llm_retry_count: int | None = None
+    llm_fallback_count: int | None = None
+    llm_success_count: int = 0
+    llm_failed_count: int = 0
+    llm_input_tokens: int | None = None
+    llm_output_tokens: int | None = None
+    llm_total_tokens: int | None = None
+    provider_usage_reported_count: int = 0
+
+    # RAG retrieval instrumentation
+    rag_retrieval_count: int = 0
+    rag_success_count: int = 0
+    rag_empty_count: int = 0
+
+    # Processing accounting
+    cases_skipped: int = 0
+    llm_invoked_cases: int = 0
+
+    # Judge execution accounting
+    judge_executed_count: int = 0
+    judge_skipped_count: int = 0
+    judge_passed_cases_count: int = 0
+
     # E5 coverage-state counts
     covered_count: int = 0
     partially_covered_count: int = 0
@@ -354,6 +399,7 @@ class ConfigMetrics(BaseModel):
     judge_failed_count: int | None = None
     judge_review_count: int | None = None
     judge_pass_rate: float | None = None
+    judge_pass_rate_over_cases: float | None = None
 
     # Availability note
     metrics_note: str = ""

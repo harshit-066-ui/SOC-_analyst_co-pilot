@@ -480,6 +480,19 @@ async def list_configurations() -> JSONResponse:
 
 
 # ---------------------------------------------------------------------------
+# GET /api/eval/datasets
+# ---------------------------------------------------------------------------
+
+
+@router.get("/datasets", summary="List discoverable evaluation datasets")
+async def list_datasets() -> JSONResponse:
+    """List dataset bundles under test_data/ with provenance metadata."""
+    from evaluation.datasets import discover_datasets
+
+    return JSONResponse(discover_datasets())
+
+
+# ---------------------------------------------------------------------------
 # POST /api/eval/ground-truth
 # ---------------------------------------------------------------------------
 

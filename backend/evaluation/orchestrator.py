@@ -125,6 +125,23 @@ def _make_case_result(
         xai_uncertainty=raw.get("xai_uncertainty"),
         coverage_classification=raw.get("coverage_classification"),
         processing_decision=raw.get("processing_decision"),
+        # research instrumentation (absent on historical runners -> None)
+        llm_invoked=raw.get("llm_invoked"),
+        llm_http_attempts=raw.get("llm_http_attempts"),
+        llm_retry_count=raw.get("llm_retry_count"),
+        llm_fallback_count=raw.get("llm_fallback_count"),
+        llm_request_count=raw.get("llm_request_count"),
+        llm_success=raw.get("llm_success"),
+        llm_failed=raw.get("llm_failed"),
+        llm_input_tokens=raw.get("llm_input_tokens"),
+        llm_output_tokens=raw.get("llm_output_tokens"),
+        llm_total_tokens=raw.get("llm_total_tokens"),
+        provider_usage_reported=raw.get("provider_usage_reported"),
+        rag_retrieval_count=raw.get("rag_retrieval_count"),
+        rag_success_count=raw.get("rag_success_count"),
+        rag_empty_count=raw.get("rag_empty_count"),
+        rag_hit_count=raw.get("rag_hit_count"),
+        judge_executed=raw.get("judge_executed"),
         mitre_technique_id=raw.get("mitre_technique_id"),
         mitre_technique_name=raw.get("mitre_technique_name"),
         latency_ms=raw.get("latency_ms"),
@@ -395,8 +412,10 @@ def run_experiment(
         if ground_truth:
             case_results = apply_ground_truth(case_results, ground_truth)
 
-        # Compute aggregate metrics
-        metrics = compute_metrics(config_id, case_results)
+        # Compute aggregate metrics (wall clock measured around the run)
+        metrics = compute_metrics(
+            config_id, case_results, wall_clock_seconds=config_wall
+        )
 
         # Persist into experiment record
         experiment.case_results[config_id.value] = [

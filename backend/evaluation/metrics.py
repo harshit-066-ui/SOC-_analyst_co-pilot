@@ -54,6 +54,7 @@ def classify_case(
 def compute_metrics(
     config_id: ConfigurationID,
     case_results: list[CaseConfigResult],
+    wall_clock_seconds: float | None = None,
 ) -> ConfigMetrics:
     """Compute all available metrics for one configuration.
 
@@ -76,6 +77,23 @@ def compute_metrics(
     judge_failed = 0
     judge_review = 0
     judge_run_count = 0
+
+    # Research instrumentation accumulators
+    llm_http_attempts = 0
+    llm_retries = 0
+    llm_fallbacks = 0
+    llm_success = 0
+    llm_failed = 0
+    llm_in_tok = 0
+    llm_out_tok = 0
+    llm_tot_tok = 0
+    usage_reported_cases = 0
+    any_llm_metric = False
+    rag_retrievals = 0
+    rag_successes = 0
+    rag_empties = 0
+    judge_executed = 0
+    judge_skipped = 0
 
     has_ground_truth = any(
         r.ground_truth_label is not None for r in case_results
@@ -103,8 +121,11 @@ def compute_metrics(
         elif r.llm_status in ("unavailable", "partial", "failed"):
             llm_unavailable += 1
 
-        # Actual LLM requests: only cases that produced an LLM assessment.
-        if r.llm_summary is not None:
+        # Actual LLM requests: prefer instrumented per-case request counts;
+        # fall back to "produced an assessment" for historical results.
+        if r.llm_request_count is not None:
+            m.llm_request_count += int(r.llm_request_count)
+        elif r.llm_summary is not None:
             m.llm_request_count += 1
 
         # Deferred / not-run events are explicitly accounted for.
@@ -152,6 +173,43 @@ def compute_metrics(
         elif r.outcome == CaseOutcome.FALSE_NEGATIVE:
             m.fn += 1
 
+        # --- research instrumentation ---
+        if r.status == "skipped":
+            m.cases_skipped += 1
+        if r.llm_invoked is True:
+            m.llm_invoked_count += 1
+            m.llm_invoked_cases += 1
+        elif r.llm_invoked is False:
+            m.llm_not_invoked_count += 1
+        if r.llm_invoked is not None or r.llm_http_attempts is not None:
+            any_llm_metric = True
+        if r.llm_http_attempts is not None:
+            llm_http_attempts += int(r.llm_http_attempts)
+        if r.llm_retry_count is not None:
+            llm_retries += int(r.llm_retry_count)
+        if r.llm_fallback_count is not None:
+            llm_fallbacks += int(r.llm_fallback_count)
+        if r.llm_success:
+            llm_success += 1
+        if r.llm_failed:
+            llm_failed += 1
+        if r.provider_usage_reported:
+            usage_reported_cases += 1
+            if r.llm_input_tokens is not None:
+                llm_in_tok += int(r.llm_input_tokens)
+            if r.llm_output_tokens is not None:
+                llm_out_tok += int(r.llm_output_tokens)
+            if r.llm_total_tokens is not None:
+                llm_tot_tok += int(r.llm_total_tokens)
+        if r.rag_retrieval_count is not None:
+            rag_retrievals += int(r.rag_retrieval_count)
+            rag_successes += int(r.rag_success_count or 0)
+            rag_empties += int(r.rag_empty_count or 0)
+        if r.judge_executed is True:
+            judge_executed += 1
+        elif r.judge_executed is False:
+            judge_skipped += 1
+
     # LLM / RAG
     m.llm_available_count = llm_available
     m.llm_unavailable_count = llm_unavailable
@@ -169,6 +227,28 @@ def compute_metrics(
         m.judge_failed_count = judge_failed
         m.judge_review_count = judge_review
         m.judge_pass_rate = judge_passed / judge_run_count
+    if judge_executed or judge_skipped:
+        m.judge_executed_count = judge_executed
+        m.judge_skipped_count = judge_skipped
+    m.judge_passed_cases_count = judge_passed
+    if m.cases_total > 0:
+        m.judge_pass_rate_over_cases = round(judge_passed / m.cases_total, 4)
+
+    # Research instrumentation aggregates.  Token totals stay None when the
+    # provider never reported usage — missing data is never fabricated.
+    m.llm_http_attempt_count = llm_http_attempts if any_llm_metric else None
+    m.llm_retry_count = llm_retries if any_llm_metric else None
+    m.llm_fallback_count = llm_fallbacks if any_llm_metric else None
+    m.llm_success_count = llm_success
+    m.llm_failed_count = llm_failed
+    if usage_reported_cases > 0:
+        m.llm_input_tokens = llm_in_tok
+        m.llm_output_tokens = llm_out_tok
+        m.llm_total_tokens = llm_tot_tok
+        m.provider_usage_reported_count = usage_reported_cases
+    m.rag_retrieval_count = rag_retrievals
+    m.rag_success_count = rag_successes
+    m.rag_empty_count = rag_empties
 
     # Latency
     if latencies:
@@ -182,6 +262,15 @@ def compute_metrics(
         sorted_lat = sorted(latencies)
         idx = max(0, math.ceil(0.95 * len(sorted_lat)) - 1)
         m.latency_p95_ms = round(sorted_lat[idx], 2)
+
+    # Wall-clock execution: prefer the measured per-configuration wall clock
+    # (concurrency-safe) over summing per-event latencies.
+    if wall_clock_seconds is not None:
+        m.total_execution_time_seconds = round(wall_clock_seconds, 3)
+        if m.cases_total > 0:
+            m.avg_execution_time_per_case_ms = round(
+                wall_clock_seconds * 1000 / m.cases_total, 2
+            )
 
     # Risk score stats
     if risk_scores:
@@ -314,6 +403,21 @@ def results_to_csv_rows(
                 "outcome": r.outcome.value,
                 "latency_ms": r.latency_ms,
                 "error": r.error,
+                # research instrumentation
+                "llm_invoked": r.llm_invoked,
+                "llm_http_attempts": r.llm_http_attempts,
+                "llm_retry_count": r.llm_retry_count,
+                "llm_fallback_count": r.llm_fallback_count,
+                "llm_request_count": r.llm_request_count,
+                "llm_input_tokens": r.llm_input_tokens,
+                "llm_output_tokens": r.llm_output_tokens,
+                "llm_total_tokens": r.llm_total_tokens,
+                "provider_usage_reported": r.provider_usage_reported,
+                "rag_retrieval_count": r.rag_retrieval_count,
+                "rag_success_count": r.rag_success_count,
+                "rag_empty_count": r.rag_empty_count,
+                "judge_executed": r.judge_executed,
+                "coverage_classification": r.coverage_classification,
             }
         )
     return rows

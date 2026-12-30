@@ -14,6 +14,9 @@ import time
 from typing import Any
 
 from evaluation.configs.common import (
+    llm_metrics_delta,
+    llm_metrics_snapshot,
+    rag_metrics,
     safe_dict,
     safe_list,
     safe_str,
@@ -58,49 +61,114 @@ Strict Rules:
 """
 
 
+_MIN_RELEVANCE_SCORE = 0.0  # keep all hits; ranking is handled by the retriever
+
+
+def _build_retrieval_query(
+    event: dict[str, Any],
+    enriched: ContextEnrichedEvent,
+) -> str:
+    """Construct a retrieval query from all available normalized context."""
+    parts: list[str] = []
+    if isinstance(event, dict):
+        for key in ("event_type", "action", "severity", "source_platform"):
+            value = safe_str(event.get(key), default="")
+            if value:
+                parts.append(value)
+        msg = safe_str(event.get("message"), default="", max_len=300)
+        if msg:
+            parts.append(msg)
+        src = safe_dict(event.get("source"))
+        dst = safe_dict(event.get("destination"))
+        if src.get("ip"):
+            parts.append(safe_str(src["ip"]))
+        if dst.get("ip"):
+            parts.append(safe_str(dst["ip"]))
+        proc = safe_dict(event.get("process"))
+        if proc.get("name"):
+            parts.append(safe_str(proc["name"]))
+        usr = safe_dict(event.get("user"))
+        if usr.get("name"):
+            parts.append(safe_str(usr["name"]))
+        net = safe_dict(event.get("network"))
+        if net.get("protocol"):
+            parts.append(safe_str(net["protocol"]))
+
+    asset = getattr(enriched, "asset_context", None)
+    hostname = safe_str(getattr(asset, "hostname", None), default="")
+    if hostname:
+        parts.append(hostname)
+    user_ctx = getattr(enriched, "user_context", None)
+    username = safe_str(getattr(user_ctx, "username", None), default="")
+    if username and username not in parts:
+        parts.append(username)
+
+    mitre = getattr(enriched, "mitre_attack", None)
+    techniques = getattr(mitre, "techniques", [])
+    if isinstance(techniques, list):
+        for tech in techniques[:3]:
+            parts.append(safe_str(tech))
+    threat = getattr(enriched, "threat_context", None)
+    iocs = getattr(threat, "ioc_matches", []) if threat else []
+    if isinstance(iocs, list):
+        for ioc in iocs[:3]:
+            parts.append(safe_str(ioc))
+
+    # De-duplicate while preserving order.
+    seen: set[str] = set()
+    unique: list[str] = []
+    for part in parts:
+        key = part.lower()
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(part)
+    return " ".join(unique) if unique else "security alert"
+
+
 def _retrieve_cti_for_event(
     event: dict[str, Any],
     enriched: ContextEnrichedEvent,
     top_k: int = 3,
 ) -> list[dict[str, Any]]:
-    """Retrieve semantically relevant knowledge from Qdrant."""
+    """Retrieve semantically relevant knowledge from Qdrant.
+
+    Returns the ranked, de-duplicated hit list.  Retrieval failures return
+    an empty list so LLM assessment still proceeds; the caller records one
+    retrieval attempt per eligible event.
+    """
     try:
         from vectorstore.retriever import retrieve_for_text
 
-        parts: list[str] = []
-        if isinstance(event, dict):
-            if event.get("event_type"):
-                parts.append(safe_str(event["event_type"]))
-            msg = safe_str(event.get("message"), default="", max_len=200)
-            if msg:
-                parts.append(msg)
-            src = safe_dict(event.get("source"))
-            if src.get("ip"):
-                parts.append(safe_str(src["ip"]))
+        query = _build_retrieval_query(event, enriched)
+        hits = retrieve_for_text(query, top_k=top_k * 2)
 
-        mitre = getattr(enriched, "mitre_attack", None)
-        techniques = getattr(mitre, "techniques", [])
-        if isinstance(techniques, list):
-            for tech in techniques[:2]:
-                parts.append(safe_str(tech))
-
-        query = " ".join(parts) if parts else "security alert"
-        hits = retrieve_for_text(query, top_k=top_k)
+        # Filter by relevance floor and de-duplicate by document identity.
         results: list[dict[str, Any]] = []
+        seen_keys: set[str] = set()
         for hit in hits:
             if not isinstance(hit, dict):
                 continue
+            score = float(hit.get("score", 0.0) or 0.0)
+            if score < _MIN_RELEVANCE_SCORE:
+                continue
             payload = safe_dict(hit.get("payload"))
+            doc_key = str(hit.get("id") or payload.get("title") or "")
+            if doc_key and doc_key in seen_keys:
+                continue
+            if doc_key:
+                seen_keys.add(doc_key)
             results.append(
                 {
                     "id": str(hit.get("id", "")),
                     "title": safe_str(payload.get("title")),
                     "source": safe_str(payload.get("source"), default="vectorstore"),
-                    "score": float(hit.get("score", 0.0)),
+                    "score": score,
                     "technique_id": safe_str(payload.get("technique_id"), default=""),
                     "snippet": safe_str(hit.get("text") or payload.get("text"), max_len=300),
                 }
             )
+            if len(results) >= top_k:
+                break
         return results
     except Exception as exc:
         logger.warning("[llm_rag] RAG retrieval failed: %s", exc)
@@ -190,8 +258,12 @@ def run(
     for event, enriched in zip(normalized_events, enriched_list):
         event_id = str(event.get("event_id", "")) if isinstance(event, dict) else ""
         t0 = time.perf_counter()
+        llm_before = llm_metrics_snapshot(client)
         try:
-            cti_hits = _retrieve_cti_for_event(event, enriched, top_k=rag_top_k)
+            cti_hits = _retrieve_cti_for_event(
+                event, enriched, top_k=rag_top_k
+            )
+            rag_attempts = 1
             rag_available = len(cti_hits) > 0
 
             prompt = _build_prompt(event, enriched, cti_hits)
@@ -204,6 +276,10 @@ def run(
             )
             parsed = validate_evaluation_response(raw_text)
             latency_ms = (time.perf_counter() - t0) * 1000
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=True
+            )
+            rmetrics = rag_metrics(rag_attempts, len(cti_hits))
 
             retrieved_evidence = [
                 {
@@ -244,6 +320,9 @@ def run(
                     ),
                     "latency_ms": latency_ms,
                     "raw_output": parsed,
+                    **llm_metrics,
+                    **rmetrics,
+                    "judge_executed": False,
                 }
             )
         except LLMUnavailableError as exc:
@@ -251,6 +330,9 @@ def run(
             err = f"[llm_rag] LLM unavailable for event {event_id}: {exc}"
             logger.warning(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -266,6 +348,8 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    "judge_executed": False,
                 }
             )
         except Exception as exc:
@@ -273,6 +357,9 @@ def run(
             err = f"[llm_rag] Error for event {event_id}: {exc}"
             logger.exception(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -288,6 +375,8 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    "judge_executed": False,
                 }
             )
 

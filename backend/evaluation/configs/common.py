@@ -186,3 +186,126 @@ def validate_evaluation_response(raw_text: str) -> dict[str, Any]:
     ]
 
     return data
+
+
+# ---------------------------------------------------------------------------
+# LLM / RAG instrumentation
+# ---------------------------------------------------------------------------
+
+
+def llm_metrics_snapshot(client: Any) -> dict[str, Any]:
+    """Snapshot the actual provider-activity counters of an LLM client.
+
+    Reads the real counters maintained by ``OpenRouterClient`` (and any
+    compatible test double exposing the same attributes).  Missing
+    attributes are reported as ``None`` rather than fabricated.
+    """
+    def _get(name: str) -> Any:
+        return getattr(client, name, None)
+
+    return {
+        "request_count": _get("request_count"),
+        "http_attempt_count": _get("http_attempt_count"),
+        "retry_count": _get("retry_count"),
+        "fallback_count": _get("fallback_count"),
+        "cumulative_input_tokens": _get("cumulative_input_tokens"),
+        "cumulative_output_tokens": _get("cumulative_output_tokens"),
+        "cumulative_total_tokens": _get("cumulative_total_tokens"),
+        "last_usage": dict(_get("last_usage") or {})
+        if isinstance(_get("last_usage"), dict)
+        else {},
+    }
+
+
+def llm_metrics_delta(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    succeeded: bool,
+) -> dict[str, Any]:
+    """Compute per-call LLM metrics from two counter snapshots.
+
+    Token deltas are only meaningful when the provider reported usage;
+    ``provider_usage_reported`` distinguishes real zeros from missing data.
+    """
+
+    def _diff(key: str) -> int | None:
+        b, a = before.get(key), after.get(key)
+        if b is None or a is None:
+            return None
+        try:
+            return max(0, int(a) - int(b))
+        except (TypeError, ValueError):
+            return None
+
+    usage = after.get("last_usage") or {}
+
+    # Prefer cumulative provider-reported counters: their delta covers every
+    # HTTP attempt (retries and fallback) made for this event.  ``last_usage``
+    # only reflects the final attempt and is used as a fallback for clients
+    # that do not maintain cumulative totals (e.g. test doubles).
+    d_in = _diff("cumulative_input_tokens")
+    d_out = _diff("cumulative_output_tokens")
+    d_tot = _diff("cumulative_total_tokens")
+
+    in_tok = out_tok = tot_tok = None
+    usage_reported = False
+    if d_tot or d_in or d_out:
+        # A non-zero cumulative delta proves the provider reported usage.
+        in_tok, out_tok = d_in, d_out
+        tot_tok = d_tot if d_tot is not None else (
+            (d_in or 0) + (d_out or 0) if (d_in is not None or d_out is not None) else None
+        )
+        usage_reported = True
+    elif usage:
+        try:
+            in_tok = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+            out_tok = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+            tot_tok = int(
+                usage.get("total_tokens")
+                or (in_tok or 0) + (out_tok or 0)
+            )
+            usage_reported = True
+        except (TypeError, ValueError):
+            in_tok = out_tok = tot_tok = None
+            usage_reported = False
+
+    return {
+        "llm_invoked": True,
+        "llm_http_attempts": _diff("http_attempt_count"),
+        "llm_retry_count": _diff("retry_count"),
+        "llm_fallback_count": _diff("fallback_count"),
+        "llm_request_count": _diff("request_count"),
+        "llm_success": succeeded,
+        "llm_failed": not succeeded,
+        "llm_input_tokens": in_tok,
+        "llm_output_tokens": out_tok,
+        "llm_total_tokens": tot_tok,
+        "provider_usage_reported": usage_reported,
+    }
+
+
+def llm_metrics_empty(invoked: bool = False) -> dict[str, Any]:
+    """Instrumentation block for events where the LLM was not invoked."""
+    return {
+        "llm_invoked": invoked,
+        "llm_http_attempts": 0 if invoked else None,
+        "llm_retry_count": 0 if invoked else None,
+        "llm_fallback_count": 0 if invoked else None,
+        "llm_request_count": 0 if invoked else None,
+        "llm_success": False,
+        "llm_failed": False,
+        "llm_input_tokens": None,
+        "llm_output_tokens": None,
+        "llm_total_tokens": None,
+        "provider_usage_reported": False,
+    }
+
+
+def rag_metrics(retrieval_count: int, hit_count: int) -> dict[str, Any]:
+    """Per-event RAG counters."""
+    return {
+        "rag_retrieval_count": retrieval_count,
+        "rag_success_count": 1 if hit_count > 0 else 0,
+        "rag_empty_count": 1 if retrieval_count > 0 and hit_count == 0 else 0,
+        "rag_hit_count": hit_count,
+    }

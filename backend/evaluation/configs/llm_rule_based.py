@@ -25,12 +25,19 @@ from l3.models.schemas import (
     SecurityAssessment as L3SecurityAssessment,
     TriggeringRule,
 )
+from evaluation.configs.common import (
+    llm_metrics_delta,
+    llm_metrics_snapshot,
+    rag_metrics,
+)
 from l3.reasoning.llm_engine import LLMEngine
 from l3.reasoning.openrouter_client import LLMUnavailableError, OpenRouterClient
 from part2.api.assessment_routes import assess_events
 from l3.xai.explainer import Explainer
 
 logger = logging.getLogger(__name__)
+
+_RAG_OFF = rag_metrics(0, 0)
 
 
 def _index_enriched(
@@ -159,6 +166,7 @@ def run(
                 matched_assessments, key=lambda a: a.risk.score
             )
             t0 = time.perf_counter()
+            llm_before = llm_metrics_snapshot(client)
             try:
                 l3_input = _build_l3_matched(
                     best_assessment, enriched_index
@@ -169,6 +177,10 @@ def run(
                 latency_ms = (
                     time.perf_counter() - t0
                 ) * 1000 + per_event_rule_ms
+                llm_metrics = llm_metrics_delta(
+                    llm_before, llm_metrics_snapshot(client),
+                    succeeded=llm_analysis is not None,
+                )
 
                 results.append(
                     {
@@ -218,6 +230,9 @@ def run(
                             if llm_analysis
                             else {}
                         ),
+                        **llm_metrics,
+                        **_RAG_OFF,
+                        "judge_executed": False,
                     }
                 )
                 continue
@@ -228,6 +243,9 @@ def run(
                 err = f"[llm_rule_based] LLM step failed for event {event_id}: {exc}"
                 logger.exception(err)
                 errors.append(err)
+                llm_metrics = llm_metrics_delta(
+                    llm_before, llm_metrics_snapshot(client), succeeded=False
+                )
                 results.append(
                     {
                         "event_id": event_id,
@@ -245,18 +263,26 @@ def run(
                         "latency_ms": latency_ms,
                         "error": str(exc),
                         "raw_output": {},
+                        **llm_metrics,
+                        **_RAG_OFF,
+                        "judge_executed": False,
                     }
                 )
                 continue
 
         # Unmatched event — still investigated by the LLM (E3).
         t0 = time.perf_counter()
+        llm_before = llm_metrics_snapshot(client)
         try:
             l3_input = _build_l3_unmatched(enriched_list[event_index], event_id)
             llm_analysis, llm_status, llm_error = llm_engine.analyze(
                 l3_input
             )
             latency_ms = (time.perf_counter() - t0) * 1000 + per_event_rule_ms
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client),
+                succeeded=llm_analysis is not None,
+            )
 
             results.append(
                 {
@@ -296,6 +322,9 @@ def run(
                         if llm_analysis
                         else {}
                     ),
+                    **llm_metrics,
+                    **_RAG_OFF,
+                    "judge_executed": False,
                 }
             )
         except LLMUnavailableError as exc:
@@ -303,6 +332,9 @@ def run(
             err = f"[llm_rule_based] LLM unavailable for event {event_id}: {exc}"
             logger.warning(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -318,6 +350,9 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    **_RAG_OFF,
+                    "judge_executed": False,
                 }
             )
         except Exception as exc:
@@ -325,6 +360,9 @@ def run(
             err = f"[llm_rule_based] Unexpected error for event {event_id}: {exc}"
             logger.exception(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -340,6 +378,9 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    **_RAG_OFF,
+                    "judge_executed": False,
                 }
             )
 

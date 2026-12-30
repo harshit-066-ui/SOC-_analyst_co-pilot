@@ -32,11 +32,18 @@ from l3.models.schemas import (
     RiskInfo,
     SecurityAssessment as L3SecurityAssessment,
     TriggeringRule,
+    ValidationStatus,
+)
+from evaluation.configs.common import (
+    llm_metrics_delta,
+    llm_metrics_empty,
+    llm_metrics_snapshot,
+    rag_metrics,
 )
 from l3.orchestrator import Part3Orchestrator
 from l3.reasoning.llm_engine import LLMEngine
 from l3.reasoning.openrouter_client import OpenRouterClient
-from l3.validation.judge import Judge, build_skipped_validation
+from l3.validation.judge import Judge
 from l3.xai.explainer import Explainer
 from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment as Part2Assessment
@@ -119,24 +126,69 @@ def _build_unmatched_l3(
     )
 
 
+def _condition_evaluations(
+    assessment: Part2Assessment,
+) -> list[dict[str, Any]]:
+    """Flatten every recorded condition evaluation for a matched alert.
+
+    Each entry carries ``field``, ``operator``, ``expected``, ``actual`` and
+    ``matched`` — the deterministic audit trail produced by the rule engine.
+    """
+    results: list[dict[str, Any]] = []
+    alert = getattr(assessment, "alert", None)
+    for tc in getattr(alert, "triggered_conditions", None) or []:
+        if not isinstance(tc, dict):
+            continue
+        results.extend(tc.get("results") or [])
+        for sub in tc.get("conditions") or []:
+            if isinstance(sub, dict):
+                results.extend(sub.get("results") or [])
+    return results
+
+
+def _match_quality(assessment: Part2Assessment) -> str:
+    """Deterministically grade how well the rule match is grounded.
+
+    Returns ``"sufficient"`` when every recorded condition evaluation
+    resolved a concrete observed value and matched, ``"partial"`` when the
+    match fired but one or more evaluations lack a concrete actual value or
+    show a contradiction, and ``"unverifiable"`` when no condition audit
+    trail exists.
+    """
+    results = _condition_evaluations(assessment)
+    if not results:
+        return "unverifiable"
+    for r in results:
+        if r.get("matched") is False or r.get("actual") is None:
+            return "partial"
+    return "sufficient"
+
+
 def _coverage_for(
     matched: list[Part2Assessment],
     enriched: ContextEnrichedEvent,
 ) -> tuple[str, Part2Assessment | None]:
-    """Return (coverage state, highest-risk matched assessment or None)."""
+    """Return (coverage state, highest-risk matched assessment or None).
+
+    Classification is based on the quality of the deterministic rule match
+    and the consistency of the detection predicate with the observed event
+    evidence — never on risk-score thresholds or raw evidence counts.
+    """
     if matched:
         best = max(matched, key=lambda a: a.risk.score)
-        strong_evidence = len(best.evidence) >= 2
-        if best.evidence and strong_evidence:
+        quality = _match_quality(best)
+        if quality == "sufficient":
             return "covered", best
         return "partially_covered", best
 
     event = getattr(enriched, "event", {}) or {}
+    event_type = str(event.get("event_type", "")).lower()
     threat = getattr(enriched, "threat_context", None)
     iocs = getattr(threat, "ioc_matches", []) if threat else []
     severity = str(event.get("severity", "low")).lower()
     suspicious = (
-        severity in {"high", "critical"}
+        event_type in SUSPICIOUS_EVENT_TYPES
+        or severity in {"high", "critical"}
         or bool(iocs)
     )
     if suspicious:
@@ -150,83 +202,118 @@ def _run_event(
     enriched: ContextEnrichedEvent,
     enriched_index: dict[str, ContextEnrichedEvent],
     llm_engine: LLMEngine,
+    llm_client: OpenRouterClient,
     judge: Judge,
     explainer: Explainer,
     orchestrator: Part3Orchestrator,
 ) -> dict[str, Any]:
-    """Process a single event through the coverage-aware E5 pipeline."""
+    """Process a single event through the coverage-aware E5 pipeline.
+
+    Coverage policy:
+      covered                — genuine rule match, fully grounded evidence;
+                               RAG retrieval runs, LLM and Judge skipped.
+      partially_covered      — genuine rule match with incomplete evidence;
+                               RAG retrieval + LLM + Judge (when a valid LLM
+                               assessment exists).
+      uncovered_suspicious   — no rule match, suspicious indicators;
+                               LLM escalation, no RAG, no Judge.
+      unclassified_insufficient — no rule match, not confidently suspicious;
+                               still escalated to the LLM, no RAG, no Judge.
+    """
     coverage, best = _coverage_for(matched, enriched)
 
     t0 = time.perf_counter()
+    llm_before = llm_metrics_snapshot(llm_client)
     llm_analysis = None
     llm_status = LLMStatus.UNAVAILABLE
     llm_error = None
-    validation = build_skipped_validation()
     final_status = FinalStatus.DETERMINISTIC_ONLY
     processing_decision = ""
+    llm_metrics = llm_metrics_empty(invoked=False)
+    rmetrics = rag_metrics(0, 0)
 
     if coverage == "covered":
-        l3_input = _to_l3_no_rag(best, enriched_index)
+        # Matched event: always perform RAG retrieval so the deterministic
+        # assessment is grounded in retrieved CTI, but do not invoke the LLM
+        # or the Judge.
+        l3_input = _to_l3_with_rag(best, enriched_index)
+        _rag_hits = len(getattr(l3_input, "retrieved_cti", []) or [])
+        rmetrics = rag_metrics(1, _rag_hits)
+        llm_status = LLMStatus.NOT_RUN
         processing_decision = (
-            "Covered by a deterministic rule with sufficient evidence; "
-            "LLM escalation and Judge skipped."
+            "Covered by a deterministic rule with fully grounded evidence; "
+            "RAG evidence retrieved, LLM escalation and Judge skipped."
         )
-    elif coverage == "unclassified_insufficient":
-        l3_input = _build_unmatched_l3(enriched, event_id)
-        processing_decision = (
-            "No rule matched and evidence is insufficient to establish "
-            "suspicious behavior; retained for analyst visibility without LLM."
-        )
-    else:
-        # Build L3 input from the matched assessment (if any) or from the
-        # enriched event directly. RAG is intentionally not invoked here:
-        # evaluation records retrieval separately and the LLM input is the
-        # deterministic evidence set.
-        l3_input = (
-            _to_l3_no_rag(best, enriched_index)
-            if best is not None
-            else _build_unmatched_l3(enriched, event_id)
-        )
+    elif best is not None:
+        # partially_covered: genuine rule match with incomplete evidence.
+        # RAG retrieval runs, then the event is escalated to the LLM and the
+        # Judge applies because a genuine rule match exists.
+        l3_input = _to_l3_with_rag(best, enriched_index)
+        _rag_hits = len(getattr(l3_input, "retrieved_cti", []) or [])
+        rmetrics = rag_metrics(1, _rag_hits)
         llm_analysis, llm_status, llm_error = llm_engine.analyze(l3_input)
+        llm_metrics = llm_metrics_delta(
+            llm_before, llm_metrics_snapshot(llm_client),
+            succeeded=llm_analysis is not None,
+        )
         if llm_analysis is not None:
-            if matched:
-                processing_decision = (
-                    "Partially covered or uncovered-suspicious event matched "
-                    "a rule and received an LLM assessment; deterministic "
-                    "Judge applied."
-                )
-            else:
-                validation = build_skipped_validation()
-                processing_decision = (
-                    "Uncovered but suspicious event escalated to LLM with no "
-                    "matched rule; Judge not applicable."
-                )
+            processing_decision = (
+                "Partially covered event matched a rule but evidence is "
+                "incomplete; RAG evidence retrieved and escalated to LLM "
+                "with Judge applied to the preserved rule match."
+            )
             final_status = orchestrator._derive_final_status(
-                llm_status, validation.status
+                llm_status, ValidationStatus.PASSED
             )
         else:
             processing_decision = (
-                "LLM escalation was attempted but the LLM was unavailable; "
+                "Partially covered event matched a rule but evidence is "
+                "incomplete; LLM escalation attempted but unavailable — "
                 "deterministic assessment retained."
             )
+    else:
+        # uncovered_suspicious / unclassified_insufficient: valid normalized
+        # events with no deterministic match are always escalated to the LLM.
+        # No RAG retrieval and no Judge by design.
+        l3_input = _build_unmatched_l3(enriched, event_id)
+        llm_analysis, llm_status, llm_error = llm_engine.analyze(l3_input)
+        llm_metrics = llm_metrics_delta(
+            llm_before, llm_metrics_snapshot(llm_client),
+            succeeded=llm_analysis is not None,
+        )
+        if coverage == "uncovered_suspicious":
+            processing_decision = (
+                "No deterministic rule matched but suspicious indicators "
+                "are present; escalated to LLM without RAG or Judge."
+            )
+        else:
+            processing_decision = (
+                "No deterministic rule matched and the event could not be "
+                "confidently classified; escalated to LLM without RAG or Judge."
+            )
+        if llm_analysis is not None:
+            final_status = orchestrator._derive_final_status(
+                llm_status, ValidationStatus.PASSED
+            )
 
+    rule_matched = best is not None
     result = orchestrator.analyze_from_llm(
-        l3_input, llm_analysis, llm_status, llm_error, rule_matched=bool(matched)
+        l3_input, llm_analysis, llm_status, llm_error, rule_matched=rule_matched
     )
     result.coverage_classification = coverage
     result.processing_decision = processing_decision
-    if llm_analysis is None and coverage in {
-        "covered",
-        "unclassified_insufficient",
-    }:
+    if llm_analysis is None and coverage == "covered":
         result.final_status = FinalStatus.DETERMINISTIC_ONLY
         result.llm_status = LLMStatus.NOT_RUN
-    if not (matched and llm_analysis is not None):
-        result.validation = build_skipped_validation()
     explanation = result.explanation
     validation = result.validation
 
     latency_ms = (time.perf_counter() - t0) * 1000
+    judge_executed = (
+        validation is not None
+        and getattr(validation, "status", None) is not None
+        and validation.status.value != "skipped"
+    )
     return {
         "event_id": event_id,
         "status": "completed",
@@ -259,28 +346,22 @@ def _run_event(
         "mitre_technique_name": l3_input.mitre.technique_name or None,
         "latency_ms": latency_ms,
         "raw_output": result.model_dump(mode="json"),
+        **llm_metrics,
+        **rmetrics,
+        "judge_executed": judge_executed,
     }
 
 
-def _to_l3_no_rag(
+def _to_l3_with_rag(
     assessment: Part2Assessment,
     enriched_index: dict[str, ContextEnrichedEvent],
 ) -> L3SecurityAssessment:
-    """Convert a Part 2 assessment to L3 format with RAG retrieval disabled."""
+    """Convert a Part 2 assessment to L3 format WITH vector RAG retrieval."""
     import integration.part2_to_l3 as adapter_module
 
-    original_retrieve = adapter_module._retrieve_vector_cti
-
-    def _no_rag(assessment_arg, limit=5):  # noqa: ANN001
-        return []
-
-    adapter_module._retrieve_vector_cti = _no_rag
-    try:
-        return adapter_module.to_l3_assessment(
-            assessment, enriched_index
-        )
-    finally:
-        adapter_module._retrieve_vector_cti = original_retrieve
+    return adapter_module.to_l3_assessment(
+        assessment, enriched_index, retrieve_vector_cti=True
+    )
 
 
 def run(
@@ -315,7 +396,8 @@ def run(
             assessments = []
 
     # Step 3: per-event coverage-aware processing
-    llm_engine = LLMEngine(client=OpenRouterClient())
+    llm_client = OpenRouterClient()
+    llm_engine = LLMEngine(client=llm_client)
     judge = Judge()
     explainer = Explainer()
     orchestrator = Part3Orchestrator()
@@ -339,6 +421,7 @@ def run(
                 enriched,
                 enriched_index,
                 llm_engine,
+                llm_client,
                 judge,
                 explainer,
                 orchestrator,

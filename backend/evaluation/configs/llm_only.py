@@ -14,6 +14,9 @@ import time
 from typing import Any
 
 from evaluation.configs.common import (
+    llm_metrics_delta,
+    llm_metrics_empty,
+    llm_metrics_snapshot,
     safe_dict,
     safe_list,
     safe_str,
@@ -166,6 +169,7 @@ def run(
     for event, enriched in zip(normalized_events, enriched_list):
         event_id = str(event.get("event_id", "")) if isinstance(event, dict) else ""
         t0 = time.perf_counter()
+        llm_before = llm_metrics_snapshot(client)
         try:
             prompt = _build_event_prompt(enriched)
             raw_text = client.complete(
@@ -177,6 +181,9 @@ def run(
             )
             parsed = validate_evaluation_response(raw_text)
             latency_ms = (time.perf_counter() - t0) * 1000
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=True
+            )
 
             results.append(
                 {
@@ -203,6 +210,8 @@ def run(
                     ),
                     "latency_ms": latency_ms,
                     "raw_output": parsed,
+                    **llm_metrics,
+                    "judge_executed": False,
                 }
             )
         except LLMUnavailableError as exc:
@@ -210,6 +219,9 @@ def run(
             err = f"[llm_only] LLM unavailable for event {event_id}: {exc}"
             logger.warning(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -225,6 +237,8 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    "judge_executed": False,
                 }
             )
         except Exception as exc:
@@ -232,6 +246,9 @@ def run(
             err = f"[llm_only] Unexpected error for event {event_id}: {exc}"
             logger.exception(err)
             errors.append(err)
+            llm_metrics = llm_metrics_delta(
+                llm_before, llm_metrics_snapshot(client), succeeded=False
+            )
             results.append(
                 {
                     "event_id": event_id,
@@ -247,6 +264,8 @@ def run(
                     "latency_ms": latency_ms,
                     "error": str(exc),
                     "raw_output": {},
+                    **llm_metrics,
+                    "judge_executed": False,
                 }
             )
 

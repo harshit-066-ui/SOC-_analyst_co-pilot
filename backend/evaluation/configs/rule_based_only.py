@@ -10,6 +10,7 @@ import logging
 import time
 from typing import Any
 
+from evaluation.configs.common import llm_metrics_empty, rag_metrics
 from integration.part2_to_l3 import to_l3_assessment
 from l2.enricher import enrich_event
 from l3.xai.explainer import Explainer
@@ -17,6 +18,13 @@ from part2.api.assessment_routes import assess_events
 from part2.models.security_assessment import SecurityAssessment as Part2Assessment
 
 logger = logging.getLogger(__name__)
+
+# This configuration never invokes the LLM, RAG, or Judge.
+_BASE_INSTRUMENTATION = {
+    **llm_metrics_empty(invoked=False),
+    **rag_metrics(0, 0),
+    "judge_executed": False,
+}
 
 
 def run(
@@ -94,6 +102,7 @@ def run(
                     "xai_uncertainty": explanation.uncertainty,
                     "latency_ms": per_event_ms,
                     "raw_output": best.model_dump(mode="json"),
+                    **_BASE_INSTRUMENTATION,
                 }
             )
         else:
@@ -121,6 +130,7 @@ def run(
                     "xai_uncertainty": explanation.uncertainty if explanation else None,
                     "latency_ms": per_event_ms,
                     "raw_output": {},
+                    **_BASE_INSTRUMENTATION,
                 }
             )
 
